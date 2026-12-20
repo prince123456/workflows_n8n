@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dworld Technology — AI Engineering Studio</title>
+<meta name="claude:search" content="A dark navy, cinematic company website for Dworld Technology, an AI engineering studio. As the visitor scrolls, a glowing 3D AI engine assembles piece by piece, one piece per service: workflow design, RAG, model training, fine-tuning, WhatsApp Business API, AI websites and contract development. Below it are service cards, animated example-project pipelines in tabs, a process, and a contact section with email cards and an enquiry form. It resembles an Apple-style scroll-driven product launch page built with WebGL.">
+<meta name="description" content="Dworld Technology builds AI that works: workflow design, RAG systems, custom model training, LLM fine-tuning, WhatsApp Business API automation, AI websites, vibe coding and contract development.">
+<link rel="icon" href="mark-dark.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/syne@5/700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/syne@5/800.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5/500.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#050b16; --bg2:#0a1424; --fg:#eef4ff; --muted:#93a3bd; --dim:#56657e;
+  --accent:#2f80ed; --accent-l:#8cc2ff; --accent2:#22d3ee; --green:#25d366; --line:rgba(160,195,255,.11);
+  --display:'Syne',system-ui,sans-serif; --body:'Inter',system-ui,sans-serif; --mono:'JetBrains Mono',ui-monospace,monospace;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);-webkit-font-smoothing:antialiased;overflow-x:clip}
+a{color:inherit}
+::selection{background:var(--accent);color:#fff}
+.bg{position:fixed;inset:0;z-index:-1;background:
+  radial-gradient(1100px 760px at 72% 42%,rgba(47,128,237,.22),transparent 62%),
+  radial-gradient(900px 700px at 12% 88%,rgba(34,211,238,.10),transparent 60%),
+  radial-gradient(700px 500px at 95% 100%,rgba(47,128,237,.10),transparent 60%),var(--bg)}
+#gl{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;display:block}
+.grain{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.07;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.fallback-orb{display:none}
+body.no-webgl .fallback-orb{display:block;position:fixed;right:8vw;top:22vh;width:42vmin;height:42vmin;z-index:0;background:url(logo-dark.png) center/contain no-repeat;opacity:.9}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+#loader{position:fixed;inset:0;z-index:100;background:var(--bg);display:grid;place-items:center}
+.ld{width:min(320px,70vw);text-align:center}
+.ld img{width:84px;margin-bottom:26px;animation:ldp 1.6s ease-in-out infinite}
+@keyframes ldp{50%{transform:scale(1.06);filter:drop-shadow(0 0 18px rgba(47,128,237,.6))}}
+.ld-top{display:flex;justify-content:space-between;font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:14px}
+.ld-track{height:2px;background:var(--line);overflow:hidden}
+#loader-bar{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));transform:scaleX(0);transform-origin:left;transition:transform .4s ease}
+
+header{position:fixed;top:0;left:0;right:0;z-index:30;display:flex;justify-content:space-between;align-items:center;
+  padding:14px clamp(20px,4vw,56px);background:linear-gradient(rgba(5,11,22,.8),rgba(5,11,22,0))}
+.brand{display:flex;align-items:center;gap:11px;text-decoration:none}
+.brand img{height:38px;width:auto}
+.brand b{font-family:var(--display);font-weight:800;font-size:21px;letter-spacing:-.01em;line-height:1}
+.brand small{display:block;font-size:10px;letter-spacing:.32em;color:var(--muted);font-weight:500;margin-top:3px}
+nav{display:flex;gap:28px;align-items:center}
+nav a.l{font-size:14px;color:var(--muted);text-decoration:none;transition:color .2s}
+nav a.l:hover{color:var(--fg)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:12px 20px;min-height:44px;border-radius:999px;font:500 14px var(--body);text-decoration:none;
+  background:var(--fg);color:#06101f;transition:transform .2s,box-shadow .3s,background .2s;border:0;cursor:pointer}
+.btn:hover{transform:translateY(-2px);box-shadow:0 10px 40px -8px rgba(47,128,237,.8)}
+.btn.blue{background:linear-gradient(100deg,var(--accent),#1f9bd8);color:#fff}
+.btn.ghost{background:transparent;color:var(--fg);border:1px solid rgba(160,195,255,.22)}
+.btn .arr{transition:transform .2s}.btn:hover .arr{transform:translateX(3px)}
+:focus-visible{outline:2px solid var(--accent2);outline-offset:3px}
+
+#progress{position:fixed;top:0;left:0;right:0;height:2px;z-index:40;background:linear-gradient(90deg,var(--accent),var(--accent2));transform:scaleX(0);transform-origin:left}
+#hud{position:fixed;left:clamp(20px,4vw,56px);bottom:28px;z-index:30;font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);display:flex;gap:14px;align-items:center;transition:opacity .4s}
+#hud b{color:var(--fg);font-weight:500}
+#hud i{width:36px;height:1px;background:var(--dim);display:block}
+#hud.hide{opacity:0}
+
+#labels{position:fixed;inset:0;z-index:2;pointer-events:none;opacity:0}
+.lbl{position:absolute;left:0;top:0;display:flex;align-items:center;gap:8px;white-space:nowrap;font:500 12px var(--body);color:#dce9ff;will-change:transform}
+.lbl::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--accent2);box-shadow:0 0 0 4px rgba(34,211,238,.18),0 0 14px var(--accent2)}
+.lbl span{padding:6px 10px;border-radius:999px;background:rgba(5,11,22,.72);border:1px solid rgba(140,194,255,.28);backdrop-filter:blur(6px)}
+</style>
+</head>
+<body>
+<div class="bg" aria-hidden="true"></div>
+<div class="fallback-orb" aria-hidden="true"></div>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div id="labels" aria-hidden="true"></div>
+<div class="grain" aria-hidden="true"></div>
+<div id="progress" aria-hidden="true"></div>
+
+<div id="loader" role="status" aria-live="polite">
+  <div class="ld">
+    <img src="mark-dark.png" alt="">
+    <div class="ld-top"><span>Assembling the engine</span><span id="loader-pct">0%</span></div>
+    <div class="ld-track"><div id="loader-bar"></div></div>
+  </div>
+</div>
+
+<header>
+  <a class="brand" href="#top" data-scroll aria-label="Dworld Technology home">
+    <img src="mark-dark.png" alt="">
+    <span><b>DWORLD</b><small>TECHNOLOGY</small></span>
+  </a>
+  <nav aria-label="Primary">
+    <a class="l" href="#services" data-scroll>Services</a>
+    <a class="l" href="#projects" data-scroll>Projects</a>
+    <a class="l" href="#process" data-scroll>Process</a>
+    <a class="l" href="#contact" data-scroll>Contact</a>
+    <a class="btn" href="#contact" data-scroll>Start a project <span class="arr">→</span></a>
+  </nav>
+</header>
+
+<div id="hud" aria-hidden="true"><b id="hud-num">00</b><i></i><span id="hud-name">Dworld Engine</span></div>
+
+<style>
+#story{position:relative;z-index:3}
+.chapter{height:100vh;min-height:560px;display:flex;align-items:center;padding:0 clamp(20px,7vw,110px)}
+.chapter.right{justify-content:flex-end}
+.panel{max-width:520px;opacity:0;transform:translateY(46px);transition:opacity .9s cubic-bezier(.2,.7,.2,1),transform .9s cubic-bezier(.2,.7,.2,1)}
+.chapter.active .panel{opacity:1;transform:none}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--accent2);display:flex;align-items:center;gap:10px}
+.eyebrow::before{content:"";width:22px;height:1px;background:currentColor}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(54px,8.4vw,136px);line-height:.9;letter-spacing:-.035em;margin:20px 0 22px}
+h1 em,h2 em{font-style:normal;background:linear-gradient(100deg,#cfe6ff,var(--accent-l) 30%,var(--accent) 60%,var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font-family:var(--display);font-weight:700;font-size:clamp(38px,4.8vw,72px);line-height:.98;letter-spacing:-.025em;margin:18px 0}
+.panel p{color:var(--muted);font-size:clamp(16px,1.15vw,19px);line-height:1.65;margin:0 0 22px}
+.tags{display:flex;flex-wrap:wrap;gap:8px}
+.tags span{font-family:var(--mono);font-size:11.5px;color:#cfe0f7;padding:7px 12px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.03);backdrop-filter:blur(6px)}
+.hero .panel{max-width:760px}
+.scrollcue{margin-top:36px;display:flex;align-items:center;gap:12px;font-family:var(--mono);font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--dim)}
+.scrollcue span{width:1px;height:42px;background:linear-gradient(var(--accent2),transparent);animation:cue 2s ease-in-out infinite;transform-origin:top}
+@keyframes cue{0%{transform:scaleY(0)}50%{transform:scaleY(1)}100%{transform:scaleY(1);opacity:0}}
+.acts{display:flex;gap:12px;flex-wrap:wrap}
+@media (max-width:767px){
+  nav a.l{display:none} .brand small{display:none} .brand img{height:32px}
+  .chapter,.chapter.right{align-items:flex-end;justify-content:flex-start;padding:0 16px 9vh}
+  .panel{max-width:none;width:100%;padding:22px 20px;border-radius:20px;background:linear-gradient(rgba(5,11,22,.55),rgba(5,11,22,.9));backdrop-filter:blur(10px);border:1px solid var(--line)}
+  .hero .panel{background:none;border:0;backdrop-filter:none;padding:0}
+  h1{font-size:clamp(46px,14vw,72px)} .panel p{font-size:15.5px}
+  #hud,.scrollcue{display:none} .lbl{font-size:10.5px}
+}
+</style>
+<main id="story">
+  <section class="chapter hero" id="top" data-name="Dworld Engine">
+    <div class="panel">
+      <div class="eyebrow">Dworld Technology · AI engineering</div>
+      <h1>We engineer<br><em>intelligence.</em></h1>
+      <p>Workflow design, RAG systems, custom model training, fine-tuning, WhatsApp automation and AI-built products. We assemble them into one engine that runs your business.</p>
+      <div class="acts">
+        <a class="btn blue" href="#contact" data-scroll>Start a project <span class="arr">→</span></a>
+        <a class="btn ghost" href="#projects" data-scroll>See it in action</a>
+      </div>
+      <div class="scrollcue"><span></span>Scroll to assemble</div>
+    </div>
+  </section>
+  <section class="chapter" data-name="Workflow Design">
+    <div class="panel">
+      <div class="eyebrow">01 — Workflow Design</div>
+      <h2>Map the work <em>before</em> the model.</h2>
+      <p>We study how your team actually works, then design AI workflows and automations that take out the repetitive steps. People stay in the loop where it matters.</p>
+      <div class="tags"><span>Process audit</span><span>AI agents</span><span>Automation pipelines</span><span>Human-in-the-loop</span></div>
+    </div>
+  </section>
+  <section class="chapter right" data-name="RAG Systems">
+    <div class="panel">
+      <div class="eyebrow">02 — RAG Systems</div>
+      <h2>Answers grounded in <em>your data.</em></h2>
+      <p>Retrieval-augmented generation over your documents, databases and tools. We build the ingestion pipelines, vector search, citations and evaluation, so every answer can be traced to a source.</p>
+      <div class="tags"><span>Vector search</span><span>Hybrid retrieval</span><span>Citations</span><span>Evals</span></div>
+    </div>
+  </section>
+  <section class="chapter" data-name="Model Training">
+    <div class="panel">
+      <div class="eyebrow">03 — Model Training</div>
+      <h2>Models trained for <em>your problem.</em></h2>
+      <p>When off-the-shelf models aren't enough, we prepare your data and train custom models for classification, extraction, forecasting and vision, with reproducible pipelines and clear metrics.</p>
+      <div class="tags"><span>Data preparation</span><span>PyTorch</span><span>Experiment tracking</span><span>MLOps</span></div>
+    </div>
+  </section>
+  <section class="chapter right" data-name="Fine-Tuning">
+    <div class="panel">
+      <div class="eyebrow">04 — Fine-Tuning</div>
+      <h2>General models, <em>tuned to you.</em></h2>
+      <p>We fine-tune open and hosted LLMs on your domain, tone and tasks, using LoRA/QLoRA, instruction tuning and proper evaluation sets. You get better quality at a lower cost per request.</p>
+      <div class="tags"><span>LoRA / QLoRA</span><span>Instruction tuning</span><span>Eval harness</span><span>Private deployment</span></div>
+    </div>
+  </section>
+  <section class="chapter" data-name="WhatsApp Business API">
+    <div class="panel">
+      <div class="eyebrow">05 — WhatsApp Business API</div>
+      <h2>Your AI, where customers <em>already are.</em></h2>
+      <p>Official WhatsApp Business API integrations: AI chat agents, order and support flows, broadcast campaigns and CRM sync, built to handle conversations at scale.</p>
+      <div class="tags"><span>AI chat agents</span><span>Support automation</span><span>Broadcasts</span><span>CRM sync</span></div>
+    </div>
+  </section>
+  <section class="chapter right" data-name="AI Websites & Vibe Coding">
+    <div class="panel">
+      <div class="eyebrow">06 — AI Websites &amp; Vibe Coding</div>
+      <h2>From idea to <em>live product,</em> fast.</h2>
+      <p>AI-accelerated development of websites, dashboards and SaaS MVPs. We vibe-code the first version quickly, then harden it to production standards: tests, security and performance.</p>
+      <div class="tags"><span>Websites</span><span>SaaS MVPs</span><span>Dashboards</span><span>Production hardening</span></div>
+    </div>
+  </section>
+  <section class="chapter" data-name="Contract Development">
+    <div class="panel">
+      <div class="eyebrow">07 — Contract Development</div>
+      <h2>One engine. <em>One team.</em></h2>
+      <p>Need extra hands? Plug Dworld into your team for contract development across AI, backend and frontend, either end to end or exactly where you need us.</p>
+      <div class="acts"><a class="btn blue" href="#contact" data-scroll>Start a project <span class="arr">→</span></a></div>
+    </div>
+  </section>
+</main>
+
+<div id="after">
+<style>
+#after{position:relative;z-index:3;background:linear-gradient(rgba(5,11,22,0),var(--bg) 18vh)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,56px)}
+section.block{padding:clamp(90px,12vw,160px) 0 0}
+.sec-head{display:flex;justify-content:space-between;align-items:flex-end;gap:30px;flex-wrap:wrap;margin-bottom:52px}
+.sec-head h2{max-width:720px;margin:14px 0 0}
+.sec-head p{max-width:400px;color:var(--muted);line-height:1.65;margin:0}
+.reveal{opacity:0;transform:translateY(40px)}
+@media (prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none}}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:16px}
+.card{position:relative;padding:30px 28px 28px;border:1px solid var(--line);border-radius:20px;background:rgba(255,255,255,.02);overflow:hidden;isolation:isolate;transition:border-color .3s,transform .3s}
+.card::before{content:"";position:absolute;inset:0;z-index:-1;opacity:0;transition:opacity .3s;background:radial-gradient(420px circle at var(--mx,50%) var(--my,50%),rgba(47,128,237,.18),transparent 60%)}
+.card:hover{border-color:rgba(140,194,255,.4);transform:translateY(-4px)}
+.card:hover::before{opacity:1}
+.card .n{font-family:var(--mono);font-size:12px;color:var(--dim);letter-spacing:.14em}
+.card h3{font-family:var(--display);font-size:25px;letter-spacing:-.015em;margin:44px 0 12px;line-height:1.1}
+.card p{color:var(--muted);line-height:1.6;font-size:15px;margin:0 0 20px}
+.card .ic{position:absolute;top:24px;right:24px;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;border:1px solid var(--line);background:rgba(47,128,237,.1)}
+.card .ic svg{width:18px;height:18px;stroke:var(--accent-l);fill:none;stroke-width:1.6}
+.card:hover .ic{box-shadow:0 0 24px rgba(47,128,237,.45)}
+.card .tags span{font-size:11px;padding:5px 10px}
+.card .go{font-size:13px;color:var(--accent-l);text-decoration:none;display:inline-flex;gap:6px;margin-top:18px;background:none;border:0;padding:0;cursor:pointer;font-family:var(--body)}
+.card.wide{grid-column:span 2}
+@media (max-width:640px){.card.wide{grid-column:auto}}
+</style>
+  <section class="block" id="services">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <div><div class="eyebrow">Services</div><h2>Everything you need to put <em>AI to work.</em></h2></div>
+        <p>Start with one module or build the whole engine. Every engagement ships working software, not slide decks.</p>
+      </div>
+      <div class="grid" id="svc-grid"></div>
+    </div>
+  </section>
+
+<style>
+.tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x mandatory;margin-bottom:22px}
+.tab{flex:none;scroll-snap-align:start;min-height:44px;padding:10px 18px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.02);color:var(--muted);font:500 14px var(--body);cursor:pointer;transition:.25s;position:relative;overflow:hidden}
+.tab:hover{color:var(--fg)}
+.tab[aria-selected=true]{color:#fff;background:rgba(47,128,237,.18);border-color:rgba(140,194,255,.5)}
+.tab[aria-selected=true]::after{content:"";position:absolute;left:0;bottom:0;height:2px;width:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));transform-origin:left;animation:tabt var(--dur,9s) linear forwards}
+.tabs.manual .tab::after{animation:none!important;transform:scaleX(1)}
+@keyframes tabt{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.stage{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:16px}
+@media (max-width:960px){.stage{grid-template-columns:minmax(0,1fr)}}
+.box{border:1px solid var(--line);border-radius:22px;background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.01));padding:24px;position:relative;overflow:hidden}
+.box h3{font-family:var(--display);font-size:clamp(24px,2.4vw,32px);letter-spacing:-.015em;margin:8px 0 10px;line-height:1.1}
+.box p{color:var(--muted);line-height:1.6;margin:0 0 16px;font-size:15px}
+.kicker{font-size:12px;color:var(--accent2);font-weight:600;letter-spacing:.04em}
+.dwrap{overflow-x:auto;margin:6px -6px 0;padding:0 6px}.diagram{width:100%;min-width:620px;height:auto;display:block}
+.nd{animation:ndIn .6s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i)*90ms)}
+@keyframes ndIn{from{opacity:0;transform:translateY(14px)}}
+.nd rect{fill:rgba(12,24,44,.9);stroke:rgba(140,194,255,.25)}
+.nd.ai rect{stroke:var(--accent);fill:rgba(47,128,237,.16)}
+.nd.ai .pulse{animation:pls 2.4s ease-in-out infinite}
+@keyframes pls{50%{opacity:.15}}
+.nd text{fill:#dbe8fb;font:500 14px var(--body)}
+.edge{fill:none;stroke:rgba(140,194,255,.28);stroke-width:1.5;stroke-dasharray:5 6;animation:dash 1.2s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-22}}
+.steps-mini{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px;margin-top:14px}
+.steps-mini div{font-size:13px;color:var(--muted);line-height:1.5;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.025);border:1px solid var(--line)}
+.steps-mini b{display:block;color:var(--fg);font-weight:600;margin-bottom:3px}
+.sample{font-size:12px;color:var(--dim);margin:14px 0 0}
+.wd{margin-top:16px;border-radius:16px;background:rgba(3,8,18,.7);border:1px solid var(--line);padding:16px;font-size:13.5px;min-height:210px}
+.wi{opacity:0;animation:wIn .5s cubic-bezier(.2,.8,.2,1) forwards;animation-delay:var(--d,0s)}
+@keyframes wIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.chk{display:flex;gap:10px;align-items:center;padding:7px 0;color:#cfdcf2}
+.chk i{width:18px;height:18px;border-radius:6px;border:1px solid var(--accent);display:grid;place-items:center;font-style:normal;font-size:11px;color:#fff;background:var(--accent)}
+.q{background:rgba(47,128,237,.2);border:1px solid rgba(140,194,255,.3);padding:9px 12px;border-radius:12px 12px 4px 12px;margin-left:auto;width:fit-content;max-width:90%}
+.chunk{display:flex;align-items:center;gap:10px;font-family:var(--mono);font-size:11.5px;color:var(--muted);padding:5px 0}
+.chunk .bar{flex:1;height:5px;border-radius:9px;background:rgba(255,255,255,.06);overflow:hidden}
+.chunk .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));width:var(--w);transform-origin:left;animation:grow 1s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--d)}
+@keyframes grow{from{transform:scaleX(0)}}
+.ans{background:rgba(255,255,255,.04);border:1px solid var(--line);padding:9px 12px;border-radius:12px 12px 12px 4px;margin-top:8px;color:#dfeaff;line-height:1.5}
+.ans small{color:var(--accent2)}
+.loss path.l{fill:none;stroke:url(#lg2);stroke-width:2.5;stroke-dasharray:700;stroke-dashoffset:700;animation:draw 2.6s cubic-bezier(.3,.7,.2,1) forwards .3s}
+@keyframes draw{to{stroke-dashoffset:0}}
+.loss text{fill:var(--dim);font:11px var(--mono)}
+.cmp{display:grid;gap:10px}
+.cmp div{padding:11px 13px;border-radius:12px;line-height:1.5;color:#cbd8ee;border:1px solid var(--line)}
+.cmp div b{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px;color:var(--dim)}
+.cmp div.t{border-color:rgba(34,211,238,.45);background:rgba(34,211,238,.07)}
+.cmp div.t b{color:var(--accent2)}
+.wa{background:#0b141a;border-radius:14px;padding:12px;display:grid;gap:7px}
+.wa .m{max-width:82%;padding:8px 11px;border-radius:10px;line-height:1.45;font-size:13px}
+.wa .u{background:#005c4b;margin-left:auto;color:#e9fff7}
+.wa .b{background:#202c33;color:#e2ecf0}
+.wa .top{display:flex;gap:8px;align-items:center;font-size:12px;color:#9fb3bd;padding-bottom:6px;border-bottom:1px solid #1d2a31}
+.wa .top i{width:8px;height:8px;border-radius:50%;background:var(--green)}
+.typing{display:inline-flex;gap:3px}.typing i{width:5px;height:5px;border-radius:50%;background:#8fa3ad;animation:tp 1s infinite}.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes tp{50%{opacity:.2}}
+.code{font-family:var(--mono);font-size:12.5px;line-height:1.75;color:#cfe0f7}
+.code div{overflow:hidden;white-space:nowrap;width:0;animation:type var(--t) steps(var(--n)) forwards;animation-delay:var(--d)}
+@keyframes type{to{width:calc(var(--n)*1ch + 2px)}}
+.code .k{color:#7fb6ff}.code .s{color:#5eead4}.code .c{color:#56657e}
+.deploy{margin-top:10px;display:flex;gap:8px;align-items:center;font-size:12.5px;color:var(--green)}
+.deploy::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green)}
+</style>
+  <section class="block" id="projects">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <div><div class="eyebrow">Projects in motion</div><h2>See how each system <em>actually runs.</em></h2></div>
+        <p>Pick a service to watch a live pipeline of a typical Dworld project, from data in to results out.</p>
+      </div>
+      <div class="tabs reveal" role="tablist" aria-label="Project types" id="tabs"></div>
+      <div class="stage reveal" id="stage" role="tabpanel"></div>
+      <p class="sample">Example projects are illustrations of what we build. Names and figures in the demos are sample data.</p>
+    </div>
+  </section>
+
+<style>
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line)}
+.step{padding:34px 28px 10px;border-right:1px solid var(--line)}
+.step:first-child{padding-left:0}.step:last-child{border-right:0}
+.step .k{font-family:var(--mono);font-size:12px;color:var(--accent2);letter-spacing:.14em}
+.step h3{font-family:var(--display);font-size:28px;margin:18px 0 10px;letter-spacing:-.015em}
+.step p{color:var(--muted);line-height:1.6;font-size:15px;margin:0}
+@media (max-width:900px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}.step{border-bottom:1px solid var(--line)}.step:nth-child(2){border-right:0}.step:nth-child(3){padding-left:0}}
+@media (max-width:560px){.steps{grid-template-columns:minmax(0,1fr)}.step{border-right:0;padding-left:0}}
+.marquee{margin-top:clamp(90px,12vw,150px);border-block:1px solid var(--line);overflow:hidden;padding:26px 0;mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent)}
+.mq{display:flex;gap:56px;width:max-content;animation:mq 38s linear infinite}
+.mq span{font-family:var(--display);font-weight:700;font-size:clamp(22px,2.6vw,34px);color:#2c3b52;white-space:nowrap}
+.mq span.on{color:#bcd8ff}
+@keyframes mq{to{transform:translateX(-50%)}}
+</style>
+  <section class="block" id="process">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <div><div class="eyebrow">Process</div><h2>From first call to <em>production.</em></h2></div>
+        <p>A short, transparent loop. You see working software early and often.</p>
+      </div>
+      <div class="steps">
+        <div class="step reveal"><span class="k">STEP 01</span><h3>Discover</h3><p>We learn your goals, data and workflows, and find where AI creates real value.</p></div>
+        <div class="step reveal"><span class="k">STEP 02</span><h3>Architect</h3><p>We pick the right approach (RAG, fine-tuning, training or automation) and plan the system.</p></div>
+        <div class="step reveal"><span class="k">STEP 03</span><h3>Build</h3><p>Rapid AI-assisted development with weekly demos, evaluations and your feedback built in.</p></div>
+        <div class="step reveal"><span class="k">STEP 04</span><h3>Launch &amp; scale</h3><p>Deployment, monitoring and iteration, so the system keeps getting better after go-live.</p></div>
+      </div>
+    </div>
+  </section>
+  <div class="marquee" aria-label="Technologies we work with"><div class="mq" id="mq"></div></div>
+
+<style>
+.contact{padding:clamp(100px,13vw,170px) 0 clamp(70px,9vw,110px);position:relative}
+.contact::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(900px 520px at 80% 30%,rgba(47,128,237,.16),transparent 65%),radial-gradient(600px 400px at 10% 80%,rgba(34,211,238,.08),transparent 65%)}
+.c-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(24px,4vw,56px);align-items:start}
+@media (max-width:960px){.c-grid{grid-template-columns:minmax(0,1fr)}}
+.contact h2{font-size:clamp(40px,5vw,80px);line-height:.94;letter-spacing:-.035em;margin:18px 0 20px}
+.contact .lead{color:var(--muted);line-height:1.65;font-size:18px;margin:0 0 30px;max-width:520px}
+.mail{display:flex;align-items:center;gap:16px;padding:18px 18px;border-radius:18px;border:1px solid var(--line);background:rgba(255,255,255,.025);margin-bottom:12px;transition:border-color .25s,transform .25s}
+.mail:hover{border-color:rgba(140,194,255,.45);transform:translateX(4px)}
+.mail .mi{flex:none;width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(135deg,rgba(47,128,237,.35),rgba(34,211,238,.15));border:1px solid rgba(140,194,255,.3)}
+.mail .mi svg{width:22px;height:22px;stroke:#d7e9ff;fill:none;stroke-width:1.6}
+.mail .mt{flex:1}
+.mail .mt small{display:block;color:var(--dim);font-size:12.5px;margin-bottom:3px}
+.mail .mt a{font:600 clamp(16px,1.6vw,19px) var(--body);text-decoration:none;color:var(--fg);overflow-wrap:anywhere}
+.mail .mt a:hover{color:var(--accent-l)}
+.copy{flex:none;min-height:40px;min-width:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--muted);font:500 13px var(--body);cursor:pointer}
+.copy:hover{color:var(--fg);border-color:rgba(140,194,255,.4)}
+.copy.ok{color:var(--green);border-color:rgba(37,211,102,.5)}
+.form{position:relative;padding:clamp(22px,3vw,36px);border-radius:26px;border:1px solid rgba(140,194,255,.2);background:linear-gradient(160deg,rgba(18,36,66,.75),rgba(8,16,30,.85));backdrop-filter:blur(14px);box-shadow:0 40px 120px -40px rgba(47,128,237,.45)}
+.form::before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1px;background:conic-gradient(from var(--ang,0deg),transparent 0 70%,var(--accent2) 80%,var(--accent) 88%,transparent 95%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:spin 6s linear infinite;pointer-events:none}
+@property --ang{syntax:'<angle>';inherits:false;initial-value:0deg}
+@keyframes spin{to{--ang:360deg}}
+.form h3{font-family:var(--display);font-size:28px;margin:0 0 6px}
+.form > p{color:var(--muted);margin:0 0 22px;font-size:15px}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media (max-width:560px){.row{grid-template-columns:minmax(0,1fr)}}
+.fld{display:block;margin-bottom:14px}
+.fld span{display:block;font-size:13px;color:#b9c8df;margin-bottom:7px}
+.fld input,.fld select,.fld textarea{width:100%;font:16px var(--body);color:var(--fg);background:rgba(3,8,18,.6);border:1px solid rgba(140,194,255,.18);border-radius:12px;padding:13px 14px;transition:border-color .2s,box-shadow .2s}
+.fld textarea{min-height:120px;resize:vertical}
+.fld input:focus,.fld select:focus,.fld textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px rgba(47,128,237,.2)}
+.fld input:user-invalid{border-color:#f87171}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;border:0;padding:0}
+.chips legend{font-size:13px;color:#b9c8df;margin-bottom:9px;padding:0}
+.chip{position:relative}
+.chip input{position:absolute;opacity:0;inset:0;cursor:pointer}
+.chip span{display:inline-flex;align-items:center;min-height:40px;padding:8px 14px;border-radius:999px;border:1px solid rgba(140,194,255,.2);font-size:13.5px;color:#c6d4ea;transition:.2s;cursor:pointer}
+.chip input:checked + span{background:rgba(47,128,237,.25);border-color:var(--accent);color:#fff}
+.chip input:focus-visible + span{outline:2px solid var(--accent2);outline-offset:2px}
+.form .btn{width:100%;margin-top:6px;font-size:15px;min-height:52px}
+.fine{font-size:12.5px;color:var(--dim);margin:12px 0 0;text-align:center}
+.done-p{display:none;text-align:center;padding:20px 0}
+.form.done form{display:none}.form.done .done-p{display:block}
+.form.done > h3,.form.done > p{display:none}
+.tick{width:72px;height:72px;margin:0 auto 18px;border-radius:50%;display:grid;place-items:center;background:rgba(37,211,102,.12);border:1px solid rgba(37,211,102,.5)}
+.tick svg{width:34px;stroke:var(--green);fill:none;stroke-width:2.4;stroke-dasharray:40;stroke-dashoffset:40;animation:draw .8s .2s forwards}
+.done-p pre{text-align:left;white-space:pre-wrap;background:rgba(3,8,18,.7);border:1px solid var(--line);border-radius:12px;padding:14px;font:12.5px/1.6 var(--mono);color:#c6d4ea;max-height:180px;overflow:auto}
+.done-p .acts{justify-content:center;margin-top:16px}
+footer{border-top:1px solid var(--line);padding:48px 0 40px;color:var(--muted);font-size:14px}
+.f-grid{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:30px}
+@media (max-width:760px){.f-grid{grid-template-columns:minmax(0,1fr)}}
+footer img{height:84px;width:auto;margin-bottom:12px}
+footer h4{font:600 13px var(--body);color:var(--fg);margin:0 0 12px}
+footer a{display:block;text-decoration:none;color:var(--muted);padding:4px 0}
+footer a:hover{color:var(--fg)}
+.f-bot{margin-top:36px;padding-top:22px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;color:var(--dim);font-size:13px}
+</style>
+  <section class="contact" id="contact">
+    <div class="wrap c-grid">
+      <div class="reveal">
+        <div class="eyebrow">Contact</div>
+        <h2>Have an AI idea?<br><em>Let's engineer it.</em></h2>
+        <p class="lead">Tell us what you want to automate, answer or build. We'll come back with an approach, a timeline and the first steps.</p>
+        <div class="mail">
+          <div class="mi"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 7l9 6 9-6"/></svg></div>
+          <div class="mt"><small>New projects &amp; general enquiries</small><a href="mailto:info@dworld.store">info@dworld.store</a></div>
+          <button class="copy" type="button" data-copy="info@dworld.store">Copy</button>
+        </div>
+        <div class="mail">
+          <div class="mi"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M5.6 5.6l3.6 3.6M14.8 14.8l3.6 3.6M18.4 5.6l-3.6 3.6M9.2 14.8l-3.6 3.6"/></svg></div>
+          <div class="mt"><small>Support for existing clients</small><a href="mailto:support@dworld.store">support@dworld.store</a></div>
+          <button class="copy" type="button" data-copy="support@dworld.store">Copy</button>
+        </div>
+        <a class="mail" href="https://www.linkedin.com/company/dworld93/" target="_blank" rel="noopener" style="text-decoration:none">
+          <div class="mi"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 10v7M8 7v.01M12 17v-4a2 2 0 0 1 4 0v4M12 10v7"/></svg></div>
+          <div class="mt"><small>Company page · Dworld Technology</small><span style="font-weight:600;font-size:clamp(16px,1.6vw,19px)">Follow Dworld on LinkedIn ↗</span></div>
+        </a>
+      </div>
+
+      <div class="form reveal" id="formbox">
+        <h3>Start a project</h3>
+        <p>A few details and we'll get back to you.</p>
+        <form id="enq" novalidate>
+          <div class="row">
+            <label class="fld"><span>Your name *</span><input id="f-name" name="name" required autocomplete="name" placeholder="Full name"></label>
+            <label class="fld"><span>Work email *</span><input id="f-email" name="email" type="email" required autocomplete="email" placeholder="you@company.com"></label>
+          </div>
+          <div class="row">
+            <label class="fld"><span>Company</span><input id="f-company" name="company" autocomplete="organization" placeholder="Company name"></label>
+            <label class="fld"><span>Project size</span>
+              <select id="f-size" name="size"><option>Not sure yet</option><option>Small: prototype or MVP</option><option>Medium: full product or system</option><option>Large: ongoing team / contract</option></select></label>
+          </div>
+          <fieldset class="chips"><legend>What do you need?</legend>
+            <label class="chip"><input type="checkbox" id="s-wf" name="svc" value="Workflow design"><span>Workflow design</span></label>
+            <label class="chip"><input type="checkbox" id="s-rag" name="svc" value="RAG system"><span>RAG system</span></label>
+            <label class="chip"><input type="checkbox" id="s-train" name="svc" value="Model training"><span>Model training</span></label>
+            <label class="chip"><input type="checkbox" id="s-ft" name="svc" value="Fine-tuning"><span>Fine-tuning</span></label>
+            <label class="chip"><input type="checkbox" id="s-wa" name="svc" value="WhatsApp Business API"><span>WhatsApp API</span></label>
+            <label class="chip"><input type="checkbox" id="s-web" name="svc" value="AI website / vibe coding"><span>AI website</span></label>
+            <label class="chip"><input type="checkbox" id="s-ct" name="svc" value="Contract development"><span>Contract dev</span></label>
+          </fieldset>
+          <label class="fld"><span>Tell us about the project *</span><textarea id="f-msg" name="msg" required placeholder="What do you want to build or automate? Any deadline?"></textarea></label>
+          <button class="btn blue" type="submit">Send enquiry <span class="arr">→</span></button>
+          <p class="fine">Prefer email? Write to info@dworld.store</p>
+        </form>
+        <div class="done-p" aria-live="polite">
+          <div class="tick"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+          <h3 style="font-family:var(--display);font-size:26px;margin:0 0 8px">Your enquiry is ready</h3>
+          <p style="color:var(--muted);margin:0 0 16px">Press the button below to send it from your email app to info@dworld.store.</p>
+          <pre id="enq-body"></pre>
+          <div class="acts">
+            <a class="btn blue" id="enq-mail" href="mailto:info@dworld.store">Open in email app <span class="arr">↗</span></a>
+            <button class="btn ghost" type="button" id="enq-copy">Copy message</button>
+            <button class="btn ghost" type="button" id="enq-edit">Edit</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="wrap">
+      <div class="f-grid">
+        <div><img src="logo-dark.png" alt="Dworld Technology"><p style="max-width:340px;line-height:1.6;margin:0">AI engineering studio: workflows, RAG, model training, fine-tuning, WhatsApp automation and AI-built products.</p></div>
+        <div><h4>Explore</h4><a href="#services" data-scroll>Services</a><a href="#projects" data-scroll>Projects</a><a href="#process" data-scroll>Process</a><a href="#contact" data-scroll>Contact</a></div>
+        <div><h4>Get in touch</h4><a href="mailto:info@dworld.store">info@dworld.store</a><a href="mailto:support@dworld.store">support@dworld.store</a><a href="https://www.linkedin.com/company/dworld93/" target="_blank" rel="noopener">LinkedIn ↗</a></div>
+      </div>
+      <div class="f-bot"><span>© 2026 Dworld Technology. All rights reserved.</span><span>Built with AI, engineered by people.</span></div>
+    </div>
+  </footer>
+</div>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* failsafe: if the CDN libraries can't load, never leave the page behind the loader */
+setTimeout(()=>{ const l=$('#loader'); if (!l || window.gsap) return; l.remove(); document.body.classList.add('no-webgl');
+  document.querySelectorAll('.reveal').forEach(e=>{e.style.opacity=1;e.style.transform='none'}); document.querySelectorAll('.chapter').forEach(c=>c.classList.add('active')); }, 7000);
+
+/* ---------- services ---------- */
+const SVC = [
+  ['workflow','AI Workflow Design','Process mapping, agent design and automation pipelines that remove manual work from operations, sales and support.',['Agents','Automation'],'<circle cx="5" cy="6" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="12" cy="18" r="2"/><path d="M7 6h10M6 8l5 8M18 8l-5 8"/>'],
+  ['rag','RAG Systems','Knowledge assistants and search over your private data, with retrieval tuning, source citations and quality evaluation.',['Vector DB','Evals'],'<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3 3 7 3s7-1.3 7-3V6M5 12v6c0 1.7 3 3 7 3s7-1.3 7-3v-6"/>'],
+  ['training','Model Training','Custom ML and deep-learning models trained on your data, from dataset creation through to deployment and monitoring.',['PyTorch','MLOps'],'<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>'],
+  ['finetune','LLM Fine-Tuning','Domain-specific LLMs tuned for your tone, formats and tasks. Faster, cheaper and more consistent than prompting alone.',['LoRA','Open models'],'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/>'],
+  ['whatsapp','WhatsApp Business API','AI-powered WhatsApp agents for sales, support and notifications, connected to your CRM, catalog and backend.',['Cloud API','Chatbots'],'<path d="M4 20l1.4-4A8 8 0 1 1 8 18.6z"/><path d="M9 10h6M9 13h4"/>'],
+  ['vibe','AI Websites & Vibe Coding','Websites, web apps and MVPs built at AI speed, then engineered properly so they are ready to launch and scale.',['Next.js','MVPs'],'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 14l-2 1.5L9 17M15 14l2 1.5-2 1.5"/>'],
+  [null,'Contract Development','Senior engineering capacity on demand. We join your team for AI features, backend services and frontend builds, with clear scope, regular demos and clean handover.',['Dedicated engineer','Fixed scope','Ongoing support'],'<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.2c2.9.4 5 2.8 5 5.8"/>']
+];
+$('#svc-grid').innerHTML = SVC.map(([k,t,d,tags,ic],i) => `
+  <article class="card reveal${k ? '' : ' wide'}"><span class="n">0${i+1}</span><div class="ic"><svg viewBox="0 0 24 24">${ic}</svg></div>
+  <h3>${t.replace('&','&amp;')}</h3><p>${d}</p><div class="tags">${tags.map(x=>`<span>${x}</span>`).join('')}</div>
+  ${k ? `<button class="go" type="button" data-tab="${k}">See the pipeline →</button>` : `<a class="go" href="#contact" data-scroll>Add us to your team →</a>`}</article>`).join('');
+
+/* ---------- pipelines ---------- */
+const W = 136, H = 46;
+const PIPES = {
+  workflow:{ tab:'Workflows', kicker:'Example project · Operations', title:'Support inbox autopilot',
+    desc:'Incoming emails and forms are read by an AI classifier. It drafts replies, updates the CRM and routes the unusual cases to a person.',
+    nodes:[['in','Incoming request',16,128],['cl','AI classifier',186,128,1],['ag','Decision agent',356,128,1],['crm','Update CRM',526,48],['hr','Human review',526,208],['out','Reply & notify',696,128]],
+    edges:[['in','cl'],['cl','ag'],['ag','crm'],['ag','hr'],['crm','out'],['hr','out']],
+    steps:[['Map','Audit the current process'],['Automate','Agents + integrations'],['Control','Human approval rules']],
+    widget:'workflow' },
+  rag:{ tab:'RAG', kicker:'Example project · Knowledge', title:'Company knowledge assistant',
+    desc:'Policies, PDFs and wikis are chunked, embedded and indexed. Staff ask questions in plain language and get answers with citations.',
+    nodes:[['doc','Docs & PDFs',16,40],['ch','Chunk',186,40],['em','Embed',356,40,1],['vdb','Vector DB',526,40],['q','User question',16,210],['re','Retrieve',356,210,1],['llm','LLM',526,210,1],['ans','Cited answer',696,210]],
+    edges:[['doc','ch'],['ch','em'],['em','vdb'],['q','re'],['vdb','re'],['re','llm'],['llm','ans']],
+    steps:[['Ingest','Parse, clean, chunk'],['Retrieve','Hybrid + rerank'],['Evaluate','Accuracy & citations']],
+    widget:'rag' },
+  training:{ tab:'Training', kicker:'Example project · Document AI', title:'Invoice data extraction model',
+    desc:'A custom model trained on labelled invoices pulls out vendors, totals and line items, then posts them straight to accounting.',
+    nodes:[['raw','Raw data',16,110],['lab','Clean & label',186,110],['tr','Train',356,110,1],['ev','Evaluate',526,110],['dep','Deploy API',696,110]],
+    edges:[['raw','lab'],['lab','tr'],['tr','ev'],['ev','tr'],['ev','dep']],
+    steps:[['Dataset','Collect & label'],['Experiments','Tracked runs'],['Serve','API + monitoring']],
+    widget:'training' },
+  finetune:{ tab:'Fine-tuning', kicker:'Example project · Customer voice', title:'On-brand support LLM',
+    desc:'An open-source LLM is fine-tuned on past support conversations, so answers follow the brand tone, policies and formats out of the box.',
+    nodes:[['base','Base LLM',16,50],['data','Domain dataset',16,206],['lora','LoRA tuning',250,128,1],['ev','Eval suite',470,128],['tm','Tuned model',696,128,1]],
+    edges:[['base','lora'],['data','lora'],['lora','ev'],['ev','tm']],
+    steps:[['Data','Curate examples'],['Tune','LoRA / QLoRA'],['Compare','Before vs after evals']],
+    widget:'finetune' },
+  whatsapp:{ tab:'WhatsApp API', kicker:'Example project · Commerce', title:'WhatsApp order assistant',
+    desc:'Customers browse, order and track deliveries inside WhatsApp. An AI agent answers questions and syncs every order to the CRM.',
+    nodes:[['cu','Customer chat',16,128],['wh','Cloud API webhook',186,128],['ai','AI agent',356,128,1],['cat','Catalog & orders',526,48],['crm','CRM sync',526,208],['rep','Reply on WhatsApp',696,128]],
+    edges:[['cu','wh'],['wh','ai'],['ai','cat'],['ai','crm'],['cat','rep'],['crm','rep']],
+    steps:[['Connect','Official Business API'],['Converse','AI agent + flows'],['Sync','CRM & backend']],
+    widget:'whatsapp' },
+  vibe:{ tab:'Vibe coding', kicker:'Example project · SaaS MVP', title:'Booking SaaS MVP',
+    desc:'A booking platform was vibe-coded to a working prototype quickly, then hardened with tests, auth and monitoring for launch.',
+    nodes:[['id','Idea & brief',16,110],['pr','AI prototype',186,110,1],['rv','Review & refine',356,110],['hd','Harden',526,110],['go','Deploy',696,110]],
+    edges:[['id','pr'],['pr','rv'],['rv','pr'],['rv','hd'],['hd','go']],
+    steps:[['Prototype','AI-assisted build'],['Harden','Tests, auth, security'],['Launch','CI/CD + monitoring']],
+    widget:'vibe' }
+};
+const WIDGETS = {
+  workflow:()=>`<div class="wd">${['Email received from customer','Intent: refund request','Order #A-1042 found in CRM','Reply drafted for approval','Team notified on Slack'].map((t,i)=>`<div class="chk wi" style="--d:${.4+i*.55}s"><i>✓</i>${t}</div>`).join('')}</div>`,
+  rag:()=>`<div class="wd"><div class="q wi" style="--d:.2s">What is our refund window?</div>
+    ${[['refund-policy.pdf · p4',92],['faq.md · #returns',78],['terms.pdf · §7',54]].map(([n,w],i)=>`<div class="chunk wi" style="--d:${.7+i*.25}s"><span style="width:150px">${n}</span><span class="bar"><i style="--w:${w}%;--d:${.8+i*.25}s"></i></span>${(w/100).toFixed(2)}</div>`).join('')}
+    <div class="ans wi" style="--d:1.8s">Refunds are accepted within 30 days of delivery. <small>[refund-policy.pdf, p4]</small></div></div>`,
+  training:()=>`<div class="wd"><svg class="loss" viewBox="0 0 320 170" width="100%"><defs><linearGradient id="lg2"><stop offset="0" stop-color="#2f80ed"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs>
+    <path d="M30 10V145H315" stroke="rgba(140,194,255,.2)" fill="none"/>
+    <path class="l" d="M32 20 C60 40 70 80 100 95 S150 118 180 124 S240 133 312 136"/>
+    <text x="34" y="162">epoch 1</text><text x="262" y="162">epoch 20</text><text x="36" y="30">loss</text></svg>
+    <div class="chk wi" style="--d:2.4s"><i>✓</i>Validation passed: model promoted to API</div></div>`,
+  finetune:()=>`<div class="wd cmp"><div class="wi" style="--d:.3s"><b>Base model</b>Thank you for contacting us. Your request has been received and will be processed.</div>
+    <div class="t wi" style="--d:1.2s"><b>Fine-tuned</b>Hi Priya! Your replacement ships today 🚚 Tracking link is on its way. Anything else I can sort out?</div></div>`,
+  whatsapp:()=>`<div class="wd" style="padding:10px"><div class="wa"><div class="top"><i></i>Store assistant · online</div>
+    <div class="m u wi" style="--d:.3s">Hi, do you have the blue hoodie in M?</div>
+    <div class="m b wi" style="--d:1.1s">Yes! Blue hoodie, size M is in stock at ₹1,499. Shall I add it to your cart?</div>
+    <div class="m u wi" style="--d:2s">Yes please</div>
+    <div class="m b wi" style="--d:2.8s">Done ✅ Order #4821 confirmed. Pay here: pay.example/4821</div></div></div>`,
+  vibe:()=>{ const L=[['<span class="c">// booking API, generated then reviewed</span>',38],['<span class="k">export async function</span> book(slot) {',33],['  <span class="k">await</span> auth.require(<span class="s">"user"</span>);',29],['  <span class="k">const</span> ok = <span class="k">await</span> db.reserve(slot);',33],['  <span class="k">return</span> ok ? <span class="s">"confirmed"</span> : <span class="s">"taken"</span>;',35],['}',1]];
+    let d=.2; return `<div class="wd"><div class="code">${L.map(([h,n])=>{const s=`<div style="--n:${n};--t:${(n*.035).toFixed(2)}s;--d:${d.toFixed(2)}s">${h}</div>`; d+=n*.035+.1; return s;}).join('')}</div><div class="deploy wi" style="--d:${(d+.2).toFixed(2)}s">Tests passed · deployed to production</div></div>`; }
+};
+function edgePath(a,b){
+  const ax=a[2], ay=a[3], bx=b[2], by=b[3];
+  if (bx >= ax + W - 10) return `M${ax+W} ${ay+H/2} C${ax+W+55} ${ay+H/2} ${bx-55} ${by+H/2} ${bx} ${by+H/2}`;
+  if (by > ay + H) return `M${ax+W/2} ${ay+H} C${ax+W/2} ${ay+H+50} ${bx+W/2} ${by-50} ${bx+W/2} ${by}`;
+  return `M${ax+W/2} ${ay+H} C${ax+W/2} ${ay+H+70} ${bx+W/2} ${by+H+70} ${bx+W/2} ${by+H}`;
+}
+function diagram(p){
+  const N = Object.fromEntries(p.nodes.map(n=>[n[0],n]));
+  const edges = p.edges.map(([f,t],i)=>{ const d=edgePath(N[f],N[t]); return `<path class="edge" d="${d}"/>
+    <circle r="4" fill="#22d3ee" style="filter:drop-shadow(0 0 6px #22d3ee)"><animateMotion dur="2.4s" begin="${(i*.4).toFixed(1)}s" repeatCount="indefinite" path="${d}"/></circle>`; }).join('');
+  const nodes = p.nodes.map(([id,label,x,y,ai],i)=>`<g class="nd${ai?' ai':''}" style="--i:${i}">
+    <rect x="${x}" y="${y}" width="${W}" height="${H}" rx="12"/>${ai?`<circle class="pulse" cx="${x+14}" cy="${y+H/2}" r="4" fill="#2f80ed"/>`:''}
+    <text x="${x+W/2+(ai?6:0)}" y="${y+H/2+4.5}" text-anchor="middle">${label}</text></g>`).join('');
+  return `<svg class="diagram" viewBox="0 0 840 300" role="img" aria-label="${p.title} pipeline: ${p.nodes.map(n=>n[1]).join(', ')}">${edges}${nodes}</svg>`;
+}
+const keys = Object.keys(PIPES);
+const tabsEl = $('#tabs'), stage = $('#stage');
+tabsEl.innerHTML = keys.map(k=>`<button class="tab" role="tab" id="tab-${k}" data-k="${k}" aria-selected="false">${PIPES[k].tab}</button>`).join('');
+let cur = 0, timer = null, manual = false, inView = false;
+const DUR = 9000;
+function show(i, focus){
+  cur = (i + keys.length) % keys.length; const k = keys[cur], p = PIPES[k];
+  tabsEl.querySelectorAll('.tab').forEach((t,j)=>{ t.setAttribute('aria-selected', j===cur); t.tabIndex = j===cur ? 0 : -1; });
+  const tb = $('#tab-'+k); tb.style.setProperty('--dur', DUR+'ms'); tabsEl.scrollTo({left: Math.max(0, tb.offsetLeft - 16), behavior:'smooth'}); if (focus) tb.focus({preventScroll:true});
+  stage.setAttribute('aria-labelledby','tab-'+k);
+  stage.innerHTML = `<div class="box"><div class="kicker">${p.kicker}</div><h3>${p.title}</h3><div class="dwrap">${diagram(p)}</div>
+      <div class="steps-mini">${p.steps.map(([a,b])=>`<div><b>${a}</b>${b}</div>`).join('')}</div></div>
+    <div class="box"><div class="kicker">What we build</div><p style="margin-top:10px">${p.desc}</p>${WIDGETS[p.widget]()}</div>`;
+}
+function tick(){ clearTimeout(timer); if (!manual && inView) timer = setTimeout(()=>{ show(cur+1); tick(); }, DUR); }
+function choose(i, focus){ manual = true; tabsEl.classList.add('manual'); clearTimeout(timer); show(i, focus); }
+tabsEl.addEventListener('click', e=>{ const b=e.target.closest('.tab'); if (b) choose(keys.indexOf(b.dataset.k)); });
+tabsEl.addEventListener('keydown', e=>{ if (e.key==='ArrowRight') choose(cur+1,true); if (e.key==='ArrowLeft') choose(cur-1,true); });
+document.addEventListener('click', e=>{ const g=e.target.closest('[data-tab]'); if (!g) return; choose(keys.indexOf(g.dataset.tab)); $('#projects').scrollIntoView({behavior:'smooth'}); });
+const pio = new IntersectionObserver(([en])=>{ inView = en.isIntersecting; if (inView && !manual) { show(cur); tick(); } else clearTimeout(timer); }, {threshold:.25});
+pio.observe($('#projects'));
+show(0);
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) { manual = true; tabsEl.classList.add('manual'); }
+
+/* ---------- marquee ---------- */
+const TECH = ['Python','LangChain','LlamaIndex','PyTorch','Hugging Face','Vector Databases','FastAPI','Next.js','Node.js','WhatsApp Cloud API','Docker','Open-source LLMs'];
+$('#mq').innerHTML = [0,1].map(r=>TECH.map((t,i)=>`<span class="${i%2?'':'on'}"${r?' aria-hidden="true"':''}>${t}</span>`).join('')).join('');
+
+/* ---------- contact ---------- */
+document.addEventListener('click', async e=>{
+  const b = e.target.closest('[data-copy]'); if (!b) return;
+  try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent='Copied'; b.classList.add('ok'); }
+  catch { b.textContent='Select & copy'; }
+  setTimeout(()=>{ b.textContent='Copy'; b.classList.remove('ok'); }, 1800);
+});
+const form = $('#enq'), box = $('#formbox');
+let lastBody = '';
+form.addEventListener('submit', e=>{
+  e.preventDefault();
+  if (!form.reportValidity()) return;
+  const v = id => $(id).value.trim();
+  const svcs = [...form.querySelectorAll('input[name=svc]:checked')].map(i=>i.value);
+  lastBody = `Name: ${v('#f-name')}\nEmail: ${v('#f-email')}\nCompany: ${v('#f-company') || '-'}\nProject size: ${v('#f-size')}\nServices: ${svcs.join(', ') || 'Not specified'}\n\n${v('#f-msg')}`;
+  $('#enq-body').textContent = lastBody;
+  $('#enq-mail').href = `mailto:info@dworld.store?subject=${encodeURIComponent('Project enquiry from ' + v('#f-name'))}&body=${encodeURIComponent(lastBody)}`;
+  box.classList.add('done');
+  box.scrollIntoView({block:'nearest', behavior:'smooth'});
+});
+$('#enq-copy').addEventListener('click', async e=>{
+  try { await navigator.clipboard.writeText('To: info@dworld.store\n\n' + lastBody); e.currentTarget.textContent = 'Copied'; } catch { e.currentTarget.textContent = 'Copy blocked: select the text'; }
+});
+$('#enq-edit').addEventListener('click', ()=> box.classList.remove('done'));
+$('#enq-mail').addEventListener('click', ()=> setTimeout(()=>{ form.reset(); }, 400));
+
+document.querySelectorAll('.card').forEach(c => c.addEventListener('pointermove', e => {
+  const r = c.getBoundingClientRect(); c.style.setProperty('--mx', (e.clientX - r.left) + 'px'); c.style.setProperty('--my', (e.clientY - r.top) + 'px');
+}));
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+gsap.registerPlugin(ScrollTrigger);
+const $ = s => document.querySelector(s);
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let isMobile = innerWidth < 768;
+
+const loaderEl = $('#loader'), loaderPct = $('#loader-pct'), loaderBar = $('#loader-bar');
+function setLoad(p){ loaderPct.textContent = Math.round(p) + '%'; loaderBar.style.transform = `scaleX(${p/100})`; }
+setLoad(8);
+
+document.addEventListener('click', e => {
+  const a = e.target.closest('a[data-scroll]'); if (!a) return;
+  const id = a.getAttribute('href'), el = document.querySelector(id); if (!el) return;
+  e.preventDefault();
+  window.scrollTo({ top: id === '#top' ? 0 : el.getBoundingClientRect().top + scrollY - 10, behavior: reduced ? 'auto' : 'smooth' });
+});
+
+/* chapter UI */
+const chapters = [...document.querySelectorAll('.chapter')];
+const hud = $('#hud'), hudNum = $('#hud-num'), hudName = $('#hud-name');
+chapters.forEach((sec, i) => {
+  ScrollTrigger.create({ trigger: sec, start: 'top 55%', end: 'bottom 45%',
+    onToggle: self => { sec.classList.toggle('active', self.isActive);
+      if (self.isActive) { hudNum.textContent = String(i).padStart(2, '0'); hudName.textContent = sec.dataset.name; } } });
+});
+chapters[0].classList.add('active');
+ScrollTrigger.create({ trigger: '#story', start: 'top top', end: 'bottom bottom', onUpdate: s => { $('#progress').style.transform = `scaleX(${s.progress})`; } });
+ScrollTrigger.create({ trigger: '#after', start: 'top 70%', end: 'bottom top', onToggle: s => hud.classList.toggle('hide', s.isActive) });
+if (!reduced) gsap.utils.toArray('.reveal').forEach(el => gsap.to(el, { opacity: 1, y: 0, duration: 1, ease: 'power3.out', scrollTrigger: { trigger: el, start: 'top 90%' } }));
+else document.querySelectorAll('.reveal').forEach(el => { el.style.opacity = 1; el.style.transform = 'none'; });
+
+/* WebGL */
+const canvas = $('#gl');
+let renderer = null;
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' }); }
+catch (e) { document.body.classList.add('no-webgl'); }
+let introHook = () => {};
+if (renderer) initScene();
+finishLoad();
+
+async function finishLoad(){
+  setLoad(85);
+  try { await document.fonts.ready; } catch (e) {}
+  setLoad(100);
+  ScrollTrigger.refresh();
+  gsap.to(loaderEl, { opacity: 0, duration: .8, delay: .3, ease: 'power2.out', onComplete: () => loaderEl.remove() });
+  introHook();
+}
+
+function initScene(){
+  const BLUE = 0x2f80ed, CYAN = 0x22d3ee, GREEN = 0x25d366;
+  renderer.setPixelRatio(Math.min(devicePixelRatio, isMobile ? 1.5 : 2));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+  const scene = new THREE.Scene();
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  pmrem.dispose();
+  setLoad(35);
+
+  const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 100);
+  const look = new THREE.Vector3();
+
+  const key = new THREE.DirectionalLight(0xffffff, 2.4);
+  key.position.set(4, 7, 5); key.castShadow = true;
+  key.shadow.mapSize.set(1024, 1024); key.shadow.radius = 6; key.shadow.bias = -0.0005;
+  Object.assign(key.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5, near: 1, far: 25 });
+  key.shadow.camera.updateProjectionMatrix();
+  const rim = new THREE.DirectionalLight(BLUE, 2.6); rim.position.set(-6, 3, -4);
+  const fill = new THREE.DirectionalLight(CYAN, 0.7); fill.position.set(-4, -1, 5);
+  scene.add(key, rim, fill);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(24, 24), new THREE.ShadowMaterial({ opacity: 0.35 }));
+  ground.rotation.x = -Math.PI / 2; ground.position.y = -2.0; ground.receiveShadow = true; scene.add(ground);
+
+  const M = {
+    alu:      new THREE.MeshPhysicalMaterial({ color: 0x232a36, metalness: 1, roughness: 0.32 }),
+    aluLight: new THREE.MeshPhysicalMaterial({ color: 0xc3cad6, metalness: 1, roughness: 0.24 }),
+    gold:     new THREE.MeshPhysicalMaterial({ color: 0xd4a640, metalness: 1, roughness: 0.3 }),
+    ceramic:  new THREE.MeshPhysicalMaterial({ color: 0x0f1726, metalness: 0, roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.05 }),
+    glow:     new THREE.MeshStandardMaterial({ color: 0x000000, emissive: BLUE, emissiveIntensity: 2.6 }),
+    glowCyan: new THREE.MeshStandardMaterial({ color: 0x000000, emissive: CYAN, emissiveIntensity: 2.6 }),
+    glowGreen:new THREE.MeshStandardMaterial({ color: 0x000000, emissive: GREEN, emissiveIntensity: 2.2 }),
+    glass:    new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0, roughness: 0.04, transparent: true, opacity: 0.22, clearcoat: 1, envMapIntensity: 2.2, depthWrite: false }),
+    coreShell:new THREE.MeshPhysicalMaterial({ color: BLUE, metalness: 0.1, roughness: 0.12, transparent: true, opacity: 0.42, clearcoat: 1, emissive: BLUE, emissiveIntensity: 0.4, depthWrite: false }),
+    logo:     new THREE.MeshPhysicalMaterial({ color: 0x1c3f6e, metalness: 0.9, roughness: 0.25, clearcoat: 1 }),
+    globe:    new THREE.MeshPhysicalMaterial({ color: 0x0a84d0, metalness: 0.3, roughness: 0.25, clearcoat: 1, emissive: 0x0a6fd0, emissiveIntensity: 0.35 }),
+    globeLine:new THREE.MeshBasicMaterial({ color: 0xbfe3ff, wireframe: true, transparent: true, opacity: 0.55 })
+  };
+
+  function gridTexture(){
+    const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d');
+    g.fillStyle = '#000'; g.fillRect(0, 0, 512, 512);
+    g.strokeStyle = 'rgba(47,128,237,0.7)'; g.lineWidth = 2;
+    for (let i = 0; i <= 512; i += 32) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 512); g.stroke(); g.beginPath(); g.moveTo(0, i); g.lineTo(512, i); g.stroke(); }
+    [[2,3],[5,1],[9,4],[12,2],[3,8],[7,7],[10,9],[14,6],[1,12],[6,13],[11,12],[13,14],[8,10],[4,5],[15,11]]
+      .forEach(([x, y], i) => { g.fillStyle = i % 3 ? 'rgba(34,211,238,0.9)' : 'rgba(140,194,255,0.9)'; g.fillRect(x*32+7, y*32+7, 18, 18); });
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+  }
+  function chipTexture(){
+    const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d');
+    g.fillStyle = '#0a0f19'; g.fillRect(0, 0, 512, 512);
+    g.strokeStyle = '#26324a'; g.lineWidth = 6; g.strokeRect(36, 36, 440, 440);
+    g.strokeStyle = 'rgba(47,128,237,0.45)'; g.lineWidth = 2;
+    for (let i = 0; i < 9; i++) { g.beginPath(); g.moveTo(60, 120 + i*34); g.lineTo(120, 120 + i*34); g.lineTo(140, 100 + i*34); g.stroke(); g.beginPath(); g.moveTo(452, 120 + i*34); g.lineTo(392, 120 + i*34); g.lineTo(372, 140 + i*34); g.stroke(); }
+    g.fillStyle = '#d6e4f7'; g.font = 'bold 96px monospace'; g.textAlign = 'center'; g.fillText('DW-1', 256, 262);
+    g.fillStyle = '#6f819c'; g.font = '26px monospace'; g.fillText('DWORLD · AI CORE', 256, 318);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+  }
+
+  const floatGroup = new THREE.Group(); scene.add(floatGroup);
+  const product = new THREE.Group(); floatGroup.add(product);
+  const parts = {};
+  function addPart(name, obj, off, rot = [0, 0, 0]){
+    obj.traverse(o => { if (o.isMesh) { const tr = o.material.transparent; o.castShadow = !tr; o.receiveShadow = !tr; } });
+    const a = { pos: obj.position.clone(), rot: obj.rotation.clone() };
+    const e = { pos: a.pos.clone().add(new THREE.Vector3(...off)), rot: new THREE.Euler(a.rot.x + rot[0], a.rot.y + rot[1], a.rot.z + rot[2]) };
+    product.add(obj); parts[name] = { obj, a, e };
+  }
+
+  // Base
+  const base = new THREE.Group(); base.position.y = -1.3;
+  base.add(new THREE.Mesh(new RoundedBoxGeometry(3.2, 0.28, 3.2, 5, 0.1), M.alu));
+  const seam = new THREE.Mesh(new RoundedBoxGeometry(3.1, 0.03, 3.1, 2, 0.012), M.glow); seam.position.y = -0.155; base.add(seam);
+  addPart('base', base, [0, -1.8, 0.6], [0.35, 0.4, 0.15]);
+
+  // Workflow nodes
+  const nodeGeo = new RoundedBoxGeometry(0.26, 0.26, 0.26, 4, 0.06), ledGeo = new THREE.BoxGeometry(0.12, 0.02, 0.12);
+  const nodePts = [];
+  for (let i = 0; i < 6; i++) {
+    const ang = i / 6 * Math.PI * 2 + Math.PI / 6, cx = Math.cos(ang) * 1.45, cz = Math.sin(ang) * 1.45;
+    const g = new THREE.Group(); g.position.set(cx, -1.02, cz);
+    g.add(new THREE.Mesh(nodeGeo, M.ceramic));
+    const led = new THREE.Mesh(ledGeo, i % 2 ? M.glowCyan : M.glow); led.position.y = 0.135; g.add(led);
+    nodePts.push(new THREE.Vector3(cx, -0.89, cz));
+    addPart('node' + i, g, [Math.cos(ang) * 2.4, 0.7 + (i % 2) * 0.7, Math.sin(ang) * 2.0], [(i % 3) * 0.6, i * 0.7, 0.4]);
+  }
+  const lineMat = new THREE.LineBasicMaterial({ color: 0x8cc2ff, transparent: true, opacity: 0 });
+  product.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(nodePts), lineMat));
+  const dotGeo = new THREE.SphereGeometry(0.035, 12, 12), dots = [];
+  for (let k = 0; k < 4; k++) { const d = new THREE.Mesh(dotGeo, M.glowCyan); d.scale.setScalar(0.0001); product.add(d); dots.push(d); }
+
+  // RAG slab + scan ring
+  const slab = new THREE.Mesh(new RoundedBoxGeometry(1.9, 0.2, 1.9, 4, 0.05),
+    new THREE.MeshPhysicalMaterial({ color: 0x0a0f18, metalness: 0.5, roughness: 0.42, emissive: 0xffffff, emissiveMap: gridTexture(), emissiveIntensity: 1.15 }));
+  slab.position.y = -1.06;
+  addPart('slab', slab, [-3.2, 0.9, -0.8], [0.9, 0.6, 0.2]);
+  const scanMat = new THREE.MeshBasicMaterial({ color: CYAN, transparent: true, opacity: 0, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false });
+  const scan = new THREE.Mesh(new THREE.RingGeometry(0.9, 0.95, 64), scanMat);
+  scan.rotation.x = -Math.PI / 2; scan.position.y = -0.95; product.add(scan);
+
+  // Chip + pins
+  const chip = new THREE.Group(); chip.position.y = -0.87;
+  chip.add(new THREE.Mesh(new RoundedBoxGeometry(1.4, 0.18, 1.4, 4, 0.04), new THREE.MeshPhysicalMaterial({ map: chipTexture(), metalness: 0.2, roughness: 0.5, clearcoat: 0.6 })));
+  const pins = new THREE.InstancedMesh(new THREE.BoxGeometry(0.05, 0.035, 0.16), M.gold, 40);
+  const dmy = new THREE.Object3D(); let pn = 0;
+  for (let s = 0; s < 4; s++) for (let k = 0; k < 10; k++) {
+    const u = -0.585 + k * 0.13; dmy.rotation.set(0, s > 1 ? Math.PI / 2 : 0, 0);
+    if (s === 0) dmy.position.set(u, -0.03, 0.76); if (s === 1) dmy.position.set(u, -0.03, -0.76);
+    if (s === 2) dmy.position.set(0.76, -0.03, u); if (s === 3) dmy.position.set(-0.76, -0.03, u);
+    dmy.updateMatrix(); pins.setMatrixAt(pn++, dmy.matrix);
+  }
+  chip.add(pins);
+  addPart('chip', chip, [3.2, 1.2, -0.6], [-0.7, 0.9, 0.3]);
+
+  // Training core + energy stream
+  const core = new THREE.Group(); core.position.y = -0.28;
+  core.add(new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.92, 64, 1, true), M.coreShell));
+  core.add(new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.96, 32), M.glowCyan));
+  [-0.49, 0.49].forEach(y => { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.06, 64), M.aluLight); c.position.y = y; core.add(c); });
+  [-0.2, 0, 0.2].forEach(y => { const r = new THREE.Mesh(new THREE.TorusGeometry(0.425, 0.01, 8, 80), M.glow); r.rotation.x = Math.PI / 2; r.position.y = y; core.add(r); });
+  const coreLight = new THREE.PointLight(CYAN, 3, 4, 2); core.add(coreLight);
+  addPart('core', core, [0, 2.6, -1.6], [0.6, 0, 1.0]);
+  const SN = 70, sPos = new Float32Array(SN * 3), sSeed = Array.from({ length: SN }, (_, i) => [Math.random(), Math.random() * Math.PI * 2, 0.2 + Math.random() * 0.17]);
+  const sGeo = new THREE.BufferGeometry(); sGeo.setAttribute('position', new THREE.BufferAttribute(sPos, 3));
+  const sMat = new THREE.PointsMaterial({ color: 0x9fe8ff, size: 0.05, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
+  product.add(new THREE.Points(sGeo, sMat));
+
+  // Fine-tuning rings
+  const spinners = [];
+  for (let i = 0; i < 3; i++) {
+    const R = 0.78 + i * 0.2;
+    const pivot = new THREE.Group(); pivot.position.y = -0.28;
+    pivot.rotation.set(Math.PI / 2 + (i - 1) * 0.38, (i - 1) * 0.32, 0);
+    const spin = new THREE.Group(); pivot.add(spin);
+    spin.add(new THREE.Mesh(new THREE.TorusGeometry(R, 0.028, 24, 160), i === 1 ? M.gold : M.aluLight));
+    [0, Math.PI].forEach(a => { const b = new THREE.Mesh(new THREE.SphereGeometry(0.055, 20, 20), i === 1 ? M.glowCyan : M.glow); b.position.set(Math.cos(a) * R, Math.sin(a) * R, 0); spin.add(b); });
+    spinners.push(spin);
+    addPart('ring' + i, pivot, [(i - 1) * 3.0, 1.9 - i * 0.2, 1.2], [0.8 * (i - 1) + 0.4, 0.5, 0.3]);
+  }
+
+  // WhatsApp module
+  const pod = new THREE.Group(); pod.position.set(0, -1.3, 1.75);
+  pod.add(new THREE.Mesh(new RoundedBoxGeometry(1.1, 0.2, 0.3, 4, 0.05), M.alu));
+  const strip = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.035, 0.02), M.glowGreen); strip.position.z = 0.155; pod.add(strip);
+  const podLight = new THREE.PointLight(GREEN, 1.2, 2.2, 2); podLight.position.z = 0.4; pod.add(podLight);
+  addPart('pod', pod, [0, 0.4, 3.0], [0, 0.7, 0.2]);
+
+  // Glass cap
+  const cap = new THREE.Group(); cap.position.y = 0.31;
+  cap.add(new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.08, 64), M.glass));
+  const rimRing = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.035, 16, 96), M.aluLight); rimRing.rotation.x = Math.PI / 2; cap.add(rimRing);
+  const inner = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.008, 8, 96), M.glow); inner.rotation.x = Math.PI / 2; cap.add(inner);
+  addPart('cap', cap, [-2.4, 2.6, 0.6], [0.9, 0.3, 0.5]);
+
+  // Dworld "D" with globe (brand mark)
+  const shape = new THREE.Shape();
+  shape.moveTo(-0.28, -0.36); shape.lineTo(0.02, -0.36); shape.absarc(0.02, 0, 0.36, -Math.PI / 2, Math.PI / 2, false); shape.lineTo(-0.28, 0.36); shape.lineTo(-0.28, -0.36);
+  const hole = new THREE.Path();
+  hole.moveTo(-0.14, -0.23); hole.lineTo(0.02, -0.23); hole.absarc(0.02, 0, 0.23, -Math.PI / 2, Math.PI / 2, false); hole.lineTo(-0.14, 0.23); hole.lineTo(-0.14, -0.23);
+  shape.holes.push(hole);
+  const logoGeo = new THREE.ExtrudeGeometry(shape, { depth: 0.1, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.018, bevelSegments: 5, curveSegments: 40 });
+  logoGeo.computeBoundingBox(); const lc = new THREE.Vector3(); logoGeo.boundingBox.getCenter(lc); logoGeo.translate(-lc.x, -lc.y, -lc.z);
+  const logoG = new THREE.Group(); logoG.position.y = 0.98;
+  const logoMesh = new THREE.Group(); logoG.add(logoMesh);
+  logoMesh.add(new THREE.Mesh(logoGeo, M.logo));
+  const globe = new THREE.Group(); globe.position.set(0.04 - lc.x, -lc.y, 0);
+  globe.add(new THREE.Mesh(new THREE.SphereGeometry(0.19, 40, 40), M.globe));
+  globe.add(new THREE.Mesh(new THREE.SphereGeometry(0.193, 12, 8), M.globeLine));
+  logoMesh.add(globe);
+  addPart('logo', logoG, [2.2, 3.0, 0.6], [0.3, 1.2, 0.4]);
+
+  // Particles
+  const N = isMobile ? 350 : 700, pos = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) {
+    const r = 7 + Math.random() * 9, th = Math.random() * Math.PI * 2, ph = Math.acos(2 * Math.random() - 1);
+    pos[i*3] = r * Math.sin(ph) * Math.cos(th); pos[i*3+1] = r * Math.cos(ph) * 0.6; pos[i*3+2] = r * Math.sin(ph) * Math.sin(th) - 4;
+  }
+  const pGeo = new THREE.BufferGeometry(); pGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const particles = new THREE.Points(pGeo, new THREE.PointsMaterial({ color: 0x9cc8ff, size: 0.045, transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending }));
+  scene.add(particles);
+  setLoad(65);
+
+  // Floating labels (final chapter)
+  const LBL = [['Workflows', [1.35, -0.9, -0.75]], ['RAG', [-0.95, -1.02, 0.85]], ['Training', [0.05, 0.0, 0.45]], ['Fine-tuning', [-1.2, -0.28, 0]], ['WhatsApp API', [0.55, -1.3, 1.92]], ['Vibe coding', [0.32, 1.15, 0.05]]];
+  const labelsEl = $('#labels');
+  labelsEl.innerHTML = LBL.map(([t]) => `<div class="lbl"><span>${t}</span></div>`).join('');
+  const lblEls = [...labelsEl.children], lv = new THREE.Vector3();
+
+  // keyframes per chapter
+  const cams = [
+    { p: [0, 1.4, 10.5], l: [0, 0.3, 0],    side: 1.1,  ry: -0.4 },
+    { p: [0, 3.3, 7.6],  l: [0, -1.0, 0],   side: 1.35, ry: 0.35 },
+    { p: [-1.4, 2.2, 7.2], l: [0, -0.9, 0], side: -1.35, ry: -0.5 },
+    { p: [0, 1.0, 7.0],  l: [0, -0.3, 0],   side: 1.35, ry: 0.45 },
+    { p: [1.4, 1.8, 7.4], l: [0, -0.3, 0],  side: -1.35, ry: -0.3 },
+    { p: [0.6, 0.15, 6.6], l: [0, -1.1, 0], side: 1.35, ry: 0.12 },
+    { p: [0, 1.7, 7.2],  l: [0, 0.35, 0],   side: -1.35, ry: -0.45 },
+    { p: [0, 1.5, 9.6],  l: [0, -0.15, 0],  side: 1.35, ry: Math.PI * 2 - 0.4 }
+  ];
+  const kf = c => ({ cx: c.p[0], cy: c.p[1], cz: c.p[2], lx: c.l[0], ly: c.l[1], lz: c.l[2], side: c.side, ry: c.ry });
+  const S = { ...kf(cams[0]), scan: 0, stream: 0, lab: 0 };
+  const groups = { 1: ['base', 'node0', 'node1', 'node2', 'node3', 'node4', 'node5'], 2: ['slab', 'chip'], 3: ['core'], 4: ['ring0', 'ring1', 'ring2'], 5: ['pod'], 6: ['cap', 'logo'] };
+
+  if (reduced) {
+    Object.assign(S, kf(cams[7]), { ry: -0.4, scan: 1, stream: 1, lab: 1 });
+    lineMat.opacity = 0.85;
+  } else {
+    Object.values(parts).forEach(p => { p.obj.position.copy(p.e.pos); p.obj.rotation.copy(p.e.rot); });
+    const tl = gsap.timeline({ defaults: { ease: 'power2.inOut' }, scrollTrigger: { trigger: '#story', start: 'top top', end: 'bottom bottom', scrub: 1.2 } });
+    for (let i = 1; i < cams.length; i++) tl.to(S, { ...kf(cams[i]), duration: 1 }, i - 1);
+    Object.entries(groups).forEach(([k, names]) => {
+      const stagger = Math.min(0.18, 0.4 / names.length);
+      names.forEach((name, j) => {
+        const p = parts[name], at = (k - 1) + 0.08 + j * stagger;
+        const ease = name === 'logo' || name.startsWith('node') ? 'back.out(1.4)' : 'power3.inOut';
+        tl.to(p.obj.position, { x: p.a.pos.x, y: p.a.pos.y, z: p.a.pos.z, duration: 0.6, ease }, at)
+          .to(p.obj.rotation, { x: p.a.rot.x, y: p.a.rot.y, z: p.a.rot.z, duration: 0.6, ease: 'power3.inOut' }, at);
+      });
+    });
+    tl.to(lineMat, { opacity: 0.85, duration: 0.2 }, 0.8)
+      .to(S, { scan: 1, duration: 0.2 }, 1.75)
+      .to(S, { stream: 1, duration: 0.3 }, 2.7)
+      .to(S, { lab: 1, duration: 0.4 }, 6.4);
+  }
+
+  introHook = () => {
+    if (reduced) return;
+    gsap.from(floatGroup.scale, { x: 0.82, y: 0.82, z: 0.82, duration: 1.8, ease: 'power3.out' });
+  };
+
+  const mouse = { x: 0, y: 0 };
+  addEventListener('pointermove', e => { mouse.x = e.clientX / innerWidth * 2 - 1; mouse.y = e.clientY / innerHeight * 2 - 1; }, { passive: true });
+
+  function resize(){
+    isMobile = innerWidth < 768;
+    renderer.setPixelRatio(Math.min(devicePixelRatio, isMobile ? 1.5 : 2));
+    renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
+    camera.aspect = canvas.clientWidth / canvas.clientHeight;
+    camera.fov = isMobile ? 42 : 35;
+    camera.updateProjectionMatrix();
+  }
+  addEventListener('resize', resize); resize();
+
+  const clock = new THREE.Clock();
+  function render(){
+    const t = clock.getElapsedTime();
+    const ds = isMobile ? 1.5 : 1;
+    look.set(S.lx, S.ly - (isMobile ? 1.0 : 0), S.lz);
+    camera.position.set(S.lx + (S.cx - S.lx) * ds, look.y + (S.cy - S.ly) * ds, S.lz + (S.cz - S.lz) * ds);
+    camera.lookAt(look);
+
+    floatGroup.position.x += ((isMobile ? 0 : S.side) - floatGroup.position.x) * 0.08;
+    floatGroup.position.y = reduced ? 0 : Math.sin(t * 0.8) * 0.05;
+    floatGroup.rotation.y += (mouse.x * 0.18 - floatGroup.rotation.y) * 0.05;
+    floatGroup.rotation.x += (mouse.y * 0.07 - floatGroup.rotation.x) * 0.05;
+    product.rotation.y = S.ry;
+
+    if (!reduced) {
+      spinners.forEach((s, i) => { s.rotation.z = t * (0.35 + i * 0.18) * (i % 2 ? -1 : 1); });
+      logoMesh.rotation.y = Math.sin(t * 0.6) * 0.45;
+      globe.rotation.y = t * 0.8;
+      particles.rotation.y = t * 0.015;
+    }
+    const pulse = Math.sin(t * 2.2);
+    coreLight.intensity = 2.6 + pulse * 0.9;
+    M.glowCyan.emissiveIntensity = 2.4 + pulse * 0.5;
+
+    // RAG scan ring
+    const ph = (t * 0.45) % 1;
+    scan.scale.setScalar(0.15 + ph * 0.85);
+    scanMat.opacity = (1 - ph) * 0.8 * S.scan;
+
+    // training energy stream
+    sMat.opacity = 0.9 * S.stream;
+    if (S.stream > 0.01) {
+      for (let i = 0; i < SN; i++) {
+        const [o, a, r] = sSeed[i], u = (t * 0.35 + o) % 1, ang = a + t * 1.5;
+        sPos[i*3] = Math.cos(ang) * r * (1 - u * 0.5); sPos[i*3+1] = -0.75 + u * 1.05; sPos[i*3+2] = Math.sin(ang) * r * (1 - u * 0.5);
+      }
+      sGeo.attributes.position.needsUpdate = true;
+    }
+
+    // workflow data dots
+    const o = lineMat.opacity;
+    dots.forEach((d, k) => {
+      const u = ((t * 0.12 + k / dots.length) % 1) * nodePts.length;
+      const a = nodePts[Math.floor(u)], b = nodePts[(Math.floor(u) + 1) % nodePts.length];
+      d.position.lerpVectors(a, b, u % 1); d.scale.setScalar(Math.max(o, 0.0001));
+    });
+
+    renderer.render(scene, camera);
+
+    // labels
+    labelsEl.style.opacity = S.lab;
+    if (S.lab > 0.01) {
+      const w = canvas.clientWidth, h = canvas.clientHeight;
+      LBL.forEach(([, p], i) => {
+        lv.set(...p); product.localToWorld(lv); lv.project(camera);
+        lblEls[i].style.transform = `translate(${((lv.x + 1) / 2 * w - 4).toFixed(1)}px, ${((1 - lv.y) / 2 * h - 14).toFixed(1)}px)`;
+      });
+    }
+  }
+
+  let running = false, storyVisible = true;
+  const start = () => { if (!running) { running = true; renderer.setAnimationLoop(render); } };
+  const stop = () => { running = false; renderer.setAnimationLoop(null); };
+  document.addEventListener('visibilitychange', () => (document.hidden ? stop() : storyVisible && start()));
+  new IntersectionObserver(([e]) => { storyVisible = e.isIntersecting; storyVisible && !document.hidden ? start() : stop(); }).observe($('#story'));
+  start();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
