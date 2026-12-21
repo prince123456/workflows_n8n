@@ -27,8 +27,9 @@ def buttons(body: str, opts: list[tuple[str, str]]) -> dict:
     return {"type": "buttons", "body": body, "buttons": opts}
 
 
-MENU = buttons("Hi! I'm the Chai Co. assistant. What would you like to do?",
-               [("BROWSE", "Browse products"), ("TRACK", "Track my order"), ("AGENT", "Talk to a person")])
+def menu(shop: str) -> dict:
+    return buttons(f"Hi! I'm the {shop} assistant. What would you like to do?",
+                   [("BROWSE", "Browse products"), ("TRACK", "Track my order"), ("AGENT", "Talk to a person")])
 
 
 def parse_qty(t: str) -> int | None:
@@ -41,6 +42,7 @@ def parse_qty(t: str) -> int | None:
 def handle(store: Store, msg: dict) -> list[dict]:
     wa, t, low = msg["from"], msg["text"], msg["text"].lower()
     s = store.session(wa)
+    MENU = menu(getattr(store, "shop_name", "our shop"))
     state, data = s["state"], s["data"]
 
     def go(new_state: str, replies: list[dict], **upd) -> list[dict]:

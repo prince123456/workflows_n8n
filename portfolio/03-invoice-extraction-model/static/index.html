@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Invoice Extraction Model · Dworld</title>
+<meta name="description" content="Upload an Indian GST invoice and watch a trained model pull out the invoice number, date, taxable value, GST, total and GSTIN, with checks before anything reaches accounting.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect rx='8' width='32' height='32' fill='%232f80ed'/><text x='16' y='23' font-size='18' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'>D</text></svg>">
+<link rel="stylesheet" href="/static/dworld.css">
+<style>
+.tabs{display:flex;gap:6px;margin:4px 0 14px}
+.tabs button{border:1px solid var(--line2);background:none;color:var(--muted);padding:8px 14px;border-radius:999px;font:500 13px var(--body);cursor:pointer}
+.tabs button.on{background:var(--panel2);color:var(--fg);border-color:var(--accent)}
+.pane{display:none}.pane.on{display:block}
+.drop{display:block;border:1.5px dashed var(--line2);border-radius:14px;padding:34px 18px;text-align:center;color:var(--muted);cursor:pointer;transition:all .15s}
+.drop:hover,.drop.over{border-color:var(--accent);background:rgba(47,128,237,.06);color:var(--fg)}
+.doc{font:12.5px/1.75 var(--mono);background:#f7f9fc;color:#1d2433;border-radius:12px;padding:18px 20px;white-space:pre;overflow:auto;max-height:560px;box-shadow:0 30px 60px -30px #000}
+.doc .ln{display:block;border-radius:4px;padding:0 4px;margin:0 -4px}
+.doc mark{border-radius:4px;padding:1px 3px;color:#0b1020;font-weight:600}
+.banner{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:14px;margin-bottom:16px}
+.banner.ok{background:rgba(37,211,102,.09);border:1px solid rgba(37,211,102,.35)}
+.banner.warn{background:rgba(245,181,68,.09);border:1px solid rgba(245,181,68,.35)}
+.banner b{font:700 17px var(--display)}
+.fields{width:100%;border-collapse:collapse}
+.fields td{padding:10px 6px;border-bottom:1px solid var(--line);font-size:14px;vertical-align:middle}
+.fields td:first-child{color:var(--muted);width:130px}
+.fields .val{font:500 14px var(--mono)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:8px;vertical-align:0}
+.truth{font-size:12px}
+</style>
+</head>
+<body data-app="INVOICE EXTRACTION" data-repo="03-invoice-extraction-model">
+<main class="wrap">
+  <section class="hero">
+    <div class="eyebrow">Model training · live system</div>
+    <h1>Invoices in, <em>clean data</em> out.</h1>
+    <p class="lede">A model trained to read Indian GST invoices from any supplier, including layouts it has never seen. It finds the invoice number, date, taxable value, GST, total and vendor GSTIN, then checks the maths and the GSTIN checksum before anything reaches your accounts.</p>
+  </section>
+
+  <div class="grid g3" style="margin-bottom:18px">
+    <div class="card stat"><b>93.8%</b><span>invoices fully correct on unseen supplier layouts</span></div>
+    <div class="card stat"><b>0</b><span>wrong invoices sent straight to accounting in testing</span></div>
+    <div class="card stat"><b id="lat">–</b><span>time to extract this invoice</span></div>
+  </div>
+
+  <div class="grid g2" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="card glow">
+      <div class="kicker">1 · Your invoice</div>
+      <h2>Give it an invoice</h2>
+      <div class="tabs" id="tabs"><button class="on" data-p="up">Upload PDF</button><button data-p="paste">Paste text</button><button data-p="gen">Test invoice</button></div>
+      <div class="pane on" id="p-up">
+        <label class="drop" id="drop"><input type="file" id="file" accept=".pdf,.txt" hidden>
+          <b style="color:var(--fg);font-size:16px">Drop a PDF invoice</b><br><span style="font-size:13px">Digital PDFs with selectable text, up to 5 MB. Not stored.</span></label>
+      </div>
+      <div class="pane" id="p-paste">
+        <textarea id="txt" class="mono" style="min-height:260px" placeholder="Paste the invoice text (copied from a PDF or an OCR tool)…"></textarea>
+        <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn primary" id="run">Extract →</button></div>
+      </div>
+      <div class="pane" id="p-gen">
+        <p class="sub">Generates a new invoice in one of the two supplier layouts held out from training, with OCR-style noise, then compares the model's answer with the truth.</p>
+        <button class="btn primary" id="gen">Generate & extract</button>
+      </div>
+      <h3 style="margin-top:22px">Document</h3>
+      <div id="doc"><div class="empty">The invoice appears here with every extracted value highlighted.</div></div>
+    </div>
+
+    <div class="card">
+      <div class="kicker">2 · Extracted data</div>
+      <h2>What the model found</h2>
+      <div id="out" style="margin-top:14px"><div class="empty">Results, confidence and checks appear here.</div></div>
+    </div>
+  </div>
+</main>
+<script src="/static/dworld.js"></script>
+<script>
+const F = [['invoice_no', 'Invoice no.', '#8cc2ff'], ['invoice_date', 'Invoice date', '#a78bfa'], ['subtotal', 'Taxable value', '#5eead4'],
+           ['tax', 'GST', '#fbbf24'], ['total', 'Total', '#4ade80'], ['vendor_gstin', 'Vendor GSTIN', '#f472b6']];
+const money = v => typeof v === 'number' ? '₹' + v.toLocaleString('en-IN', {minimumFractionDigits: 2}) : v;
+let truth = null;
+
+$('#tabs').onclick = e => { const b = e.target.closest('button'); if (!b) return;
+  $$('#tabs button').forEach(x => x.classList.toggle('on', x === b)); $$('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + b.dataset.p)); };
+
+function renderDoc(text, ev) {
+  const lines = text.split('\n').map(esc);
+  for (const [k, , c] of F) {
+    const e = ev[k]; if (!e || lines[e.line] === undefined) continue;
+    const raw = esc(e.raw), i = lines[e.line].lastIndexOf(raw);
+    if (i >= 0) lines[e.line] = lines[e.line].slice(0, i) + `<mark style="background:${c}" title="${k}">${raw}</mark>` + lines[e.line].slice(i + raw.length);
+  }
+  $('#doc').innerHTML = `<div class="doc fade">${lines.map(l => `<span class="ln">${l || ' '}</span>`).join('')}</div>`;
+}
+
+function same(a, b) { return typeof b === 'number' ? a != null && Math.abs(a - b) < .01 : a === b; }
+
+function render(r) {
+  $('#lat').textContent = r.ms + ' ms';
+  renderDoc(r.text, r.evidence);
+  const ok = r.route === 'post_to_accounting';
+  const rows = F.map(([k, label, c]) => { const conf = r.confidence[k] ?? 0, v = r.fields[k];
+    const t = truth ? (same(v, truth[k]) ? '<span class="tag ok truth">matches truth</span>' : `<span class="tag bad truth">truth: ${esc(money(truth[k]))}</span>`) : '';
+    return `<tr><td><span class="dot" style="background:${c}"></span>${label}</td><td><div class="val">${v == null ? '<span class="dim">not found</span>' : esc(money(v))}</div>
+      <div class="row" style="margin-top:6px;gap:8px"><div class="bar" style="width:120px"><i style="width:${Math.round(conf * 100)}%"></i></div><span class="dim mono" style="font-size:11.5px">${Math.round(conf * 100)}%</span>${t}</div></td></tr>`; }).join('');
+  const checks = Object.entries(r.checks).map(([k, v]) => `<span class="tag ${v ? 'ok' : 'bad'}">${v ? '✓' : '✗'} ${k === 'arithmetic' ? 'taxable + GST = total' : 'GSTIN checksum'}</span>`).join('');
+  const json = JSON.stringify(r.fields, null, 2);
+  $('#out').innerHTML = `<div class="fade">
+    <div class="banner ${ok ? 'ok' : 'warn'}"><span style="font-size:22px">${ok ? '✓' : '!'}</span><div><b>${ok ? 'Ready to post to accounting' : 'Sent for human review'}</b>
+      <div class="muted" style="font-size:13px">${ok ? 'Every check passed and every field is confident.' : r.reasons.map(esc).join(' · ')}</div></div></div>
+    <table class="fields">${rows}</table>
+    <h3 style="margin-top:18px">Checks</h3><div class="chips">${checks}</div>
+    <div class="row" style="justify-content:space-between;margin-top:18px"><h3 style="margin:0">JSON for Tally / Zoho Books</h3><button class="btn sm" id="copy">Copy</button></div>
+    <pre class="code" style="margin-top:10px">${esc(json)}</pre></div>`;
+  $('#copy').onclick = () => { navigator.clipboard.writeText(json); toast('Copied'); };
+}
+
+async function go(promise, btn) {
+  if (btn) busy(btn, true, 'Reading…');
+  try { render(await promise); } catch (e) { toast(e.message, 4000); } finally { if (btn) busy(btn, false); }
+}
+$('#run').onclick = () => { truth = null; go(api('/extract', {method: 'POST', body: {text: $('#txt').value}}), $('#run')); };
+$('#gen').onclick = async () => { const b = $('#gen'); busy(b, true, 'Generating…');
+  try { const t = await api('/test-invoice'); truth = t.truth; render(await api('/extract', {method: 'POST', body: {text: t.text}})); }
+  catch (e) { toast(e.message); } finally { busy(b, false); } };
+async function upload(f) { if (!f) return; truth = null; const fd = new FormData(); fd.append('file', f);
+  $('#drop').querySelector('b').textContent = 'Reading ' + f.name + '…';
+  await go(api('/extract-file', {method: 'POST', body: fd}));
+  $('#drop').querySelector('b').textContent = 'Drop another PDF invoice'; }
+$('#file').onchange = e => upload(e.target.files[0]);
+const d = $('#drop');
+['dragenter', 'dragover'].forEach(t => d.addEventListener(t, e => { e.preventDefault(); d.classList.add('over'); }));
+['dragleave', 'drop'].forEach(t => d.addEventListener(t, e => { e.preventDefault(); d.classList.remove('over'); }));
+d.addEventListener('drop', e => upload(e.dataTransfer.files[0]));
+</script>
+</body>
+</html>

@@ -18,10 +18,12 @@ CREATE TABLE IF NOT EXISTS outbox (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TE
 """
 
 CATALOG = [("TEA01", "Assam Gold Tea 500g", 349, 40), ("CHAI2", "Masala Chai Mix 250g", 199, 25),
-           ("HONEY", "Wild Forest Honey 1kg", 699, 3)]
+           ("HONEY", "Wild Forest Honey 1kg", 699, 3)]  # starter catalog; editable per sandbox in the web app
 
 
 class Store:
+    shop_name = "Chai Co."
+
     def __init__(self, path: str = ":memory:") -> None:
         self.db = sqlite3.connect(path, check_same_thread=False, isolation_level=None)
         self.db.row_factory = sqlite3.Row
@@ -47,6 +49,19 @@ class Store:
                         (wa_id, state, json.dumps(data), last_inbound if last_inbound is not None else prev))
 
     # --- catalog / orders ------------------------------------------------------
+    def all_products(self) -> list[dict]:
+        return [dict(r) for r in self.db.execute("SELECT * FROM products ORDER BY sku")]
+
+    def upsert_product(self, sku: str, name: str, price: int, stock: int) -> None:
+        self.db.execute("INSERT INTO products VALUES (?,?,?,?) ON CONFLICT(sku) DO UPDATE SET name=excluded.name, "
+                        "price=excluded.price, stock=excluded.stock", (sku, name, price, stock))
+
+    def delete_product(self, sku: str) -> None:
+        self.db.execute("DELETE FROM products WHERE sku=?", (sku,))
+
+    def all_orders(self) -> list[dict]:
+        return [dict(r) for r in self.db.execute("SELECT * FROM orders ORDER BY id DESC LIMIT 50")]
+
     def products(self) -> list[dict]:
         return [dict(r) for r in self.db.execute("SELECT * FROM products WHERE stock > 0 ORDER BY sku")]
 

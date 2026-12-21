@@ -56,13 +56,14 @@ class Extraction:
     fields: dict
     confidence: dict
     checks: dict = field(default_factory=dict)
+    evidence: dict = field(default_factory=dict)   # field -> {"line": n, "raw": text} for highlighting
     needs_review: bool = False
     reasons: list[str] = field(default_factory=list)
 
 
 def extract(models: dict[str, Pipeline], text: str) -> Extraction:
     cands = candidates(text)
-    out, conf = {}, {}
+    out, conf, ev = {}, {}, {}
     for kind, names in FIELDS.items():
         pool = [c for c in cands if c.kind == kind]
         if not pool:
@@ -79,11 +80,18 @@ def extract(models: dict[str, Pipeline], text: str) -> Extraction:
             col = proba[:, classes.index(n)]
             best = int(col.argmax())
             out[n], conf[n] = pool[best].value, round(float(col[best]), 3)
+            ev[n] = {"line": pool[best].line_no, "raw": pool[best].raw}
 
     gstin, ok = find_gstin(text)
     out["vendor_gstin"], conf["vendor_gstin"] = gstin, 1.0 if ok else 0.0
 
-    ex = Extraction(out, conf)
+    ex = Extraction(out, conf, evidence=ev)
+    if gstin:
+        for i, line in enumerate(text.splitlines()):
+            if "buyer" not in line.lower() and gstin[:2] in line and "gstin" in line.lower():
+                m = __import__("re").search(r"[0-9A-Za-z]{15}", line.split(":", 1)[-1])
+                ev["vendor_gstin"] = {"line": i, "raw": m.group(0) if m else gstin}
+                break
     if None not in (out["subtotal"], out["tax"], out["total"]):
         ex.checks["arithmetic"] = abs(out["subtotal"] + out["tax"] - out["total"]) < 0.05
     else:

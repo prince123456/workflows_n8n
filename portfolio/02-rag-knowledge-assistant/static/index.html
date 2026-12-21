@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Knowledge Assistant (RAG) · Dworld</title>
+<meta name="description" content="Ask Dworld anything. A live RAG assistant with hybrid retrieval, citations, permission-aware search and honest refusals. Upload your own documents.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect rx='8' width='32' height='32' fill='%232f80ed'/><text x='16' y='23' font-size='18' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'>D</text></svg>">
+<link rel="stylesheet" href="/static/dworld.css">
+<style>
+.chat{display:flex;flex-direction:column;gap:14px;min-height:340px;max-height:62vh;overflow:auto;padding:4px 2px 10px;scroll-behavior:smooth}
+.msg{max-width:92%;padding:13px 15px;border-radius:16px;font-size:14.5px;line-height:1.6}
+.msg.q{align-self:flex-end;background:linear-gradient(100deg,var(--accent),#1f9bd8);color:#fff;border-bottom-right-radius:5px}
+.msg.a{align-self:flex-start;background:rgba(3,8,18,.6);border:1px solid var(--line);border-bottom-left-radius:5px}
+.msg.a.refuse{border-color:rgba(245,181,68,.35)}
+.cite{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:6px;background:rgba(47,128,237,.25);color:var(--accent-l);font:600 11px var(--mono);vertical-align:1px;cursor:pointer}
+.meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+details.src{margin-top:10px}
+details.src summary{cursor:pointer;font-size:12.5px;color:var(--muted)}
+.passage{border-left:2px solid var(--line2);padding:6px 0 6px 12px;margin:10px 0;font-size:13px;color:var(--muted)}
+.passage b{color:var(--fg);font-weight:600}
+.passage.top{border-color:var(--accent2)}
+.ask{display:flex;gap:10px;margin-top:12px}
+.ask input{flex:1}
+.drop{display:block;border:1.5px dashed var(--line2);border-radius:14px;padding:18px;text-align:center;color:var(--muted);font-size:13.5px;cursor:pointer;transition:all .15s}
+.drop.over,.drop:hover{border-color:var(--accent);background:rgba(47,128,237,.06);color:var(--fg)}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:999px;padding:3px;background:rgba(3,8,18,.5)}
+.seg button{border:0;background:none;color:var(--muted);padding:7px 14px;border-radius:999px;font:500 13px var(--body);cursor:pointer}
+.seg button.on{background:var(--panel2);color:var(--fg);box-shadow:inset 0 0 0 1px var(--line2)}
+.doc{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.doc:last-child{border-bottom:0}
+.doc a{color:var(--fg);text-decoration:none}.doc a:hover{color:var(--accent-l)}
+.x{background:none;border:0;color:var(--dim);cursor:pointer;font-size:16px}.x:hover{color:var(--red)}
+</style>
+</head>
+<body data-app="KNOWLEDGE ASSISTANT" data-repo="02-rag-knowledge-assistant">
+<main class="wrap">
+  <section class="hero">
+    <div class="eyebrow">RAG systems · live system</div>
+    <h1>Ask Dworld <em>anything.</em></h1>
+    <p class="lede">A retrieval-augmented assistant over Dworld's real knowledge base: services, process, privacy policy and case studies. Every answer cites its source, and when the answer isn't in the documents it says so instead of guessing. Add your own files to try it on your data.</p>
+  </section>
+
+  <div class="grid g2" style="grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)">
+    <div class="card glow">
+      <div class="row" style="justify-content:space-between;margin-bottom:8px">
+        <h2 style="margin:0">Conversation</h2>
+        <div class="row"><span class="dim" style="font-size:12.5px">Ask as</span>
+          <div class="seg" id="role"><button class="on" data-r="visitor">Visitor</button><button data-r="team">Team member</button></div></div>
+      </div>
+      <div class="chips" id="sugg" style="margin:10px 0 14px"></div>
+      <div class="chat" id="chat" aria-live="polite">
+        <div class="msg a">Hi! I answer from Dworld's documents only, and every answer shows where it came from. Try a suggestion above, or ask your own question.</div>
+      </div>
+      <form class="ask" id="form"><input id="q" placeholder="e.g. How do you handle my data in a RAG project?" autocomplete="off" maxlength="500"><button class="btn primary" id="go">Ask</button></form>
+    </div>
+
+    <div class="grid" style="align-content:start">
+      <div class="card">
+        <div class="kicker">Your private documents</div>
+        <h2>Bring your own data</h2>
+        <p class="sub">PDF, Markdown or text, up to 2 MB. Only you can search them, and they're deleted after 2 hours of inactivity.</p>
+        <label class="drop" id="drop"><input type="file" id="file" accept=".pdf,.md,.txt" hidden>
+          <b style="color:var(--fg)">Drop a file</b> or click to upload</label>
+        <label class="row" style="margin-top:12px;font-size:13.5px;gap:8px;cursor:pointer"><input type="checkbox" id="team" style="width:auto"> Team-only (visible when asking as a team member)</label>
+        <div id="mine" style="margin-top:10px"></div>
+      </div>
+      <div class="card">
+        <div class="kicker">Shared knowledge base</div>
+        <h2>What it knows</h2>
+        <p class="sub">Rebuilt from Dworld's published site, privacy policy and case studies on every deploy.</p>
+        <div id="kb"></div>
+      </div>
+      <div class="card">
+        <div class="kicker">Under the hood</div>
+        <dl class="kv"><dt>Retrieval</dt><dd>BM25 + dense vectors, RRF fusion</dd><dt>Safety</dt><dd>ACL filter before ranking</dd>
+          <dt>Grounding</dt><dd>refuses below 55% query coverage</dd><dt>Answering</dt><dd>extractive, cited</dd></dl>
+      </div>
+    </div>
+  </div>
+</main>
+<script src="/static/dworld.js"></script>
+<script>
+let ws = localStorage.getItem('dw-ws');
+if (!ws) { ws = crypto.randomUUID(); localStorage.setItem('dw-ws', ws); }
+let role = 'visitor';
+const SUGG = ['What services does Dworld offer?', 'How does a project start?', 'Do you train AI on my WhatsApp messages?',
+              'How can I delete my data?', 'Which models do you fine-tune?', 'What is the price of a RAG project?'];
+$('#sugg').innerHTML = SUGG.map(s => `<button class="chip" type="button">${esc(s)}</button>`).join('');
+$('#sugg').onclick = e => { const b = e.target.closest('.chip'); if (b) { $('#q').value = b.textContent; send(); } };
+$('#role').onclick = e => { const b = e.target.closest('button'); if (!b) return; role = b.dataset.r;
+  $$('#role button').forEach(x => x.classList.toggle('on', x === b)); toast(role === 'team' ? 'Asking as a team member: team-only files are searchable' : 'Asking as a visitor'); };
+
+const chat = $('#chat');
+function bubble(cls, html) { const d = document.createElement('div'); d.className = `msg ${cls} fade`; d.innerHTML = html; chat.append(d); chat.scrollTop = chat.scrollHeight; return d; }
+
+async function send(e) {
+  e && e.preventDefault();
+  const q = $('#q').value.trim(); if (q.length < 2) return;
+  $('#q').value = ''; bubble('q', esc(q));
+  const wait = bubble('a', '<span class="spinner" style="display:inline-block;vertical-align:-3px"></span> <span class="muted">Searching the knowledge base…</span>');
+  try {
+    const r = await api('/ask', {method: 'POST', body: {question: q, workspace: ws, role}});
+    const text = esc(r.answer).replace(/\[(\d+)\]/g, (_, n) => `<span class="cite" title="${esc(r.citations[n - 1] || '')}">${n}</span>`);
+    const cites = r.citations.map((c, i) => { const s = r.sources.find(x => c.startsWith(x.doc) && c.endsWith(x.section)) || {};
+      return s.url ? `<a class="tag info" href="${esc(s.url)}" target="_blank" rel="noopener">[${i + 1}] ${esc(c)}</a>` : `<span class="tag info">[${i + 1}] ${esc(c)}</span>`; }).join('');
+    const passages = r.sources.map((s, i) => `<div class="passage ${i === 0 ? 'top' : ''}"><b>${esc(s.doc)} § ${esc(s.section)}</b>
+      <span class="tag" style="margin-left:6px">covers ${Math.round(s.coverage * 100)}%</span>${s.access === 'team' ? ' <span class="tag warn">team only</span>' : ''}<br>${esc(s.text)}${s.text.length >= 400 ? '…' : ''}</div>`).join('');
+    wait.className = `msg a fade ${r.answered ? '' : 'refuse'}`;
+    wait.innerHTML = `${text}<div class="meta">${r.answered ? cites : '<span class="tag warn">not in the documents</span>'}<span class="tag">${r.ms} ms</span>
+      ${r.notes.map(n => `<span class="tag">${esc(n)}</span>`).join('')}</div>
+      ${passages ? `<details class="src"><summary>Show the ${r.sources.length} retrieved passages</summary>${passages}</details>` : ''}`;
+  } catch (err) { wait.innerHTML = `<span style="color:var(--red)">${esc(err.message)}</span>`; }
+  chat.scrollTop = chat.scrollHeight;
+}
+$('#form').onsubmit = send;
+
+async function loadDocs() {
+  const d = await api(`/documents?workspace=${ws}`);
+  $('#kb').innerHTML = d.knowledge_base.map(k => `<div class="doc"><a href="${esc(k.url)}" target="_blank" rel="noopener">${esc(k.title)}</a><span class="tag">${esc(k.doc.split('-')[0])}</span></div>`).join('');
+  $('#mine').innerHTML = d.workspace.length ? d.workspace.map(k => `<div class="doc"><span>${esc(k.doc)} <span class="dim">· ${k.chunks} chunks</span></span>
+    <span class="row" style="gap:6px">${k.access === 'team' ? '<span class="tag warn">team only</span>' : '<span class="tag ok">visible</span>'}<button class="x" data-d="${esc(k.doc)}" aria-label="Remove ${esc(k.doc)}">×</button></span></div>`).join('')
+    : '<p class="dim" style="font-size:13px;margin:6px 0 0">No files yet.</p>';
+}
+$('#mine').onclick = async e => { const b = e.target.closest('.x'); if (!b) return;
+  await api(`/documents?workspace=${ws}&doc=${encodeURIComponent(b.dataset.d)}`, {method: 'DELETE'}); loadDocs(); };
+
+async function upload(f) {
+  if (!f) return;
+  const fd = new FormData(); fd.append('workspace', ws); fd.append('access', $('#team').checked ? 'team' : 'all'); fd.append('file', f);
+  $('#drop').innerHTML = '<span class="spinner" style="display:inline-block;vertical-align:-3px"></span> Reading and indexing…';
+  try { const r = await api('/upload', {method: 'POST', body: fd}); toast(`Indexed ${r.doc}: ${r.chunks} chunks`);
+    bubble('a', `I've added <b>${esc(r.doc)}</b> (${r.chunks} chunks${r.access === 'team' ? ', team only' : ''}). Ask me about it.`); }
+  catch (err) { toast(err.message, 4000); }
+  $('#drop').innerHTML = '<input type="file" id="file" accept=".pdf,.md,.txt" hidden><b style="color:var(--fg)">Drop a file</b> or click to upload';
+  $('#file').onchange = ev => upload(ev.target.files[0]); loadDocs();
+}
+$('#file').onchange = e => upload(e.target.files[0]);
+const drop = $('#drop');
+['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => upload(e.dataTransfer.files[0]));
+loadDocs();
+</script>
+</body>
+</html>

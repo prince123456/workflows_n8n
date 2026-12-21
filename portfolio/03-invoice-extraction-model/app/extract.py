@@ -21,7 +21,8 @@ from datetime import datetime
 AMOUNT_RE = re.compile(r"(?<![\w.])(?:[₹]|rs\.?|inr)?\s*([0-9OlSB][0-9OlSB,]*\.[0-9OlSB]{2})(?![\w])", re.I)
 DATE_RE = re.compile(
     r"\b(\d{1,2}[/.-]\d{1,2}[/.-]\d{4}|\d{4}-\d{2}-\d{2}|\d{1,2} [A-Z][a-z]{2} \d{4}|[A-Z][a-z]{2} \d{1,2}, \d{4})\b")
-ID_RE = re.compile(r"(?<![\w-])([A-Z]{0,4}[-/]?[0-9OlSB]{3,6})(?![\w])")
+# Invoice numbers come in many shapes: 12345, INV-12345, SKP/2026/0412, GST-24-25/118
+ID_RE = re.compile(r"(?<![\w/-])([A-Z]{0,5}[-/]?[0-9OlSB]{2,6}(?:[-/][0-9A-Z]{1,8}){0,3})(?![\w/-])")
 GSTIN_RE = re.compile(r"\b([0-9OlSB]{2}[A-Z]{5}[0-9OlSB]{4}[A-Z][0-9A-Z]Z[0-9A-Z])\b")
 WORD_RE = re.compile(r"[a-z]+")
 OCR_DIGITS = str.maketrans({"O": "0", "l": "1", "S": "5", "B": "8"})
@@ -61,6 +62,11 @@ def fix_id(raw: str) -> str:
     return m.group(1) + m.group(2).translate(OCR_DIGITS)
 
 
+def looks_like_id(raw: str) -> bool:
+    digits = sum(ch.isdigit() for ch in raw.translate(OCR_DIGITS))
+    return digits >= 3 and not re.fullmatch(r"\d{1,2}", raw)
+
+
 def gstin_valid(g: str) -> bool:
     if len(g) != 15:
         return False
@@ -92,7 +98,7 @@ def candidates(text: str) -> list[Candidate]:
         if "gstin" in line.lower():
             continue
         for m in ID_RE.finditer(line):
-            if any(a <= m.start() < b for a, b in taken) or not re.search(r"\d", m.group(1).translate(OCR_DIGITS)):
+            if any(a <= m.start() < b for a, b in taken) or not looks_like_id(m.group(1)):
                 continue
             if re.fullmatch(r"\d{10,}", m.group(1)):
                 continue

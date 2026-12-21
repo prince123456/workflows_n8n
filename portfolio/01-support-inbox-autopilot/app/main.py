@@ -8,8 +8,11 @@ POST /review/{id}/reject   human takes over manually
 from __future__ import annotations
 
 import os
+from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from . import llm
@@ -34,9 +37,33 @@ class Approve(BaseModel):
     edited_draft: str | None = None
 
 
+STATIC = Path(__file__).resolve().parents[1] / "static"
+app.mount("/static", StaticFiles(directory=STATIC), name="static")
+
+
+@app.get("/", include_in_schema=False)
+def page():
+    return FileResponse(STATIC / "index.html")
+
+
 @app.get("/health")
 def health():
     return {"ok": True}
+
+
+@app.get("/orders")
+def orders():
+    """The connected test CRM, so visitors know which orders exist."""
+    return [dict(r) for r in crm.db.execute("SELECT id, customer_email, item, amount, status, eta FROM orders")]
+
+
+@app.get("/stats")
+def stats():
+    rows = crm.db.execute("SELECT route, state, COUNT(*) n FROM tickets GROUP BY route, state").fetchall()
+    total = sum(r["n"] for r in rows)
+    auto = sum(r["n"] for r in rows if r["route"] == "auto_reply")
+    review = sum(r["n"] for r in rows if r["state"] == "needs_review")
+    return {"total": total, "auto": auto, "in_review": review, "llm": llm.enabled()}
 
 
 @app.post("/inbound")
@@ -106,3 +133,10 @@ def reject(ticket_id: int):
     _pending(ticket_id)
     crm.set_state(ticket_id, "manual")
     return {"ticket_id": ticket_id, "state": "manual"}
+
+
+@app.get("/tickets")
+def tickets(limit: int = 20):
+    rows = crm.db.execute("SELECT id, sender, intent, confidence, route, state, reasons, created_at FROM tickets "
+                          "ORDER BY id DESC LIMIT ?", (min(limit, 100),)).fetchall()
+    return [dict(r) for r in rows]

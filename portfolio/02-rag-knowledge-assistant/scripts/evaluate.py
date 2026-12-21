@@ -19,8 +19,8 @@ from app.ingest import load_corpus
 from app.retrieval import HybridRetriever, tokenize
 
 ROOT = Path(__file__).resolve().parents[1]
-cases = [json.loads(l) for l in (ROOT / "data" / "eval.jsonl").read_text().splitlines() if l.strip()]
-chunks = load_corpus()
+cases = [json.loads(l) for l in (ROOT / "tests" / "fixtures" / "eval.jsonl").read_text().splitlines() if l.strip()]
+chunks = load_corpus(ROOT / "tests" / "fixtures" / "docs")
 r = HybridRetriever(chunks)
 
 

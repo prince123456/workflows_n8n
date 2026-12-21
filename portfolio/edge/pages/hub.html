@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dworld Portfolio · Live AI systems you can try</title>
+<meta name="description" content="Six live AI engineering projects by Dworld Technology: workflow automation, RAG, model training, LLM fine-tuning, WhatsApp Business API and a production-grade booking app.">
+<meta property="og:title" content="Dworld Portfolio · Live AI systems you can try">
+<meta property="og:description" content="Not screenshots. Six working AI systems on dworld.store, with code and honest evaluations.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect rx='8' width='32' height='32' fill='%232f80ed'/><text x='16' y='23' font-size='18' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'>D</text></svg>">
+<!--KIT-->
+<style>
+.hero-x{padding:72px 0 40px;position:relative}
+.hero-x h1{font-size:clamp(40px,7vw,84px);max-width:980px}
+.grid-bg{position:absolute;inset:0;z-index:-1;background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:56px 56px;mask-image:radial-gradient(ellipse at 30% 0%,#000 20%,transparent 70%);opacity:.5}
+.meta-row{display:flex;gap:28px;flex-wrap:wrap;margin-top:34px}
+.meta-row div{display:flex;flex-direction:column}
+.meta-row b{font:700 30px var(--display)}.meta-row span{color:var(--muted);font-size:13px}
+.projects{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:10px}
+@media(max-width:1000px){.projects{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:680px){.projects{grid-template-columns:1fr}}
+.p{display:flex;flex-direction:column;gap:12px;padding:24px;border-radius:22px;border:1px solid var(--line);
+  background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.012));position:relative;overflow:hidden;transition:transform .25s,border-color .25s,box-shadow .25s}
+.p:hover{transform:translateY(-4px);border-color:rgba(140,194,255,.35);box-shadow:0 30px 70px -40px rgba(47,128,237,.7)}
+.p::before{content:"";position:absolute;inset:-1px;background:radial-gradient(400px 160px at var(--x,80%) -10%,rgba(34,211,238,.14),transparent 70%);pointer-events:none}
+.p .n{font:500 12px var(--mono);color:var(--dim)}
+.p h3{font:700 22px/1.15 var(--display);letter-spacing:-.01em;margin:0}
+.p .host{font:500 13px var(--mono);color:var(--accent-l)}
+.p p{color:var(--muted);font-size:14.5px;margin:0;flex:1}
+.p .proof{font-size:13px;color:var(--fg);border-left:2px solid var(--accent2);padding-left:10px}
+.p .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.st{display:inline-flex;align-items:center;gap:7px;font:500 11.5px var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.st i{width:8px;height:8px;border-radius:50%;background:var(--amber);box-shadow:0 0 10px var(--amber);animation:pulse 1.4s infinite}
+.st.ok{color:var(--green)}.st.ok i{background:var(--green);box-shadow:0 0 10px var(--green);animation:none}
+.st.edge{color:var(--accent-l)}.st.edge i{background:var(--accent2);box-shadow:0 0 10px var(--accent2);animation:none}
+.arch{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:18px}
+@media(max-width:900px){.arch{grid-template-columns:1fr 1fr}}
+.arch div{padding:18px;border:1px solid var(--line);border-radius:16px;background:var(--panel)}
+.arch b{display:block;font:600 15px var(--body);margin-bottom:4px}.arch span{color:var(--muted);font-size:13.5px}
+.cta{margin-top:56px;padding:44px;border-radius:26px;border:1px solid rgba(140,194,255,.25);text-align:center;
+  background:radial-gradient(600px 240px at 50% 0%,rgba(47,128,237,.25),transparent 70%),linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.01))}
+</style>
+</head>
+<body data-app="PORTFOLIO">
+<main class="wrap">
+  <section class="hero-x">
+    <div class="grid-bg"></div>
+    <div class="eyebrow">Dworld Technology · live portfolio</div>
+    <h1>Not screenshots. <em>Six working AI systems</em> you can use right now.</h1>
+    <p class="lede">Each project solves a real business problem, runs on its own dworld.store address, and comes with its source code and an honest evaluation, including where it still falls short.</p>
+    <div class="meta-row">
+      <div><b>6</b><span>live systems</span></div><div><b>55+</b><span>automated tests</span></div>
+      <div><b>0</b><span>wrong auto-replies / invoices in evaluation</span></div><div><b>100%</b><span>open source</span></div>
+    </div>
+  </section>
+
+  <section class="projects" id="projects"></section>
+
+  <section style="margin-top:56px">
+    <div class="eyebrow">How it's built</div>
+    <h2 style="font-size:28px;margin-top:10px">Edge in front, Python behind.</h2>
+    <div class="arch">
+      <div><b>Cloudflare Worker</b><span>Routes every *.dworld.store host, adds security headers, shows a wake-up screen for sleeping apps.</span></div>
+      <div><b>Cloudflare D1</b><span>Stores real bookings with an atomic no-overlap insert, so a slot can never be booked twice.</span></div>
+      <div><b>Render (Python)</b><span>FastAPI services for the ML apps: scikit-learn models, hybrid retrieval and the WhatsApp engine.</span></div>
+      <div><b>GitHub Actions</b><span>Every project's test suite runs on each push before deploy.</span></div>
+    </div>
+  </section>
+
+  <section class="cta">
+    <div class="eyebrow" style="justify-content:center">Your project next</div>
+    <h2 style="font-size:clamp(26px,4vw,40px);margin:12px 0">Have a problem like these?</h2>
+    <p class="lede" style="margin:0 auto 24px">Book a free 30-minute discovery call. We'll tell you honestly whether AI is the right tool.</p>
+    <div class="row" style="justify-content:center"><a class="btn primary" href="https://book.dworld.store">Book a discovery call →</a><a class="btn" href="https://ai.dworld.store">Visit ai.dworld.store</a></div>
+  </section>
+</main>
+<!--KITJS-->
+<script>
+const P = [
+  ['inbox', '01', 'Support Inbox Autopilot', 'Workflow design · n8n', 'Answers routine support emails on its own and sends refunds, complaints and leads to a person, with the reasons.', '0 wrong replies sent automatically in evaluation', '01-support-inbox-autopilot'],
+  ['rag', '02', 'Knowledge Assistant', 'RAG systems', "Ask anything about Dworld, or upload your own PDFs. Cited answers, permission-aware search, and honest \"I don't know\".", 'Hybrid retrieval: MRR 1.00 vs 0.89 keyword-only', '02-rag-knowledge-assistant'],
+  ['invoice', '03', 'Invoice Extraction', 'Model training', 'Reads Indian GST invoices from suppliers it has never seen, checks the maths and the GSTIN, outputs JSON for Tally.', '93.8% fully correct on unseen layouts vs 0% regex', '03-invoice-extraction-model'],
+  ['tune', '04', 'Brand Voice Studio', 'LLM fine-tuning', 'Turns helpdesk history into a clean, PII-free training set, scores replies against your brand rules, sizes the QLoRA run.', 'Live rule scoring + dataset builder', '04-brand-voice-finetune'],
+  ['whatsapp', '05', 'WhatsApp Order Assistant', 'WhatsApp Business API', 'Browse, order and track inside WhatsApp, with a human one tap away. Try two customers racing for the last item.', 'Signed webhooks · exactly-once · no overselling', '05-whatsapp-order-assistant'],
+  ['book', '06', 'Booking, production-grade', 'AI websites & vibe coding', 'A real booking system: book a call with Dworld. Atomic slot locking, timezone-safe, signed cancel links, instant email.', 'Runs at the edge: no cold starts', '06-booking-saas-mvp'],
+];
+const gh = 'https://github.com/prince123456/workflows_n8n/tree/main/portfolio/';
+$('#projects').innerHTML = P.map(([k, n, t, s, d, proof, repo]) => `<article class="p fade" style="--x:${20 + (+n * 13) % 70}%">
+  <div class="row" style="justify-content:space-between"><span class="n">${n} · ${esc(s)}</span><span class="st ${k === 'book' ? 'edge' : ''}" id="st-${k}"><i></i>${k === 'book' ? 'live' : 'waking'}</span></div>
+  <h3>${esc(t)}</h3><span class="host">${k}.dworld.store</span><p>${esc(d)}</p><div class="proof">${esc(proof)}</div>
+  <div class="acts"><a class="btn sm primary" href="https://${k}.dworld.store">Open live app →</a><a class="btn sm" href="${gh + repo}" target="_blank" rel="noopener">Case study & code</a></div></article>`).join('');
+// Opening the hub wakes every sleeping app in the background, so they're warm by the time you click.
+for (const [k] of P) {
+  if (k === 'book') continue;
+  (async function check(tries = 0) {
+    try { const r = await (await fetch(`/status?app=${k}`, {cache: 'no-store'})).json();
+      if (r.ready) { const el = $('#st-' + k); el.className = 'st ok'; el.innerHTML = '<i></i>live'; return; } } catch {}
+    if (tries < 12) setTimeout(() => check(tries + 1), 4000);
+  })();
+}
+</script>
+</body>
+</html>

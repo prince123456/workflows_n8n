@@ -29,6 +29,10 @@ class Chunk:
     def citation(self) -> str:
         return f"{self.doc} § {self.section}"
 
+    @property
+    def source(self) -> str:
+        return self.meta.get("source", "")
+
 
 def parse_front_matter(raw: str) -> tuple[dict, str]:
     m = re.match(r"^---\n(.*?)\n---\n", raw, re.S)
@@ -49,6 +53,7 @@ def chunk_file(path: Path) -> list[Chunk]:
                 id=f"{path.stem}#{len(chunks)}", doc=path.name, title=meta.get("title", path.stem),
                 section=section, text=text, version=int(meta.get("version", 1)),
                 effective=meta.get("effective", "1970-01-01"), access=meta.get("access", "all"),
+                meta={"source": meta.get("source", "")},
             ))
 
     for line in body.splitlines():
@@ -79,3 +84,38 @@ def load_corpus(folder: Path = DOCS) -> list[Chunk]:
     for p in sorted(folder.glob("*.md")):
         chunks.extend(chunk_file(p))
     return mark_superseded(chunks)
+
+
+def chunk_text(name: str, text: str, access: str = "all", target: int = 700) -> list[Chunk]:
+    """Chunk an uploaded document. Markdown keeps its ## headings as sections;
+    plain text / PDF text is split on paragraphs into ~700-character parts."""
+    text = text.replace("\r\n", "\n")
+    if re.search(r"^## ", text, re.M):
+        meta, body = parse_front_matter(text)
+        chunks, section, buf = [], "Overview", []
+        for line in body.splitlines():
+            if line.startswith("## "):
+                if buf:
+                    chunks.append((section, " ".join(buf)))
+                section, buf = line[3:].strip(), []
+            elif line.strip() and not line.startswith("# "):
+                buf.append(line.strip())
+        if buf:
+            chunks.append((section, " ".join(buf)))
+    else:
+        paras = [re.sub(r"\s+", " ", p).strip() for p in re.split(r"\n\s*\n", text) if p.strip()]
+        chunks, cur = [], ""
+        for p in paras:
+            if cur and len(cur) + len(p) > target:
+                chunks.append((f"Part {len(chunks) + 1}", cur))
+                cur = ""
+            cur = f"{cur} {p}".strip()
+            while len(cur) > target * 1.6:  # very long paragraph: hard split on sentences
+                cut = cur.rfind(". ", 0, target) + 1 or target
+                chunks.append((f"Part {len(chunks) + 1}", cur[:cut].strip()))
+                cur = cur[cut:].strip()
+        if cur:
+            chunks.append((f"Part {len(chunks) + 1}", cur))
+    title = Path(name).stem.replace("-", " ").replace("_", " ")
+    return [Chunk(id=f"{name}#{i}", doc=name, title=title, section=sec, text=t, version=1,
+                  effective="9999-12-31", access=access) for i, (sec, t) in enumerate(chunks) if t]

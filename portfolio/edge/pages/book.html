@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Book a call with Dworld</title>
+<meta name="description" content="Book a free discovery call or a project scoping session with Dworld Technology.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect rx='8' width='32' height='32' fill='%232f80ed'/><text x='16' y='23' font-size='18' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'>D</text></svg>">
+<!--KIT-->
+<style>
+.shell{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:22px;align-items:start}
+@media(max-width:900px){.shell{grid-template-columns:1fr}}
+.host{display:flex;gap:14px;align-items:center}
+.host .av{width:52px;height:52px;border-radius:16px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;place-items:center;font:800 22px var(--display);color:#04101f}
+.svc{display:block;width:100%;text-align:left;padding:16px;border-radius:16px;border:1px solid var(--line2);background:rgba(3,8,18,.5);color:var(--fg);cursor:pointer;margin-bottom:10px;font:inherit;transition:all .15s}
+.svc:hover{border-color:var(--accent)}
+.svc.on{border-color:var(--accent);background:rgba(47,128,237,.12);box-shadow:0 0 0 3px rgba(47,128,237,.15)}
+.svc b{display:flex;justify-content:space-between;font-size:15px}.svc span{color:var(--muted);font-size:13.5px;display:block;margin-top:4px}
+.days{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;scroll-snap-type:x mandatory}
+.day{flex:none;width:72px;padding:10px 0;border-radius:14px;border:1px solid var(--line2);background:rgba(3,8,18,.5);color:var(--fg);cursor:pointer;text-align:center;scroll-snap-align:start;font:inherit}
+.day small{display:block;color:var(--muted);font-size:11.5px;text-transform:uppercase;letter-spacing:.06em}
+.day b{display:block;font:700 22px var(--display);margin:2px 0}
+.day.on{background:linear-gradient(160deg,var(--accent),#1f9bd8);border-color:transparent}
+.day.on small{color:rgba(255,255,255,.8)}
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px;margin-top:8px}
+.slot{padding:11px 8px;border-radius:12px;border:1px solid var(--line2);background:rgba(3,8,18,.5);color:var(--fg);cursor:pointer;font:500 14px var(--body);text-align:center}
+.slot small{display:block;color:var(--dim);font:11px var(--mono);margin-top:2px}
+.slot:hover{border-color:var(--accent)}
+.slot.on{background:var(--accent);border-color:var(--accent)}.slot.on small{color:rgba(255,255,255,.8)}
+.step{display:none}.step.on{display:block;animation:fade .3s ease both}
+.done{text-align:center;padding:20px 0}
+.check{width:72px;height:72px;margin:0 auto 18px;border-radius:50%;background:rgba(37,211,102,.12);border:1px solid rgba(37,211,102,.4);display:grid;place-items:center;font-size:32px;color:var(--green)}
+table.adm{width:100%;border-collapse:collapse;font-size:13.5px}
+table.adm th{text-align:left;color:var(--dim);font-weight:500;padding:8px;border-bottom:1px solid var(--line)}
+table.adm td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+</style>
+</head>
+<body data-app="BOOK A CALL" data-repo="06-booking-saas-mvp">
+<main class="wrap" style="padding-top:34px">
+  <div class="shell" id="app">
+    <aside class="card">
+      <div class="host"><div class="av">D</div><div><b id="hostName">Dworld Technology</b><div class="muted" style="font-size:13.5px">Dworld Technology · AI engineering</div></div></div>
+      <h1 style="font-size:32px;margin:22px 0 10px">Book a <em>call</em></h1>
+      <p class="muted" style="font-size:14.5px;margin:0">Tell us what you want to build or automate. We'll come prepared, and tell you honestly if AI isn't the right tool.</p>
+      <dl class="kv" style="margin-top:20px"><dt>Where</dt><dd>Google Meet (link by email)</dd><dt>Hours</dt><dd id="hours">–</dd><dt>Your time</dt><dd id="tzName">–</dd></dl>
+      <div id="summary" style="margin-top:18px"></div>
+    </aside>
+
+    <section class="card glow">
+      <div class="step on" id="s1">
+        <div class="kicker">Step 1 of 3</div><h2>What kind of meeting?</h2><p class="sub">Choose one.</p>
+        <div id="svcs"></div>
+      </div>
+      <div class="step" id="s2">
+        <div class="row" style="justify-content:space-between"><div><div class="kicker">Step 2 of 3</div><h2>Pick a time</h2></div><button class="btn sm" data-back="1">← Back</button></div>
+        <p class="sub">Times are shown in your timezone, with India time underneath.</p>
+        <div class="days" id="days"></div>
+        <div id="slots" class="slots"></div>
+      </div>
+      <div class="step" id="s3">
+        <div class="row" style="justify-content:space-between"><div><div class="kicker">Step 3 of 3</div><h2>Your details</h2></div><button class="btn sm" data-back="2">← Back</button></div>
+        <form id="form" novalidate>
+          <div class="grid" style="grid-template-columns:1fr 1fr;gap:12px">
+            <div><label class="f" for="name">Name *</label><input id="name" autocomplete="name" required maxlength="60"></div>
+            <div><label class="f" for="email">Work email *</label><input id="email" type="email" autocomplete="email" required></div>
+            <div><label class="f" for="company">Company</label><input id="company" autocomplete="organization" maxlength="80"></div>
+            <div><label class="f" for="phone">Phone / WhatsApp</label><input id="phone" type="tel" autocomplete="tel" placeholder="+91…"></div>
+          </div>
+          <label class="f" for="notes">What would you like to discuss?</label>
+          <textarea id="notes" maxlength="1500" placeholder="e.g. We get 300 support emails a day and want to automate the routine ones."></textarea>
+          <div class="row" style="justify-content:space-between;margin-top:16px">
+            <span class="dim" style="font-size:12.5px">Used only to arrange this meeting. <a href="https://privacypolicy.dworld.store" target="_blank" rel="noopener">Privacy policy</a></span>
+            <button class="btn primary" id="confirm">Confirm booking</button></div>
+        </form>
+      </div>
+      <div class="step" id="s4"></div>
+    </section>
+  </div>
+</main>
+<!--KITJS-->
+<script>
+const qs = new URLSearchParams(location.search);
+const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+const fmtT = (d, zone) => new Intl.DateTimeFormat([], {hour: 'numeric', minute: '2-digit', timeZone: zone}).format(d);
+const fmtD = (d, zone) => new Intl.DateTimeFormat([], {weekday: 'long', day: 'numeric', month: 'long', timeZone: zone}).format(d);
+let cfg, sel = {service: null, day: null, start: null}, idem = crypto.randomUUID();
+const go = n => { $$('.step').forEach(s => s.classList.toggle('on', s.id === 's' + n)); window.scrollTo({top: 0, behavior: 'smooth'}); drawSummary(); };
+document.addEventListener('click', e => { const b = e.target.closest('[data-back]'); if (b) go(b.dataset.back); });
+
+function drawSummary() {
+  const s = cfg && cfg.services[sel.service];
+  $('#summary').innerHTML = s ? `<div class="item"><b>${esc(s.name)}</b><div class="muted" style="font-size:13px">${s.minutes} minutes</div>
+    ${sel.start ? `<div style="margin-top:8px;font-size:14px">${fmtD(new Date(sel.start), tz)}<br><b>${fmtT(new Date(sel.start), tz)}</b> <span class="dim">(${fmtT(new Date(sel.start), 'Asia/Kolkata')} IST)</span></div>` : ''}</div>` : '';
+}
+
+function ics(b) {
+  const f = s => s.replace(/[-:]/g, '');
+  return 'data:text/calendar;charset=utf-8,' + encodeURIComponent(['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Dworld//Booking//EN', 'BEGIN:VEVENT',
+    `UID:booking-${b.id}@dworld.store`, `DTSTAMP:${f(new Date().toISOString().slice(0, 19))}Z`, `DTSTART:${f(b.start_utc)}`, `DTEND:${f(b.end_utc)}`,
+    `SUMMARY:${b.service_name} with Dworld`, 'DESCRIPTION:The Google Meet link will be emailed to you before the call.', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n'));
+}
+function gcal(b) {
+  const f = s => s.replace(/[-:]/g, '');
+  return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(b.service_name + ' with Dworld')}&dates=${f(b.start_utc)}/${f(b.end_utc)}&details=${encodeURIComponent('Meet link will be emailed before the call.')}`;
+}
+
+function doneView(r, title) {
+  const b = r.booking, d = new Date(b.start_utc);
+  $('#s4').innerHTML = `<div class="done fade"><div class="check">✓</div><h2 style="font-size:28px">${title}</h2>
+    <p class="lede" style="margin:8px auto 22px">${esc(b.service_name)} on <b style="color:var(--fg)">${fmtD(d, tz)}</b> at <b style="color:var(--fg)">${fmtT(d, tz)}</b> <span class="dim">(${fmtT(d, 'Asia/Kolkata')} IST)</span>.<br>We'll email the meeting link to ${esc(b.email)}.</p>
+    <div class="row" style="justify-content:center"><a class="btn primary" href="${gcal(b)}" target="_blank" rel="noopener">Add to Google Calendar</a>
+      <a class="btn" href="${ics(b)}" download="dworld-call.ics">Download .ics</a></div>
+    <div class="item" style="margin:26px auto 0;max-width:520px;text-align:left"><b style="font-size:14px">Need to cancel?</b>
+      <p class="muted" style="font-size:13px;margin:6px 0 10px">Keep this private link. It's the only way to manage this booking online.</p>
+      <div class="row"><input readonly value="${esc(r.manage_url)}" id="ml" style="flex:1;font:12px var(--mono)"><button class="btn sm" id="cp">Copy</button></div></div></div>`;
+  $('#cp').onclick = () => { navigator.clipboard.writeText(r.manage_url); toast('Link copied'); };
+  go(4);
+}
+
+async function loadSlots(day) {
+  sel.day = day; sel.start = null;
+  $$('.day').forEach(x => x.classList.toggle('on', x.dataset.d === day));
+  $('#slots').innerHTML = '<div class="dim" style="grid-column:1/-1"><span class="spinner" style="display:inline-block;vertical-align:-3px"></span> Loading times…</div>';
+  const r = await api(`/api/slots?day=${day}&service=${sel.service}`);
+  $('#slots').innerHTML = r.slots.length ? r.slots.map(s => `<button class="slot" data-s="${s}">${fmtT(new Date(s), tz)}<small>${fmtT(new Date(s), 'Asia/Kolkata')} IST</small></button>`).join('')
+    : '<div class="empty" style="grid-column:1/-1">No free times on this day. Try another date.</div>';
+}
+$('#slots').onclick = e => { const b = e.target.closest('.slot'); if (!b) return; sel.start = b.dataset.s; go(3); setTimeout(() => $('#name').focus(), 300); };
+
+function drawDays() {
+  const out = [], now = Date.now();
+  for (let i = 0; i < cfg.horizon_days; i++) {
+    const d = new Date(now + i * 86400000), ist = new Date(d.getTime() + 330 * 60000);
+    const dow = ist.getUTCDay(); if (!cfg.open_days.includes(dow)) continue;
+    const key = ist.toISOString().slice(0, 10);
+    out.push(`<button class="day" data-d="${key}"><small>${new Intl.DateTimeFormat([], {weekday: 'short', timeZone: 'UTC'}).format(ist)}</small><b>${ist.getUTCDate()}</b><small>${new Intl.DateTimeFormat([], {month: 'short', timeZone: 'UTC'}).format(ist)}</small></button>`);
+  }
+  $('#days').innerHTML = out.join('');
+  $('#days').onclick = e => { const b = e.target.closest('.day'); if (b) loadSlots(b.dataset.d); };
+  const first = $$('.day')[0]; if (first) loadSlots(first.dataset.d);
+}
+
+$('#form').onsubmit = async e => {
+  e.preventDefault(); const btn = $('#confirm'); busy(btn, true, 'Booking…');
+  try {
+    const r = await api('/api/bookings', {method: 'POST', headers: {'Idempotency-Key': idem}, body: {service: sel.service, start: sel.start,
+      name: $('#name').value, email: $('#email').value, company: $('#company').value, phone: $('#phone').value, notes: $('#notes').value}});
+    idem = crypto.randomUUID(); doneView(r, "You're booked!");
+  } catch (err) {
+    toast(err.message, 4500);
+    if (/booked|available/i.test(err.message)) { go(2); loadSlots(sel.day); }
+  } finally { busy(btn, false); }
+};
+
+async function manage() {
+  const id = qs.get('id'), token = qs.get('token');
+  try {
+    const r = await api(`/api/bookings/${id}?token=${encodeURIComponent(token)}`), b = r.booking, d = new Date(b.start_utc);
+    $('#s1').classList.remove('on');
+    $('#s4').innerHTML = `<div class="kicker">Your booking #${b.id}</div><h2>${esc(b.service_name)}</h2>
+      <p class="lede">${fmtD(d, tz)} at ${fmtT(d, tz)} <span class="dim">(${fmtT(d, 'Asia/Kolkata')} IST)</span></p>
+      <p style="margin-top:14px">${b.status === 'confirmed' ? '<span class="tag ok">confirmed</span>' : '<span class="tag bad">cancelled</span>'}</p>
+      ${b.status === 'confirmed' ? '<div class="row" style="margin-top:20px"><button class="btn" id="cx">Cancel this booking</button><a class="btn primary" href="/">Book another time</a></div>' : '<a class="btn primary" href="/" style="margin-top:20px">Book a new time</a>'}`;
+    $('#s4').classList.add('on');
+    const cx = $('#cx'); if (cx) cx.onclick = async () => { if (!confirm('Cancel this booking?')) return;
+      try { await api(`/api/bookings/${id}/cancel?token=${encodeURIComponent(token)}`, {method: 'POST'}); toast('Booking cancelled'); manage(); } catch (err) { toast(err.message, 4500); } };
+  } catch (err) { $('#s1').classList.remove('on'); $('#s4').innerHTML = `<div class="empty">${esc(err.message)}</div>`; $('#s4').classList.add('on'); }
+}
+
+async function admin() {
+  $('#app').innerHTML = `<section class="card" style="grid-column:1/-1"><div class="kicker">Dworld only</div><h2>Upcoming bookings</h2>
+    <div class="row" style="margin:14px 0"><input id="key" type="password" placeholder="Admin key" style="max-width:340px" autocomplete="current-password"><button class="btn primary" id="load">Show bookings</button></div><div id="list"></div></section>`;
+  const load = async () => { const k = $('#key').value.trim(); sessionStorage.setItem('dw-admin', k);
+    try { const rows = await api('/api/admin/bookings', {headers: {'x-admin-key': k}});
+      $('#list').innerHTML = rows.length ? `<table class="adm"><thead><tr><th>When (IST)</th><th>Meeting</th><th>Who</th><th>Notes</th><th>Status</th></tr></thead><tbody>${rows.map(r => `<tr>
+        <td class="mono">${fmtD(new Date(r.start_utc), 'Asia/Kolkata')}<br>${fmtT(new Date(r.start_utc), 'Asia/Kolkata')}</td><td>${esc(r.service_name)}</td>
+        <td><b>${esc(r.name)}</b><br><a href="mailto:${esc(r.email)}">${esc(r.email)}</a><br><span class="dim">${esc(r.company || '')} ${esc(r.phone || '')}</span></td>
+        <td style="max-width:320px" class="muted">${esc(r.notes || '')}</td><td><span class="tag ${r.status === 'confirmed' ? 'ok' : 'bad'}">${r.status}</span></td></tr>`).join('')}</tbody></table>` : '<div class="empty">No upcoming bookings.</div>';
+    } catch (err) { toast(err.message); } };
+  $('#load').onclick = load; $('#key').onkeydown = e => { if (e.key === 'Enter') load(); };
+  const saved = sessionStorage.getItem('dw-admin'); if (saved) { $('#key').value = saved; load(); }
+}
+
+(async () => {
+  if (location.pathname === '/admin') return admin();
+  cfg = await api('/api/config');
+  $('#hostName').textContent = cfg.host;
+  const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  $('#hours').textContent = `${days[cfg.open_days[0]]}–${days[cfg.open_days.at(-1)]}, ${cfg.open_hour}:00–${cfg.close_hour}:00 IST`;
+  $('#tzName').textContent = tz;
+  if (location.pathname === '/manage') return manage();
+  $('#svcs').innerHTML = Object.entries(cfg.services).map(([k, s]) => `<button class="svc" data-k="${k}"><b>${esc(s.name)}<span class="tag" style="margin:0">${s.minutes} min</span></b><span>${esc(s.blurb)}</span></button>`).join('');
+  $('#svcs').onclick = e => { const b = e.target.closest('.svc'); if (!b) return; sel.service = b.dataset.k;
+    $$('.svc').forEach(x => x.classList.toggle('on', x === b)); go(2); drawDays(); };
+})();
+</script>
+</body>
+</html>

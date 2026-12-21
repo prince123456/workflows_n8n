@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Brand Voice Studio (LLM fine-tuning) · Dworld</title>
+<meta name="description" content="Turn your helpdesk history into a clean fine-tuning dataset, score replies against your brand rules and get a ready QLoRA training config.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect rx='8' width='32' height='32' fill='%232f80ed'/><text x='16' y='23' font-size='18' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'>D</text></svg>">
+<link rel="stylesheet" href="/static/dworld.css">
+<style>
+.steps{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+.steps a{display:flex;align-items:center;gap:10px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;text-decoration:none;color:var(--muted);font-size:13.5px;background:var(--panel)}
+.steps a b{display:grid;place-items:center;width:24px;height:24px;border-radius:7px;background:rgba(47,128,237,.2);color:var(--accent-l);font:600 12px var(--mono)}
+.steps a:hover{color:var(--fg);border-color:var(--accent)}
+.tagin{display:flex;flex-wrap:wrap;gap:6px;padding:8px;border:1px solid var(--line2);border-radius:11px;background:rgba(3,8,18,.6);min-height:44px}
+.tagin span{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;padding:4px 6px 4px 10px;border-radius:999px;background:var(--panel2);border:1px solid var(--line2)}
+.tagin span button{background:none;border:0;color:var(--dim);cursor:pointer;font-size:14px;line-height:1}
+.tagin input{flex:1;min-width:140px;border:0;background:none;padding:4px 6px}
+.check{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+.check:last-child{border-bottom:0}
+.ring{--p:0;width:86px;height:86px;border-radius:50%;background:conic-gradient(var(--c,var(--accent2)) calc(var(--p)*1%),rgba(160,195,255,.1) 0);display:grid;place-items:center;transition:--p .4s}
+.ring b{width:68px;height:68px;border-radius:50%;background:var(--bg2);display:grid;place-items:center;font:700 20px var(--display)}
+.funnel .fr{display:grid;grid-template-columns:150px 1fr 60px;gap:12px;align-items:center;margin:9px 0;font-size:13.5px}
+.funnel .fr .bar{height:12px}
+.drop{display:block;border:1.5px dashed var(--line2);border-radius:14px;padding:26px 18px;text-align:center;color:var(--muted);cursor:pointer}
+.drop:hover,.drop.over{border-color:var(--accent);background:rgba(47,128,237,.06);color:var(--fg)}
+.pv{font-size:13px;border-left:2px solid var(--line2);padding:4px 0 4px 12px;margin:10px 0;color:var(--muted)}
+.pv b{color:var(--fg);font-weight:500}
+section.blk{margin-top:18px;scroll-margin-top:80px}
+</style>
+</head>
+<body data-app="BRAND VOICE STUDIO" data-repo="04-brand-voice-finetune">
+<main class="wrap">
+  <section class="hero">
+    <div class="eyebrow">LLM fine-tuning · live system</div>
+    <h1>Teach a model to <em>sound like you.</em></h1>
+    <p class="lede">Fine-tuning is 80% data and evaluation. This studio does that part live: write your brand rules, score any reply against them, turn a helpdesk export into a clean, de-duplicated, PII-free training set, and get the QLoRA config to train it.</p>
+    <nav class="steps"><a href="#rules"><b>1</b>Brand rules</a><a href="#score"><b>2</b>Score a reply</a><a href="#data"><b>3</b>Build the dataset</a><a href="#train"><b>4</b>Train</a></nav>
+  </section>
+
+  <div class="grid g2">
+    <section class="card glow" id="rules">
+      <div class="kicker">1 · Brand rulebook</div>
+      <h2>Your style guide, as code</h2>
+      <p class="sub">Press Enter to add a phrase. These rules filter the training data and grade the model later.</p>
+      <label class="f">Never say</label><div class="tagin" data-k="banned_phrases"></div>
+      <label class="f">Never promise</label><div class="tagin" data-k="forbidden_promises"></div>
+      <label class="f">Always state (optional)</label><div class="tagin" data-k="required_phrases"></div>
+      <div class="grid" style="grid-template-columns:1fr 1fr;gap:12px">
+        <div><label class="f" for="minw">Min words</label><input id="minw" type="number" value="12" min="0"></div>
+        <div><label class="f" for="maxw">Max words</label><input id="maxw" type="number" value="90" min="1"></div>
+      </div>
+      <label class="row" style="margin-top:14px;gap:8px;font-size:14px"><input type="checkbox" id="useName" checked style="width:auto"> Greet the customer by name</label>
+      <label class="row" style="margin-top:8px;gap:8px;font-size:14px"><input type="checkbox" id="nextStep" checked style="width:auto"> End by offering a next step (a question)</label>
+    </section>
+
+    <section class="card" id="score">
+      <div class="kicker">2 · Live scoring</div>
+      <h2>Score a support reply</h2>
+      <p class="sub">Paste a real reply from your team or from a model. It's scored as you type.</p>
+      <div class="row" style="gap:12px;align-items:flex-start">
+        <div style="flex:1;min-width:220px"><label class="f" for="cname" style="margin-top:0">Customer's name</label><input id="cname" placeholder="e.g. Riya">
+          <label class="f" for="reply">Reply</label><textarea id="reply" placeholder="Hi Riya, thanks for waiting…"></textarea></div>
+        <div style="text-align:center;padding-top:22px"><div class="ring" id="ring"><b id="pct">–</b></div><div class="dim" style="font-size:12px;margin-top:6px">on-brand</div></div>
+      </div>
+      <div id="checks" style="margin-top:12px"></div>
+    </section>
+  </div>
+
+  <section class="card blk" id="data">
+    <div class="grid g2" style="gap:28px">
+      <div>
+        <div class="kicker">3 · Dataset builder</div>
+        <h2>From helpdesk export to training set</h2>
+        <p class="sub">Upload a CSV or JSONL of past conversations (Freshdesk, Zendesk, WhatsApp or Intercom exports work once mapped to these columns). It is de-duplicated, phone numbers and emails are scrubbed, every reply is checked against your rulebook and CSAT, and the result is split <b>by customer</b> so validation is honest. Files are processed in memory and discarded after 30 minutes.</p>
+        <p class="sub" style="margin-top:-6px">Columns: <span class="mono" style="font-size:12.5px">customer_id, customer_name, customer_message, agent_reply, csat</span> · <a href="/template.csv">download template</a></p>
+        <label class="f" for="sys">System prompt for the tuned model</label>
+        <textarea id="sys" style="min-height:70px">You are the customer support assistant for our brand. Be warm and brief, use the customer's name, follow our policies exactly and end by offering the next step.</textarea>
+        <div class="row" style="margin-top:12px"><label class="f" for="csat" style="margin:0">Keep replies with CSAT ≥</label><input id="csat" type="number" value="4" min="1" max="5" style="width:80px"></div>
+        <label class="drop" id="drop" style="margin-top:16px"><input type="file" id="file" accept=".csv,.jsonl,.json" hidden><b style="color:var(--fg)">Drop your export</b> or click to upload (CSV or JSONL, up to 10 MB)</label>
+      </div>
+      <div id="dataOut"><div class="empty" style="height:100%;display:grid;place-items:center">The cleaning funnel, rejection reasons and download links appear here.</div></div>
+    </div>
+  </section>
+
+  <section class="card blk" id="train">
+    <div class="grid g2" style="gap:28px">
+      <div>
+        <div class="kicker">4 · Training</div>
+        <h2>QLoRA config, sized to your GPU</h2>
+        <p class="sub">Pick a base model. The base weights are loaded in 4-bit and only small LoRA adapters are trained, so a 7–9B model fits on one 24 GB GPU. Training needs a GPU, so it runs on Colab, RunPod or your cloud, not in this browser.</p>
+        <label class="f" for="model">Base model</label><select id="model"></select>
+        <div class="grid g2" style="margin-top:16px;gap:12px">
+          <div class="item stat"><b id="vram">–</b><span>approx. GPU memory</span></div>
+          <div class="item stat"><b id="gpu" style="font-size:15px;line-height:1.3">–</b><span>suggested hardware</span></div>
+        </div>
+        <pre class="code" style="margin-top:16px;font-size:12px">pip install -r requirements-gpu.txt
+python -m scripts.train_lora --config qlora.yaml
+python -m scripts.generate --adapter outputs/brand-lora --out tuned.jsonl
+python -m scripts.evaluate base.jsonl tuned.jsonl</pre>
+      </div>
+      <div><div class="row" style="justify-content:space-between"><h3 style="margin:0">qlora.yaml</h3><button class="btn sm" id="copyy">Copy</button></div>
+        <pre class="code" id="yaml" style="margin-top:10px;max-height:420px"></pre></div>
+    </div>
+  </section>
+</main>
+<script src="/static/dworld.js"></script>
+<script>
+const DEFAULTS = {banned_phrases: ['we regret', 'inconvenience caused', 'kindly do the needful', 'as per policy', 'dear customer', 'dear sir', 'your concern is noted', 'please be informed'],
+                  forbidden_promises: ['24 hours', 'guaranteed', '100%'], required_phrases: []};
+const state = JSON.parse(localStorage.getItem('dw-rules') || 'null') || structuredClone(DEFAULTS);
+function rules() { return {...state, min_words: +$('#minw').value, max_words: +$('#maxw').value,
+  use_customer_name: $('#useName').checked, end_with_next_step: $('#nextStep').checked}; }
+function save() { localStorage.setItem('dw-rules', JSON.stringify(state)); scoreSoon(); }
+
+$$('.tagin').forEach(box => {
+  const k = box.dataset.k;
+  const draw = () => { box.innerHTML = state[k].map((t, i) => `<span>${esc(t)}<button data-i="${i}" aria-label="remove">×</button></span>`).join('') + '<input placeholder="add…">';
+    box.querySelector('input').onkeydown = e => { if (e.key === 'Enter' && e.target.value.trim()) { e.preventDefault(); state[k].push(e.target.value.trim()); draw(); save(); box.querySelector('input').focus(); } }; };
+  box.onclick = e => { const b = e.target.closest('button'); if (b) { state[k].splice(+b.dataset.i, 1); draw(); save(); } else box.querySelector('input').focus(); };
+  draw();
+});
+['#minw', '#maxw', '#useName', '#nextStep'].forEach(s => $(s).addEventListener('change', save));
+
+let t;
+function scoreSoon() { clearTimeout(t); t = setTimeout(scoreNow, 250); }
+async function scoreNow() {
+  const reply = $('#reply').value.trim();
+  if (!reply) { $('#checks').innerHTML = ''; $('#pct').textContent = '–'; $('#ring').style.setProperty('--p', 0); return; }
+  const r = await api('/score', {method: 'POST', body: {reply, customer_name: $('#cname').value.trim() || null, rules: rules()}});
+  const p = Math.round(r.score * 100);
+  $('#pct').textContent = p + '%'; $('#ring').style.setProperty('--p', p);
+  $('#ring').style.setProperty('--c', p === 100 ? 'var(--green)' : p >= 60 ? 'var(--amber)' : 'var(--red)');
+  $('#checks').innerHTML = r.checks.map(c => `<div class="check"><span>${c.pass ? '✅' : '❌'} ${esc(c.rule)}</span><span class="dim mono" style="font-size:12px">${esc(c.detail)}</span></div>`).join('');
+}
+$('#reply').addEventListener('input', scoreSoon); $('#cname').addEventListener('input', scoreSoon);
+
+async function curate(f) {
+  if (!f) return;
+  const fd = new FormData(); fd.append('file', f); fd.append('rules', JSON.stringify(rules()));
+  fd.append('min_csat', $('#csat').value); fd.append('system_prompt', $('#sys').value);
+  $('#dataOut').innerHTML = '<div class="empty"><span class="spinner" style="display:inline-block;vertical-align:-3px"></span> Cleaning your data…</div>';
+  try {
+    const r = await api('/curate', {method: 'POST', body: fd}), f0 = r.funnel, max = f0.rows;
+    const fr = (label, n) => `<div class="fr"><span>${label}</span><div class="bar"><i style="width:${max ? n / max * 100 : 0}%"></i></div><b class="mono">${n}</b></div>`;
+    $('#dataOut').innerHTML = `<div class="fade"><h3>Cleaning funnel</h3><div class="funnel">${fr('Rows uploaded', f0.rows)}${fr('After de-duplication', f0.after_dedupe)}
+      ${fr('Passed brand rules' + (r.csat_used ? ' + CSAT' : ''), f0.passed_rules)}${fr('Train (by customer)', f0.train)}${fr('Validation', f0.validation)}</div>
+      <div class="chips" style="margin:12px 0"><span class="tag info">${r.pii_rows_scrubbed} conversations had PII scrubbed</span>${r.csat_used ? '' : '<span class="tag warn">no CSAT column: rules only</span>'}</div>
+      ${r.rejections.length ? `<h3>Why replies were rejected</h3>${r.rejections.map(([k, n]) => `<div class="check"><span>${esc(k)}</span><b class="mono">${n}</b></div>`).join('')}` : ''}
+      ${r.preview_rejected.length ? `<h3 style="margin-top:14px">Rejected examples</h3>${r.preview_rejected.map(x => `<div class="pv">"${esc(x.reply)}"<br><span style="color:var(--amber)">${esc(x.why.join(' · '))}</span></div>`).join('')}` : ''}
+      <div class="row" style="margin-top:16px"><a class="btn primary" href="/download/${r.id}/train.jsonl">Download train.jsonl (${f0.train})</a>
+      <a class="btn" href="/download/${r.id}/validation.jsonl">validation.jsonl (${f0.validation})</a></div></div>`;
+  } catch (e) { $('#dataOut').innerHTML = `<div class="empty" style="color:var(--red)">${esc(e.message)}</div>`; }
+}
+$('#file').onchange = e => curate(e.target.files[0]);
+const d = $('#drop');
+['dragenter', 'dragover'].forEach(x => d.addEventListener(x, e => { e.preventDefault(); d.classList.add('over'); }));
+['dragleave', 'drop'].forEach(x => d.addEventListener(x, e => { e.preventDefault(); d.classList.remove('over'); }));
+d.addEventListener('drop', e => curate(e.dataTransfer.files[0]));
+
+async function loadConfig(model) {
+  const r = await api('/config' + (model ? `?model=${encodeURIComponent(model)}` : ''));
+  if (!$('#model').options.length) $('#model').innerHTML = r.models.map(m => `<option>${esc(m)}</option>`).join('');
+  $('#yaml').textContent = r.yaml; $('#vram').textContent = '~' + r.approx_vram_gb + ' GB'; $('#gpu').textContent = r.gpu;
+}
+$('#model').onchange = e => loadConfig(e.target.value);
+$('#copyy').onclick = () => { navigator.clipboard.writeText($('#yaml').textContent); toast('Config copied'); };
+loadConfig();
+</script>
+</body>
+</html>

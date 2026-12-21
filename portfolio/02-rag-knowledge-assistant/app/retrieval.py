@@ -27,7 +27,8 @@ STOP = set("a an the is are was of to in on for and or with by be can do does di
 SYNONYMS = {"return": "refund", "money": "refund", "ship": "shipping", "shipp": "shipping",
             "deliver": "delivery", "deliv": "delivery", "holiday": "leave", "vacation": "leave", "otps": "otp",
             "guarantee": "warranty", "broken": "damag", "damaged": "damag", "cost": "charge", "fee": "charge",
-            "company": "partner"}
+            "company": "partner", "chatbot": "chat", "bot": "chat", "extraction": "extract", "reach": "contact",
+            "email": "contact", "begin": "start", "kick": "start"}
 
 
 def stem(t: str) -> str:
@@ -108,6 +109,12 @@ class HybridRetriever:
             for rank, idx in enumerate(order):
                 if np.isfinite(s[idx]):
                     fused[idx] += 1.0 / (rrf_k + rank + 1)
+        # field boost: a query that names a section ("WhatsApp", "cookies", "contact")
+        # should prefer that section over passages that only mention the word
+        q_set = set(tokenize(query))
+        if q_set:
+            fused = fused + 0.012 * np.array([len(q_set & set(tokenize(f"{c.title} {c.section}"))) / len(q_set)
+                                              for c in self.chunks])
         # current policy beats superseded policy when both match
         fused = fused * np.array([0.8 if c.superseded else 1.0 for c in self.chunks])
         fused[~allowed] = -1

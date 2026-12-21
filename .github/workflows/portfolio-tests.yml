@@ -28,3 +28,15 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt
       - run: python -m pytest -q
+  edge:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: portfolio/edge
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: python3 build.py
+      - run: node --test test/worker.test.mjs

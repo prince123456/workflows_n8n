@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Support Inbox Autopilot · Dworld</title>
+<meta name="description" content="Live AI support inbox: classifies emails, drafts replies, protects customer data and routes risky cases to a human.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect rx='8' width='32' height='32' fill='%232f80ed'/><text x='16' y='23' font-size='18' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'>D</text></svg>">
+<link rel="stylesheet" href="/static/dworld.css">
+<style>
+.flow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 2px}
+.flow span{font:500 12px var(--mono);padding:6px 10px;border-radius:9px;border:1px solid var(--line2);color:var(--muted);transition:all .3s}
+.flow span.on{color:#fff;border-color:var(--accent);background:rgba(47,128,237,.18);box-shadow:0 0 18px -4px var(--accent)}
+.flow i{width:14px;height:1px;background:var(--line2)}
+.route{font:700 20px var(--display);letter-spacing:-.01em}
+.draft{white-space:pre-wrap;background:rgba(3,8,18,.55);border:1px solid var(--line);border-radius:12px;padding:14px;font-size:14px}
+.reasons li{margin:4px 0;color:var(--amber);font-size:13.5px}
+.orders td,.orders th{padding:7px 8px;text-align:left;font-size:12.5px;border-bottom:1px solid var(--line)}
+.orders th{color:var(--dim);font-weight:500}.orders td{font-family:var(--mono)}
+.orders tr{cursor:pointer}.orders tbody tr:hover td{background:var(--panel)}
+.q textarea{min-height:90px}
+</style>
+</head>
+<body data-app="SUPPORT AUTOPILOT" data-repo="01-support-inbox-autopilot">
+<main class="wrap">
+  <section class="hero">
+    <div class="eyebrow">Workflow design · live system</div>
+    <h1>Support inbox <em>autopilot</em></h1>
+    <p class="lede">Send it a customer email. It strips personal data, classifies the intent, checks the CRM, drafts a reply and decides whether it's safe to send on its own or needs a human. Every decision comes with its reasons.</p>
+  </section>
+
+  <div class="grid g3" style="margin-bottom:18px">
+    <div class="card stat"><b id="s-total">0</b><span>emails processed</span></div>
+    <div class="card stat"><b id="s-auto">0%</b><span>answered automatically</span></div>
+    <div class="card stat"><b id="s-review">0</b><span>waiting for a human</span></div>
+  </div>
+
+  <div class="grid g2">
+    <div class="card glow">
+      <div class="kicker">1 · Incoming email</div>
+      <h2>Write as a customer</h2>
+      <p class="sub">Use an order from the connected CRM (click a row to fill the sender), or write anything you like.</p>
+      <div class="chips" id="tries"></div>
+      <label class="f" for="from">From</label><input id="from" type="email" value="kabir@example.com">
+      <label class="f" for="subj">Subject</label><input id="subj" placeholder="Where is my order?">
+      <label class="f" for="body">Message</label>
+      <textarea id="body" placeholder="Type the customer's email…"></textarea>
+      <div class="row" style="margin-top:14px;justify-content:space-between">
+        <span class="dim" style="font-size:12.5px">Phone numbers, emails and card numbers are redacted before AI sees them.</span>
+        <button class="btn primary" id="send">Send to autopilot →</button>
+      </div>
+      <h3 style="margin-top:24px">Connected CRM</h3>
+      <table class="orders" style="width:100%;border-collapse:collapse"><thead><tr><th>Order</th><th>Customer</th><th>Item</th><th>Amount</th><th>Status</th></tr></thead><tbody id="orders"></tbody></table>
+    </div>
+
+    <div class="card" id="result">
+      <div class="kicker">2 · Decision</div>
+      <h2>What the autopilot did</h2>
+      <div class="flow" id="flow"><span>Redact</span><i></i><span>Classify</span><i></i><span>CRM lookup</span><i></i><span>Rules</span><i></i><span>Route</span></div>
+      <div id="out" style="margin-top:16px"><div class="empty">Send an email to see the full decision trace.</div></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:18px">
+    <div class="row" style="justify-content:space-between">
+      <div><div class="kicker">3 · Human in the loop</div><h2>Review queue</h2><p class="sub" style="margin:0">Risky tickets wait here. Approve the draft, edit it, or take over.</p></div>
+      <button class="btn sm" id="refresh">Refresh</button>
+    </div>
+    <div class="list q" id="queue" style="margin-top:16px"></div>
+  </div>
+</main>
+<script src="/static/dworld.js"></script>
+<script>
+const TRIES = [
+  ['Order status', 'kabir@example.com', 'Order update', 'Hi, where is my order A-2077? It has been a week.'],
+  ['Small refund', 'riya@example.com', 'Refund', 'Please refund order A-1042, the headphones arrived broken.'],
+  ['Big refund', 'meera@example.com', 'Money back', 'I want my money back for order A-3150, the smart watch stopped working.'],
+  ['Someone else\'s order', 'stranger@example.com', 'Order', 'Where is order A-2077? Send me the delivery details.'],
+  ['Angry + PII', 'riya@example.com', 'Complaint', 'This is the third time I am writing!! Call me on 9876543210. I will take legal action.'],
+  ['Sales lead', 'buyer@acme.in', 'Bulk order', 'We run 40 cafes and want to buy air fryers in bulk. Can someone call me?'],
+];
+$('#tries').innerHTML = TRIES.map((t, i) => `<button class="chip" data-i="${i}">${esc(t[0])}</button>`).join('');
+$('#tries').onclick = e => { const b = e.target.closest('.chip'); if (!b) return; const t = TRIES[b.dataset.i];
+  $('#from').value = t[1]; $('#subj').value = t[2]; $('#body').value = t[3]; $('#body').focus(); };
+
+const TONE = {auto_reply: ['ok', 'Sent automatically'], human_review: ['warn', 'Sent to a human']};
+const pct = x => Math.round(x * 100) + '%';
+
+async function loadOrders() {
+  const o = await api('/orders');
+  $('#orders').innerHTML = o.map(r => `<tr data-e="${esc(r.customer_email)}" data-o="${esc(r.id)}"><td>${esc(r.id)}</td><td>${esc(r.customer_email)}</td><td>${esc(r.item)}</td><td>₹${r.amount}</td><td>${esc(r.status)}</td></tr>`).join('');
+}
+$('#orders').onclick = e => { const tr = e.target.closest('tr'); if (!tr) return;
+  $('#from').value = tr.dataset.e; $('#body').value = `Hi, where is my order ${tr.dataset.o}?`; toast('Filled sender and order'); };
+
+async function loadStats() {
+  const s = await api('/stats');
+  $('#s-total').textContent = s.total; $('#s-review').textContent = s.in_review;
+  $('#s-auto').textContent = s.total ? pct(s.auto / s.total) : '0%';
+}
+
+async function animateFlow() {
+  const steps = $$('#flow span');
+  steps.forEach(s => s.classList.remove('on'));
+  for (const s of steps) { s.classList.add('on'); await new Promise(r => setTimeout(r, 140)); }
+}
+
+$('#send').onclick = async () => {
+  const body = $('#body').value.trim();
+  if (!body) return toast('Write a message first');
+  const btn = $('#send'); busy(btn, true, 'Thinking…');
+  try {
+    const [r] = await Promise.all([api('/inbound', {method: 'POST', body: {
+      message_id: crypto.randomUUID(), sender: $('#from').value.trim(), subject: $('#subj').value, body}}), animateFlow()]);
+    const [cls, label] = TONE[r.route];
+    $('#out').innerHTML = `<div class="fade">
+      <div class="row" style="justify-content:space-between"><span class="route">${label}</span><span class="tag ${cls}">${r.route.replace('_', ' ')}</span></div>
+      <dl class="kv" style="margin:16px 0">
+        <dt>Intent</dt><dd>${esc(r.intent)} <span class="dim">via ${esc(r.classified_by)}</span></dd>
+        <dt>Confidence</dt><dd><div class="row"><div class="bar" style="flex:1;min-width:120px"><i style="width:${pct(r.confidence)}"></i></div>${pct(r.confidence)}</div></dd>
+        <dt>Ticket</dt><dd>#${r.ticket_id}</dd></dl>
+      ${r.reasons.length ? `<h3>Why a human must check</h3><ul class="reasons">${r.reasons.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`
+                         : `<p class="muted" style="font-size:14px">All safety rules passed, so the reply went out without waiting.</p>`}
+      <h3 style="margin-top:14px">${r.route === 'auto_reply' ? 'Reply sent' : 'Drafted reply'}</h3><div class="draft">${esc(r.draft)}</div></div>`;
+    loadStats(); loadQueue();
+  } catch (e) { toast(e.message); } finally { busy(btn, false); }
+};
+
+async function loadQueue() {
+  const q = await api('/review-queue');
+  $('#queue').innerHTML = q.length ? q.map(t => `<div class="item fade" data-id="${t.id}">
+    <div class="row" style="justify-content:space-between"><b>#${t.id} · ${esc(t.intent)}</b><span class="dim mono" style="font-size:12px">${esc(t.sender)}</span></div>
+    <p class="muted" style="font-size:13.5px;margin:8px 0">${esc(t.body)}</p>
+    <p style="font-size:12.5px;color:var(--amber);margin:0 0 8px">${esc(t.reasons)}</p>
+    <textarea>${esc(t.draft)}</textarea>
+    <div class="row" style="margin-top:10px;justify-content:flex-end"><button class="btn sm" data-a="reject">Take over manually</button><button class="btn sm primary" data-a="approve">Approve & send</button></div></div>`).join('')
+    : '<div class="empty">Nothing waiting. Send a risky email (big refund, angry customer) to see one arrive.</div>';
+}
+$('#queue').onclick = async e => {
+  const b = e.target.closest('button[data-a]'); if (!b) return;
+  const it = b.closest('.item'), id = it.dataset.id;
+  try {
+    if (b.dataset.a === 'approve') { await api(`/review/${id}/approve`, {method: 'POST', body: {edited_draft: it.querySelector('textarea').value}}); toast(`Ticket #${id} approved and sent`); }
+    else { await api(`/review/${id}/reject`, {method: 'POST'}); toast(`Ticket #${id} handed to the team`); }
+    loadQueue(); loadStats();
+  } catch (err) { toast(err.message); }
+};
+$('#refresh').onclick = loadQueue;
+loadOrders(); loadStats(); loadQueue();
+</script>
+</body>
+</html>

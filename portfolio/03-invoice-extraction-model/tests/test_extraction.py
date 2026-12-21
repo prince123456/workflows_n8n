@@ -53,3 +53,14 @@ def test_gstin_checksum_and_repair():
     assert not gstin_valid("27AAPFU0939F1ZX")
     fixed, ok = repair_gstin("27AAPFU0939FlZV")  # OCR read '1' as 'l'
     assert ok and fixed == "27AAPFU0939F1ZV"
+
+
+def test_api_and_test_invoice_roundtrip():
+    from fastapi.testclient import TestClient
+    from app.main import app
+    c = TestClient(app)
+    inv = c.get("/test-invoice").json()
+    r = c.post("/extract", json={"text": inv["text"]}).json()
+    assert abs(r["fields"]["total"] - inv["truth"]["total"]) < 0.01
+    assert r["evidence"]["total"]["line"] >= 0
+    assert c.post("/extract-file", files={"file": ("a.exe", b"x" * 30)}).status_code == 415

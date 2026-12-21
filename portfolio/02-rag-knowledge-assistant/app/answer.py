@@ -26,6 +26,10 @@ class Answer:
     citations: list[str]
     answered: bool
     notes: list[str]
+    sources: list[dict] = None  # retrieved passages shown to the user, with scores
+
+    def __post_init__(self):
+        self.sources = self.sources or []
 
 
 def _best_sentences(query: str, hits: list[Chunk], limit: int = 2) -> list[tuple[str, Chunk]]:
@@ -63,12 +67,28 @@ def _llm_answer(query: str, hits: list[Chunk]) -> tuple[str, list[int]] | None:
     return text, cited
 
 
+def _sources(results) -> list[dict]:
+    return [{"doc": c.doc, "section": c.section, "title": c.title, "url": c.source, "access": c.access,
+             "superseded": c.superseded, "score": round(s, 4), "coverage": round(cov, 2), "text": c.text[:400]}
+            for c, s, cov in results]
+
+
 def answer(retriever: HybridRetriever, query: str, roles: set[str] | None = None) -> Answer:
+    a = _answer(retriever, query, roles)
+    a.sources = _sources(retriever.search(query, roles or set()))
+    return a
+
+
+def _answer(retriever: HybridRetriever, query: str, roles: set[str] | None = None) -> Answer:
     roles = roles or set()
     results = retriever.search(query, roles)
+    # Light rerank: among the top 3, a passage that actually covers the question
+    # beats one that only ranked higher on a shared heading word.
+    head = sorted(results[:3], key=lambda r: (r[2] >= MIN_COVERAGE, r[1]), reverse=True)
+    results = head + results[3:]
     notes: list[str] = []
     if not results or results[0][2] < MIN_COVERAGE:
-        return Answer("I couldn't find this in the knowledge base. I've flagged it for the content team.",
+        return Answer("I couldn't find this in the knowledge base. For anything not covered here, email info@dworld.store.",
                       [], False, ["insufficient evidence"])
     current = [c for c, _, _ in results if not c.superseded]
     if len(current) < len(results):
@@ -83,7 +103,13 @@ def answer(retriever: HybridRetriever, query: str, roles: set[str] | None = None
     # Offline: sections are short, so quote the best section, then add one
     # supporting sentence from another section if it shares query terms.
     best = hits[0]
-    text, cites = f"{best.text} [1]", [best.citation]
+    body = best.text
+    if len(body) > 450:  # long section: quote only its most relevant sentences, in original order
+        q = set(tokenize(query))
+        sents = SENT.split(body)
+        ranked = sorted(range(len(sents)), key=lambda i: -len(q & set(tokenize(sents[i]))))[:2]
+        body = " ".join(sents[i] for i in sorted(ranked))
+    text, cites = f"{body} [1]", [best.citation]
     extra = [(s, c) for s, c in _best_sentences(query, hits[1:3], limit=1) if c.doc == best.doc]
     if extra:
         text += f" {extra[0][0]} [2]"

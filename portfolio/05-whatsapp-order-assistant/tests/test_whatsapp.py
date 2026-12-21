@@ -148,3 +148,19 @@ def test_crm_outbox_retries_until_success(svc):
 def test_window_helper():
     assert in_service_window(time.time() - 3600)
     assert not in_service_window(time.time() - 25 * 3600)
+
+
+def test_simulator_sandbox_isolated(svc):
+    c, _ = svc
+    sid = "sandbox-test-0001"
+    for t in ("hi", "BROWSE", "HONEY", "3", "5 MG Road, Ahmedabad 380001", "CONFIRM"):
+        r = c.post(f"/sim/{sid}/message", json={"customer": "a", "text": t}).json()
+    assert "confirmed" in r["replies"][0]["body"]
+    st = c.get(f"/sim/{sid}/state").json()
+    assert st["orders"][0]["sku"] == "HONEY" and len(st["outbox"]) == 1
+    other = c.get("/sim/sandbox-test-0002/state").json()
+    assert other["orders"] == []                       # another visitor's sandbox is untouched
+    c.put(f"/sim/{sid}/products", json={"sku": "MUG1", "name": "Steel Mug", "price": 250, "stock": 5})
+    assert any(p["sku"] == "MUG1" for p in c.get(f"/sim/{sid}/state").json()["products"])
+    assert c.post(f"/sim/{sid}/crm-sync", params={"crm_up": False}).json()["failed"] == 1
+    assert c.post(f"/sim/{sid}/crm-sync").json()["sent"] == 1

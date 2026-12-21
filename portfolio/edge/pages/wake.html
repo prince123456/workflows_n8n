@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Starting {{NAME}} · Dworld</title><meta name="robots" content="noindex">
+<!--KIT-->
+<style>
+.w{min-height:100vh;display:grid;place-items:center;text-align:center;padding:24px}
+.orb{width:110px;height:110px;margin:0 auto 28px;border-radius:50%;position:relative;background:radial-gradient(circle at 35% 30%,#8cc2ff,#2f80ed 45%,#0a1f44 75%);box-shadow:0 0 60px -6px rgba(47,128,237,.8);animation:breathe 2.4s ease-in-out infinite}
+.orb::after{content:"";position:absolute;inset:-14px;border-radius:50%;border:1px solid rgba(34,211,238,.35);animation:ring 2.4s ease-out infinite}
+@keyframes breathe{50%{transform:scale(1.06);box-shadow:0 0 90px 0 rgba(34,211,238,.7)}}
+@keyframes ring{from{transform:scale(.85);opacity:1}to{transform:scale(1.5);opacity:0}}
+.track{width:min(360px,80vw);height:3px;border-radius:3px;background:var(--line);margin:26px auto 12px;overflow:hidden}
+.track i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width 1s linear}
+</style></head>
+<body><div class="w"><div>
+  <div class="orb" aria-hidden="true"></div>
+  <div class="eyebrow" style="justify-content:center">Dworld · live portfolio</div>
+  <h1 style="font-size:clamp(28px,5vw,44px)">Starting <em>{{NAME}}</em></h1>
+  <p class="lede" style="margin:0 auto;max-width:520px">This app sleeps when nobody is using it and is waking up now. It usually takes 30–60 seconds; the page opens by itself when it's ready.</p>
+  <div class="track"><i id="bar"></i></div>
+  <p class="dim mono" style="font-size:12px" id="msg">connecting…</p>
+  <p style="margin-top:28px"><a class="btn sm" href="https://portfolio.dworld.store">See all projects</a></p>
+</div></div>
+<script>
+const t0 = Date.now(), bar = document.getElementById('bar'), msg = document.getElementById('msg');
+setInterval(() => { const s = (Date.now() - t0) / 1000; bar.style.width = Math.min(95, s / 60 * 100) + '%'; msg.textContent = `waking up · ${Math.round(s)} s`; }, 1000);
+(async function poll() {
+  try { const r = await (await fetch('/__wake', {cache: 'no-store'})).json(); if (r.ready) { bar.style.width = '100%'; msg.textContent = 'ready'; return location.reload(); } } catch {}
+  setTimeout(poll, 2500);
+})();
+</script></body></html>

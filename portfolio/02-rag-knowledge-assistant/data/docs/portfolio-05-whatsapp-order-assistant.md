@@ -1,0 +1,41 @@
+---
+title: Portfolio: WhatsApp Order Assistant
+version: 1
+effective: 2026-12-22
+access: all
+source: https://github.com/prince123456/workflows_n8n/tree/main/portfolio/05-whatsapp-order-assistant
+---
+# WhatsApp Order Assistant
+
+Service: WhatsApp Business API · Stack: Python, FastAPI, WhatsApp Cloud API (Meta Graph), SQLite
+
+## The business problem
+
+A D2C tea brand ("Chai Co.", sample data) takes orders over WhatsApp by hand. Two people copy messages into a spreadsheet, oversell low-stock items, forget to update the CRM, and get the number flagged by Meta for messaging customers outside the allowed window. They want customers to browse, order and track inside WhatsApp, with a person still one tap away.
+
+## The hard parts
+
+Challenge — How this build handles it.
+
+Forged webhooks — Every POST is verified with the X-Hub-Signature-256 HMAC of the raw body against the app secret (constant-time compare). Missing or invalid signature → 401..
+Meta redelivers webhooks — Each WhatsApp message id is processed exactly once (insert-or-ignore on a processed-ids table). Tested by posting the same payload twice..
+Meta's timeout — The webhook acknowledges immediately and processes in a background task, so slow downstream calls don't trigger retries..
+Overselling the last item — Stock is reserved with a conditional UPDATE … WHERE stock >= qty inside an immediate transaction. Two customers racing for the last 3 jars: one gets them, the other is told it sold out and charged nothing..
+CRM down = lost orders — Transactional outbox: the CRM event is written in the same transaction as the order and pushed later with retries..
+The 24-hour rule — Proactive updates (e.g. "shipped") go as free text inside the 24-hour customer-service window and as an approved template outside it, instead of failing at Meta..
+Real customers type anything — Quantities as "2", "two" or "do"; Hinglish ("kahan hai", "lena hai"); voice notes and images get a polite text-only reply; incomplete addresses (no pincode) are re-asked..
+Humans in the loop — "Talk to a person" hands the chat to the team, and the bot stays silent until the customer types MENU. STOP opts out of marketing..
+
+## Flow
+
+
+
+## Run it
+
+
+
+Point the Meta app's webhook to https://your-domain/webhook (subscribe to messages) and create a template named order_shipped with two body parameters (order number, tracking link). Set CRM_WEBHOOK_URL and call POST /crm/flush on a schedule (cron or an n8n Schedule node) to sync orders.
+
+## What production adds
+
+Postgres instead of SQLite, a queue (Redis/SQS) instead of in-process background tasks, Razorpay payment links, an LLM tier for free-text questions ("is this tea caffeine-free?") using the RAG assistant from project 02, and a shared inbox UI for the human handoff.

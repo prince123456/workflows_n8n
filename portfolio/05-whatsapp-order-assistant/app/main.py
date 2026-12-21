@@ -10,12 +10,16 @@ POST /crm/flush              push queued order events to the CRM with retries
 from __future__ import annotations
 
 import os
+from pathlib import Path
 from typing import Callable
 
 import httpx
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Query, Request, Response
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from .bot import handle
+from .sandbox import router as sandbox_router
 from .store import Store
 from .whatsapp import WhatsAppClient, in_service_window, parse, valid_signature
 
@@ -26,6 +30,19 @@ CRM_URL = os.getenv("CRM_WEBHOOK_URL", "")
 app = FastAPI(title="WhatsApp Order Assistant", version="1.0.0")
 store = Store(os.getenv("DB_PATH", ":memory:"))
 client = WhatsAppClient()
+app.include_router(sandbox_router)
+STATIC = Path(__file__).resolve().parents[1] / "static"
+app.mount("/static", StaticFiles(directory=STATIC), name="static")
+
+
+@app.get("/", include_in_schema=False)
+def page():
+    return FileResponse(STATIC / "index.html")
+
+
+@app.get("/health")
+def health():
+    return {"ok": True, "meta_connected": bool(APP_SECRET and client.token and client.phone_id)}
 
 
 def deliver(to: str, reply: dict) -> None:
