@@ -15,7 +15,7 @@
 .draft{white-space:pre-wrap;background:rgba(3,8,18,.55);border:1px solid var(--line);border-radius:12px;padding:14px;font-size:14px}
 .reasons li{margin:4px 0;color:var(--amber);font-size:13.5px}
 .orders td,.orders th{padding:7px 8px;text-align:left;font-size:12.5px;border-bottom:1px solid var(--line)}
-.orders th{color:var(--dim);font-weight:500}.orders td{font-family:var(--mono)}
+.orders th{color:var(--dim);font-weight:500}.orders td{font-family:var(--mono);white-space:nowrap}
 .orders tr{cursor:pointer}.orders tbody tr:hover td{background:var(--panel)}
 .q textarea{min-height:90px}
 </style>
@@ -70,6 +70,7 @@
 </main>
 <script src="/static/dworld.js"></script>
 <script>
+let ws = localStorage.getItem('dw-inbox'); if (!ws) { ws = crypto.randomUUID(); localStorage.setItem('dw-inbox', ws); }
 const TRIES = [
   ['Order status', 'kabir@example.com', 'Order update', 'Hi, where is my order A-2077? It has been a week.'],
   ['Small refund', 'riya@example.com', 'Refund', 'Please refund order A-1042, the headphones arrived broken.'],
@@ -93,7 +94,7 @@ $('#orders').onclick = e => { const tr = e.target.closest('tr'); if (!tr) return
   $('#from').value = tr.dataset.e; $('#body').value = `Hi, where is my order ${tr.dataset.o}?`; toast('Filled sender and order'); };
 
 async function loadStats() {
-  const s = await api('/stats');
+  const s = await api('/stats?workspace=' + ws);
   $('#s-total').textContent = s.total; $('#s-review').textContent = s.in_review;
   $('#s-auto').textContent = s.total ? pct(s.auto / s.total) : '0%';
 }
@@ -110,7 +111,7 @@ $('#send').onclick = async () => {
   const btn = $('#send'); busy(btn, true, 'Thinking…');
   try {
     const [r] = await Promise.all([api('/inbound', {method: 'POST', body: {
-      message_id: crypto.randomUUID(), sender: $('#from').value.trim(), subject: $('#subj').value, body}}), animateFlow()]);
+      message_id: crypto.randomUUID(), workspace: ws, sender: $('#from').value.trim(), subject: $('#subj').value, body}}), animateFlow()]);
     const [cls, label] = TONE[r.route];
     $('#out').innerHTML = `<div class="fade">
       <div class="row" style="justify-content:space-between"><span class="route">${label}</span><span class="tag ${cls}">${r.route.replace('_', ' ')}</span></div>
@@ -126,7 +127,7 @@ $('#send').onclick = async () => {
 };
 
 async function loadQueue() {
-  const q = await api('/review-queue');
+  const q = await api('/review-queue?workspace=' + ws);
   $('#queue').innerHTML = q.length ? q.map(t => `<div class="item fade" data-id="${t.id}">
     <div class="row" style="justify-content:space-between"><b>#${t.id} · ${esc(t.intent)}</b><span class="dim mono" style="font-size:12px">${esc(t.sender)}</span></div>
     <p class="muted" style="font-size:13.5px;margin:8px 0">${esc(t.body)}</p>
@@ -139,8 +140,8 @@ $('#queue').onclick = async e => {
   const b = e.target.closest('button[data-a]'); if (!b) return;
   const it = b.closest('.item'), id = it.dataset.id;
   try {
-    if (b.dataset.a === 'approve') { await api(`/review/${id}/approve`, {method: 'POST', body: {edited_draft: it.querySelector('textarea').value}}); toast(`Ticket #${id} approved and sent`); }
-    else { await api(`/review/${id}/reject`, {method: 'POST'}); toast(`Ticket #${id} handed to the team`); }
+    if (b.dataset.a === 'approve') { await api(`/review/${id}/approve`, {method: 'POST', body: {edited_draft: it.querySelector('textarea').value, workspace: ws}}); toast(`Ticket #${id} approved and sent`); }
+    else { await api(`/review/${id}/reject?workspace=${ws}`, {method: 'POST'}); toast(`Ticket #${id} handed to the team`); }
     loadQueue(); loadStats();
   } catch (err) { toast(err.message); }
 };

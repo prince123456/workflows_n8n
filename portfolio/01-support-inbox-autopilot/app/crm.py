@@ -14,6 +14,7 @@ CREATE TABLE IF NOT EXISTS orders (
 CREATE TABLE IF NOT EXISTS tickets (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   message_id TEXT UNIQUE,          -- idempotency key from the mail server
+  workspace TEXT DEFAULT '',       -- web demo: each visitor sees only their own tickets
   sender TEXT, body TEXT, intent TEXT, confidence REAL,
   order_id TEXT, route TEXT, reasons TEXT, draft TEXT,
   state TEXT, created_at TEXT
@@ -70,6 +71,7 @@ class CRM:
             else:
                 db.execute("UPDATE tickets SET state=?, draft=? WHERE id=?", (state, draft, ticket_id))
 
-    def queue(self) -> list[dict]:
-        rows = self.db.execute("SELECT * FROM tickets WHERE state='needs_review' ORDER BY id").fetchall()
+    def queue(self, workspace: str = "") -> list[dict]:
+        rows = self.db.execute("SELECT * FROM tickets WHERE state='needs_review' AND workspace=? ORDER BY id",
+                               (workspace,)).fetchall()
         return [dict(r) for r in rows]

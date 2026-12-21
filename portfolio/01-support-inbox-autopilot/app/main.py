@@ -30,11 +30,13 @@ class Inbound(BaseModel):
     message_id: str = Field(..., description="Mail server Message-ID, used for idempotency")
     sender: str
     subject: str = ""
-    body: str
+    body: str = Field(..., min_length=1, max_length=10_000)
+    workspace: str = Field("", max_length=64)
 
 
 class Approve(BaseModel):
-    edited_draft: str | None = None
+    edited_draft: str | None = Field(None, max_length=5000)
+    workspace: str = Field("", max_length=64)
 
 
 STATIC = Path(__file__).resolve().parents[1] / "static"
@@ -58,8 +60,9 @@ def orders():
 
 
 @app.get("/stats")
-def stats():
-    rows = crm.db.execute("SELECT route, state, COUNT(*) n FROM tickets GROUP BY route, state").fetchall()
+def stats(workspace: str = ""):
+    rows = crm.db.execute("SELECT route, state, COUNT(*) n FROM tickets WHERE workspace=? GROUP BY route, state",
+                          (workspace,)).fetchall()
     total = sum(r["n"] for r in rows)
     auto = sum(r["n"] for r in rows if r["route"] == "auto_reply")
     review = sum(r["n"] for r in rows if r["state"] == "needs_review")
@@ -89,8 +92,8 @@ def inbound(msg: Inbound):
     else:
         ids_note = []
     decision = decide(clean, pred, order, ids)
-    decision.reasons.extend(ids_note)
-    if ids_note:
+    if ids_note:  # the order exists but belongs to someone else: say that, not "not found"
+        decision.reasons = [r for r in decision.reasons if "not found in CRM" not in r] + ids_note
         decision.route = "human_review"
 
     state = "sent" if decision.route == "auto_reply" else "needs_review"
@@ -98,6 +101,7 @@ def inbound(msg: Inbound):
         message_id=msg.message_id, sender=msg.sender, body=clean, intent=pred.intent,
         confidence=round(pred.confidence, 3), order_id=ids[0] if ids else None,
         route=decision.route, reasons="; ".join(decision.reasons), draft=decision.draft, state=state,
+        workspace=msg.workspace,
     )
     return {
         "ticket_id": tid, "duplicate": False, "intent": pred.intent, "confidence": round(pred.confidence, 3),
@@ -107,13 +111,13 @@ def inbound(msg: Inbound):
 
 
 @app.get("/review-queue")
-def review_queue():
-    return crm.queue()
+def review_queue(workspace: str = ""):
+    return crm.queue(workspace)
 
 
-def _pending(ticket_id: int) -> dict:
+def _pending(ticket_id: int, workspace: str = "") -> dict:
     t = crm.ticket(ticket_id)
-    if not t:
+    if not t or (t.get("workspace") or "") != workspace:
         raise HTTPException(404, "ticket not found")
     if t["state"] != "needs_review":
         raise HTTPException(409, f"ticket is already {t['state']}")
@@ -122,21 +126,21 @@ def _pending(ticket_id: int) -> dict:
 
 @app.post("/review/{ticket_id}/approve")
 def approve(ticket_id: int, body: Approve):
-    t = _pending(ticket_id)
+    t = _pending(ticket_id, body.workspace)
     draft = body.edited_draft or t["draft"]
     crm.set_state(ticket_id, "sent", draft)
     return {"ticket_id": ticket_id, "state": "sent", "reply": draft, "to": t["sender"]}
 
 
 @app.post("/review/{ticket_id}/reject")
-def reject(ticket_id: int):
-    _pending(ticket_id)
+def reject(ticket_id: int, workspace: str = ""):
+    _pending(ticket_id, workspace)
     crm.set_state(ticket_id, "manual")
     return {"ticket_id": ticket_id, "state": "manual"}
 
 
 @app.get("/tickets")
-def tickets(limit: int = 20):
+def tickets(workspace: str = "", limit: int = 20):
     rows = crm.db.execute("SELECT id, sender, intent, confidence, route, state, reasons, created_at FROM tickets "
-                          "ORDER BY id DESC LIMIT ?", (min(limit, 100),)).fetchall()
+                          "WHERE workspace=? ORDER BY id DESC LIMIT ?", (workspace, min(limit, 100))).fetchall()
     return [dict(r) for r in rows]

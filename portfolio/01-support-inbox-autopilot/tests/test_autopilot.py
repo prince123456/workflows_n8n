@@ -61,3 +61,18 @@ def test_review_flow():
 def test_pii_is_redacted():
     s = redact("call me on 9876543210 or mail a.b@x.com, card 4111 1111 1111 1111")
     assert "9876543210" not in s and "a.b@x.com" not in s and "4111" not in s
+
+
+def test_mismatch_reason_is_accurate():
+    out = send("m7", "stranger@example.com", "where is my order A-1042")
+    assert "order email does not match sender" in out["reasons"]
+    assert not any("not found" in r for r in out["reasons"])
+
+
+def test_review_queue_is_per_visitor():
+    r = client.post("/inbound", json={"message_id": "ws-1", "sender": "meera@example.com", "body": "refund A-3150 please",
+                                      "workspace": "visitor-a"}).json()
+    assert any(t["id"] == r["ticket_id"] for t in client.get("/review-queue", params={"workspace": "visitor-a"}).json())
+    assert not any(t["id"] == r["ticket_id"] for t in client.get("/review-queue", params={"workspace": "visitor-b"}).json())
+    # another visitor can't approve it either
+    assert client.post(f"/review/{r['ticket_id']}/approve", json={"workspace": "visitor-b"}).status_code == 404
