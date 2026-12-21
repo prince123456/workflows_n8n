@@ -43,9 +43,12 @@ export default {
     const sub = url.hostname.split(".")[0];
     try {
       let res;
-      if (sub === "portfolio") res = await hub(request, url, env);
-      else if (sub === "book") res = await booking(request, url, env, ctx);
-      else if (APPS[sub]) res = await proxy(request, url, APPS[sub], ctx);
+      const P = await pages();
+      if (url.pathname === "/__dw/kit.css") return secure(new Response(P.css, { headers: { "content-type": "text/css; charset=utf-8", "cache-control": "public, max-age=3600" } }));
+      if (url.pathname === "/__dw/kit.js") return secure(new Response(P.js, { headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "public, max-age=3600" } }));
+      if (sub === "portfolio") res = await hub(request, url, env, P);
+      else if (sub === "book") res = await booking(request, url, env, ctx, P);
+      else if (APPS[sub]) res = await proxy(request, url, APPS[sub], ctx, P);
       else res = new Response("Not found", { status: 404 });
       return secure(res);
     } catch (e) {
@@ -68,7 +71,7 @@ const html = (body, status = 200) =>
 // ======================================================================
 // Reverse proxy with cold-start handling
 // ======================================================================
-async function proxy(request, url, app, ctx) {
+async function proxy(request, url, app, ctx, P) {
   if (url.pathname === "/__wake") return wake(app);
   const target = app.origin + url.pathname + url.search;
   const isPage = request.method === "GET" && (request.headers.get("accept") || "").includes("text/html");
@@ -78,11 +81,11 @@ async function proxy(request, url, app, ctx) {
     // show a branded wake-up screen that polls /__wake and reloads when ready.
     try {
       const res = await fetch(target, { ...init, signal: AbortSignal.timeout(7000) });
-      if (res.status === 502 || res.status === 503 || res.headers.get("x-render-routing") === "no-server") return html(WAKE_HTML(app), 503);
+      if (res.status === 502 || res.status === 503 || res.headers.get("x-render-routing") === "no-server") return html(P.wake.replaceAll("{{NAME}}", app.name), 503);
       return passthrough(res);
     } catch {
       ctx.waitUntil(fetch(app.origin + "/health").catch(() => {}));
-      return html(WAKE_HTML(app), 503);
+      return html(P.wake.replaceAll("{{NAME}}", app.name), 503);
     }
   }
   return passthrough(await fetch(target, init));
@@ -114,14 +117,14 @@ async function wake(app) {
 // ======================================================================
 // Hub
 // ======================================================================
-async function hub(request, url, env) {
+async function hub(request, url, env, P) {
   if (url.pathname === "/status") {
     const sub = url.searchParams.get("app");
     if (!APPS[sub]) return json({ detail: "unknown app" }, 404);
     return wake(APPS[sub]);
   }
   if (url.pathname !== "/") return Response.redirect("https://portfolio.dworld.store/", 302);
-  return html(HUB_HTML);
+  return html(P.hub);
 }
 
 // ======================================================================
@@ -163,9 +166,9 @@ function slotsFor(dayStr, minutes, taken, now) {
 
 const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,24}$/i;
 
-async function booking(request, url, env, ctx) {
+async function booking(request, url, env, ctx, P) {
   const p = url.pathname;
-  if (request.method === "GET" && (p === "/" || p === "/manage" || p === "/admin")) return html(BOOK_HTML);
+  if (request.method === "GET" && (p === "/" || p === "/manage" || p === "/admin")) return html(P.book);
 
   if (p === "/api/config" && request.method === "GET") {
     return json({ host: HOST, timezone: "Asia/Kolkata", open_days: OPEN_DAYS, open_hour: OPEN_HOUR, close_hour: CLOSE_HOUR,
@@ -270,7 +273,14 @@ async function notify(env, subject, b) {
   await env.NOTIFY_EMAIL.send(new EmailMessage("bookings@dworld.store", NOTIFY, raw));
 }
 
-// ---- inlined pages (replaced by build.py) ----
-const HUB_HTML = "__HUB_HTML__";
-const BOOK_HTML = "__BOOK_HTML__";
-const WAKE_HTML = app => "__WAKE_HTML__".replaceAll("{{NAME}}", app.name);
+// ---- pages: gzip+base64 bundle inlined by build.py, decompressed once per isolate ----
+const PAGES_GZ = "__PAGES_GZ__";
+let PAGES = null;
+async function pages() {
+  if (!PAGES) {
+    const bytes = Uint8Array.from(atob(PAGES_GZ), c => c.charCodeAt(0));
+    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+    PAGES = JSON.parse(await new Response(stream).text());
+  }
+  return PAGES;
+}
