@@ -1,0 +1,421 @@
+text,intent,template
+"Hi I was charged twice for A-1523 Best,",billing,billing-0
+Hello The app crashes when I open the cart? Waiting for reply,technical,technical-1
+Hi there Where is my order A-5440? It's been a week Thanks,order_status,order_status-0
+Good morning i will take legal action if this isn't resolved today thx,complaint,complaint-5
+"hey team has my speaker shipped yet? order a-6975 Best,",order_status,order_status-3
+Hi there Can I get a tax invoice for order A-1851,billing,billing-3
+"To whom it may concern, Need to cancel the phone case order, duplicate purchase Waiting for reply",cancel,cancel-5
+Hi How do I cancel my plan? I don't use it anymore Regards,cancel,cancel-3
+Dear support Do you have a reseller program in Gujarat? Thanks,sales_lead,sales_lead-2
+Hello status of order a-3563? Cheers,order_status,order_status-4
+"Hi there I want to cancel A-2603 before it ships Best,",cancel,cancel-2
+"Hi My invoice shows the wrong GST number, please correct it thx",billing,billing-1
+Hi there This is the third time I'm writing. Your service is terrible Waiting for reply,complaint,complaint-0
+Hi requesting refund for a-6694 - item damaged in transit thx,refund,refund-3
+Good morning How do I cancel my plan? I don't use it anymore,cancel,cancel-3
+"hey team when will the blender arrive, i need it before the weekend thx",order_status,order_status-6
+"hey team Extremely disappointed, the delivery guy was rude Best,",complaint,complaint-1
+how do I get a refund? returned the air fryer last week asap Sent from my iPhone,refund,refund-2
+"Hi When will the shoes arrive, I need it before the weekend thx",order_status,order_status-6
+Good morning This is the third time I'm writing. Your service is terrible Waiting for reply,complaint,complaint-0
+"To whom it may concern, Can you tell me when A-4837 will be delivered Regards",order_status,order_status-1
+Dear support status ofo rder A-1647? Sent from my iPhone,order_status,order_status-4
+Good morning how do i pair the shoes with my phone asap Sent from my iPhone,technical,technical-6
+"To whom it may concern, cancel my subscription effective immediately Best,",cancel,cancel-1
+"To whom it may concern, status of order A-4868?? Best,",order_status,order_status-4
+"Hi Extremely disappointed, the delivery guy was rude? Sent from my iPhone",complaint,complaint-1
+Dear support i returned a-6726 ten days ago and still no refund on my card Waiting for reply,refund,refund-6
+Dear support Do you have a reseller porgram in Gujarat? asap Cheers,sales_lead,sales_lead-2
+"To whom it may concern, partnership enquiry - we run a chain of 12 stores Best,",sales_lead,sales_lead-5
+Where is my order A-6108? It's been a week!!,order_status,order_status-0
+"hey team Unknown charge of Rs 6311 on my statement from you Best,",billing,billing-6
+Dear support Can you tell me when A-9121 will be delivered Sent from my iPhone,order_status,order_status-1
+"Hi Need to cancel the speaker order, duplicate purchase urgently",cancel,cancel-5
+unknown charge of rs 3247 on my statement from you Thanks,billing,billing-6
+Hi getting error 500 on checkout page urgently thx,technical,technical-2
+Hi there I will take legal action if this isn't resolved today Sent from my iPhone,complaint,complaint-5
+"Good morning stop my order A-4674 please, found it cheaper elsewhere Waiting for reply",cancel,cancel-4
+"Hi I was charged twice for A-6217 Best,",billing,billing-0
+"Good morning i am very angry, the air fryerw as clearly used before asap thx",complaint,complaint-4
+"To whom it may concern, Where is my order A-8757? It's been a week Thanks",order_status,order_status-0
+"Hi I was charged twice for A-5354 Best,",billing,billing-0
+"Hello requesting refund for A-3924 - item damaged in transit Best,",refund,refund-3
+"To whom it may concern, Can you tell me when A-1382 will be delivered Waiting for reply",order_status,order_status-1
+hey team I returned A-9219 ten days aog and still no refund on my card Thanks,refund,refund-6
+"Hi there Need to cancel the phone case order, duplicate purchase Sent from my iPhone",cancel,cancel-5
+Hello Please update the billing address on my account Sent from my iPhone,billing,billing-5
+Hi I want to cancel A-9253 before its hips,cancel,cancel-2
+"Hi refund pls, order A-9282, wrong size Cheers",refund,refund-5
+"Good morning we are a company of 200 people, do you offer bulk pricing for the shoes? Cheers",sales_lead,sales_lead-0
+Hi there getting error 500 on checkout page thx,technical,technical-2
+"To whom it may concern, My invoice shows the wrong GST number, please correct it Thanks",billing,billing-1
+"To whom it may concern, why was my card charged Rs 5410 this month Thanks",billing,billing-2
+"hey team refund pls, order A-6999, wrong size Best,",refund,refund-5
+"Hi how do I get a refund? returned the laptop bag last week Best,",refund,refund-2
+"Hi there Need to cancel the smart watch order, duplicate purchase Thanks",cancel,cancel-5
+hey team Please refund order A-3472. The smart watch is not what I ordered thx,refund,refund-1
+hey team I was charged twice for A-2999 Waiting for reply,billing,billing-0
+"To whom it may concern, status of order a-4264? Waiting for reply",order_status,order_status-4
+Hi there requesting refund for A-3667 - item damaged in transit,refund,refund-3
+"Hi Please cancel order A-9256, I ordered by mistake Regards",cancel,cancel-0
+"Hello nobody replies to my emails, this is unacceptable",complaint,complaint-3
+Dear support This is the third time I'm writing. Your service is terrible thx,complaint,complaint-0
+"Hello When will the shoes arrive, I need it before the weekend thx",order_status,order_status-6
+"To whom it may concern, Can I get a tax invoice for order A-7757!! Thanks",billing,billing-3
+Hi there hTe app crashes when I open the cart thx,technical,technical-1
+Hi there getting error 500 on checkout page asap,technical,technical-2
+"Dear support How do I pair the air fryer with my phone Best,",technical,technical-6
+"Good morning Please update the billing address on my account Best,",billing,billing-5
+Hello Unknown charge of Rs 4975 on my statement from you thx,billing,billing-6
+Good morning The app crashes when I open the cart thx,technical,technical-1
+"To whom it may concern, OTP not received on my phone",technical,technical-3
+hey team the app crashes when i open the cart Regards,technical,technical-1
+"To whom it may concern, refund pls, order A-7320, wrong size Cheers",refund,refund-5
+Good morning Do you have a reseller program in Gujarat? Regards,sales_lead,sales_lead-2
+Hi there The app crashes when I open the cart Waiting for reply,technical,technical-1
+"To whom it may concern, Partnership enquiry - we run a chain of 12 stores Waiting for reply",sales_lead,sales_lead-5
+Good morning I was charged twice for A-6994 Sent from my iPhone,billing,billing-0
+"Good morning I want my money back for order A-3415, the air fryer arrived broken Waiting for reply",refund,refund-0
+"Hi there Please cancel order A-1202, I ordered by mistake Best,",cancel,cancel-0
+"To whom it may concern, Where is my order A-9122? It's been a week thx",order_status,order_status-0
+hey team please update the billing address on my account Thanks,billing,billing-5
+"Hi interested in a corporate plan for our team, can someone call me thx",sales_lead,sales_lead-1
+Hi there Partnership enquiry - we run a chain of 12 stores Thanks,sales_lead,sales_lead-5
+Hi there tracking for A-4311 hasn't updated since monday,order_status,order_status-2
+Dear support Partnership enquiry - we run a chani of 12 stores Sent from my iPhone,sales_lead,sales_lead-5
+"Dear support My invoice shows the wrong GST number, please correct it Regards",billing,billing-1
+"To whom it may concern, getting error 500 on checkout page thx",technical,technical-2
+"Good morning We are a company of 200 people, do you offer bulk pricing for the laptop bag? Waiting for reply",sales_lead,sales_lead-0
+Hello How do I pair the shoes with my phone Waiting for reply,technical,technical-6
+Hi My parcel shows delivered but I never got the phone case Regards,order_status,order_status-5
+"refund pls, order A-5278, wrong size",refund,refund-5
+"Hello My invoice shows the wrong GST number, please correct it Regards",billing,billing-1
+Hi My parcel shows delivered but I never got the shoes Thanks,order_status,order_status-5
+tracking for A-4193 hasn't updated since monday Sent from my iPhone,order_status,order_status-2
+Hi Can I get a tax invoice for order A-7746 thx,billing,billing-3
+Hello My parcel shows delivered but I never got the phone case,order_status,order_status-5
+Good morning Partnerhsip enquiry - we run a chain of 12 stores Waiting for reply,sales_lead,sales_lead-5
+Hi Website is very slow and the payment page doesn't load Cheers,technical,technical-5
+Hello Can we get a demo of your enterprise package Regards,sales_lead,sales_lead-3
+Dear support please refund order a-2013. the laptop bag is not what i ordered thx,refund,refund-1
+hey team unknown charge of rs 8139 on my statement from you,billing,billing-6
+"To whom it may concern, Extremely disappointed, the delivery guy was rude Thanks",complaint,complaint-1
+"Dear support how do I get a refund? returned the headphones last week Best,",refund,refund-2
+"Good morning My invoice shows the wrong GST number, please correct it... Sent from my iPhone",billing,billing-1
+"hey team stop my order A-5853 please, found it cheaper elsewhere? Best,",cancel,cancel-4
+Where is my order A-6428? It's been a week Thanks,order_status,order_status-0
+Dear support I returned A-2738 ten days ago and still no refund on my card Thanks,refund,refund-6
+hey team getting error 500 on checkout page,technical,technical-2
+Hi there How do I cancel my plan? I don't use it anymore Cheers,cancel,cancel-3
+Good morning I want to cancel A-9776 before it ships asap Regards,cancel,cancel-2
+"Good morning Looking to order 500 units of laptop ba,g need a quotation Sent from my iPhone",sales_lead,sales_lead-4
+"Dear support Worst experience ever, I will post this on social media...",complaint,complaint-2
+Good morning Where is my order A-7098? It's been a week...,order_status,order_status-0
+Hi there How do I pair the smart watch with my phone Regards,technical,technical-6
+"Dear support the shoes won't connect to wifi, tried resetting Regards",technical,technical-4
+"Good morning Looking to order 500 units of phone case, need a quotation Waiting for reply",sales_lead,sales_lead-4
+"Interested in a corporate plan for our team, can someone call me",sales_lead,sales_lead-1
+"Dear support I am very angry, the air fryer was clearly used before? Cheers",complaint,complaint-4
+"hey team This is the third time I'm writing. Your service is terrible Best,",complaint,complaint-0
+"Hi Interested in a corporate plan for our team, can someone call me asap",sales_lead,sales_lead-1
+"Hello I am very angry, the shoes was clearly used before Best,",complaint,complaint-4
+getting error 500 on checkout page asap Regards,technical,technical-2
+Hi payment failed but money got deducted from my account thx,billing,billing-4
+"Good morning refund pls, order A-9110, wrong size thx",refund,refund-5
+"Good morning We are a company of 200 people, do you offer bulk pricing for the laptop bag? Thanks",sales_lead,sales_lead-0
+Hi there hTe app crashes when I open the cart,technical,technical-1
+"Dear support Interested in a corporate plan for our team, can someone call me Thanks",sales_lead,sales_lead-1
+Dear support How do I cancel my plan? I don't use it anymore Cheers,cancel,cancel-3
+"Good morning My invoice shows the wrong GST number, please correct it Sent from my iPhone",billing,billing-1
+Good morning cancel my subscription effective immediately Waiting for reply,cancel,cancel-1
+"To whom it may concern, Nobody replies to my emails, this is unacceptable Thanks",complaint,complaint-3
+"hey team Whne will the laptop bag arrive, I need it before the weekend Waiting for reply",order_status,order_status-6
+Hello can we get a demo of your enterprise package Cheers,sales_lead,sales_lead-3
+Hi OTP not received on my phone Waiting for reply,technical,technical-3
+"Good morning The blender stopped working after 2 days, I need a refund not a replacement Best,",refund,refund-4
+"hey team refund pls, order a-2391, wrong size thx",refund,refund-5
+hey team has my smart watch shipped yet? order A-5070 urgently Regards,order_status,order_status-3
+"Good morning I can't log in to my account, password reset email never arrives Cheers",technical,technical-0
+Hello status of order A-8166? asap Cheers,order_status,order_status-4
+"Hi there I want my money back for order A-5572, the headphones arrived broken!! Sent from my iPhone",refund,refund-0
+"hey team need to cancel the speaker order, duplicate purchase",cancel,cancel-5
+"Good morning How do I cancel my plan? I don't use it anymore Best,",cancel,cancel-3
+"Hello Interested in a corporate plan for our team, can someone call me Waiting for reply",sales_lead,sales_lead-1
+"hey team the phone case stopped working after 2 days, i need a refund not a replacement!! Regards",refund,refund-4
+hey team can you tell me when a-1613 will be delivered? Thanks,order_status,order_status-1
+"Hello I want my money back for order A-5909, the phone case arrived broken Best,",refund,refund-0
+Hello I will take legal action if this isn't resolved today Waiting for reply,complaint,complaint-5
+"Dear support Nobody replies to my emails, this is unacceptable Best,",complaint,complaint-3
+"Hi How do I cancel my plan? I don't use it anymore!! Best,",cancel,cancel-3
+hey team OTP not received on my phone Waiting for reply,technical,technical-3
+"Good morning My invoice shows the wrong GST number, please ocrrect it Thanks",billing,billing-1
+Dear support Do you have a reseller program in Gujarat? Thanks,sales_lead,sales_lead-2
+"Good morning Please refund order A-9269. The headphones is not what I ordered Best,",refund,refund-1
+hey team the app crashes when i open the cart,technical,technical-1
+Dear support cancel my subscription effective immediately Cheers,cancel,cancel-1
+"hey team i want my money back for order a-6071, the shoes arrived broken Cheers",refund,refund-0
+Where is my order A-7075? It's been a week Regards,order_status,order_status-0
+"Hi there The shoes stopped working after 2 days, I need a refund not a replacement",refund,refund-4
+hey team Partnership enquiry - we run a chain of 12 stores Regards,sales_lead,sales_lead-5
+Hi Please refund order A-9654. The air fryer is not what I ordered Regards,refund,refund-1
+Dear support I will take legal action if this isn' tresolved today Thanks,complaint,complaint-5
+hey team I was charged twice for A-4990 Thanks,billing,billing-0
+"Hello I want my money back for order A-4643, the smart watch arrived broken Sent from my iPhone",refund,refund-0
+Hello my parcel shows delivered but i never got the speaker Waiting for reply,order_status,order_status-5
+Hello please update the billing address onm y account thx,billing,billing-5
+Dear support Partnershipe nquiry - we run a chain of 12 stores,sales_lead,sales_lead-5
+Hello I will take legal action if this isn't resolved today Thanks,complaint,complaint-5
+"Hi I can't log in to my account, password reset email never arrives asap Cheers",technical,technical-0
+"Good morning Website is very slow and the payment page doesn't load Best,",technical,technical-5
+"To whom it may concern, I want to cancel A-5013 before it ships asap thx",cancel,cancel-2
+Dear support How do I pair the headphones with my phone thx,technical,technical-6
+Hi there Where is my order A-1624? It's been a week Sent from my iPhone,order_status,order_status-0
+Hi there Where is m yorder A-6960? It's been a week Regards,order_status,order_status-0
+"To whom it may concern, We are a company of 200 people, do you offer bulk pricing for the shoes?? Thanks",sales_lead,sales_lead-0
+"We are a company of 200 people, do you offer bulk pricing for the blender? Regards",sales_lead,sales_lead-0
+"Hi nobody replies to my emails, this is unacceptable urgently",complaint,complaint-3
+"Hi interested in a corporate plan for our team, can smoeone call me Cheers",sales_lead,sales_lead-1
+Hi there How do I pair the air fryer with my phone asap Waiting for reply,technical,technical-6
+Hi there Can you tell me when A-1058 will be delivered,order_status,order_status-1
+hey team How do I cancel my plan? I don't use it naymore... Cheers,cancel,cancel-3
+"My invoice shows the wrong GST number, please correct it Sent from my iPhone",billing,billing-1
+"I am very angry, the phone case was clearly used before",complaint,complaint-4
+Hi payment failed but money got deducted from my account!! Sent from my iPhone,billing,billing-4
+"Hi there refund pls, order A-9445, wrong size Best,",refund,refund-5
+Good morning I want to cancel A-4775 before it ships Sent from my iPhone,cancel,cancel-2
+"To whom it may concern, I was charged twice for A-1550 Sent from my iPhone",billing,billing-0
+"I am very angry, the speaker was clearly used before Cheers",complaint,complaint-4
+"To whom it may concern, Please cancel order A-6698, I ordered by mistake",cancel,cancel-0
+hey team cancel mys ubscription effective immediately Sent from my iPhone,cancel,cancel-1
+Hello has my smart watch shipped yet? order A-2723 Waiting for reply,order_status,order_status-3
+"Interested in a corporate plan for our team, can someone call me Sent from my iPhone",sales_lead,sales_lead-1
+Hello why was my card charged rs 8647 this month,billing,billing-2
+hey team Can we get a demo of your enterprise package Waiting for reply,sales_lead,sales_lead-3
+"hey team Worst experience ever, I will post this on social media thx",complaint,complaint-2
+Hi Partnership enquiry - we run a chain of 12 stores Regards,sales_lead,sales_lead-5
+Hello I was charged twice for A-8641 Sent from my iPhone,billing,billing-0
+Hello Please update the billing address on my account thx,billing,billing-5
+"Hello The air fryer stopped working after 2 days, I need a refund not a replacement asap",refund,refund-4
+Hello website is very slow and the payment page doesn't load urgently Regards,technical,technical-5
+hey team Where is m yorder A-7687? It's been a week Sent from my iPhone,order_status,order_status-0
+"Interested in a corporate plan for our team, can someone call me Best,",sales_lead,sales_lead-1
+"Hi please cancel order a-1363, i ordered by mistake",cancel,cancel-0
+Hi there Please update the billing address on my account Thanks,billing,billing-5
+Dear support Please refund order A-6111. The phone case is not what I ordered asap Thanks,refund,refund-1
+"To whom it may concern, Unknown charge of Rs 4685 on my staetment from you Best,",billing,billing-6
+Hello Do you have a reseller program in Gujarat? Regards,sales_lead,sales_lead-2
+"I want my money back for order A-2271, the air fryer arrived broken Regards",refund,refund-0
+"To whom it may concern, Unknown charge of Rs 6018 on my statement from you",billing,billing-6
+Hi I was charged twice for A-2580 Cheers,billing,billing-0
+"Hi there I can't log in to my account, password reset email never arrives",technical,technical-0
+I was charged twice for A-1450 Regards,billing,billing-0
+"Dear support Can you tell me when A-9201 will be delivered Best,",order_status,order_status-1
+"Good morning I returned A-6343 ten days ago and still no refund on my card... Best,",refund,refund-6
+Hi I will take legal action if this isn't resolved today Cheers,complaint,complaint-5
+hey team payment failed but money got deducted from my account Regards,billing,billing-4
+"hey team Unknown charge of Rs 5521 on my statement from you Best,",billing,billing-6
+Good morning getting error 500 on checkout page Waiting for reply,technical,technical-2
+Hello Please refund order A-8542. The speaker is not what I ordered Cheers,refund,refund-1
+"Hello please cancel order a-5039, i ordered by mistake Regards",cancel,cancel-0
+"Nobody replies to my emails, this is unacceptable... Thanks",complaint,complaint-3
+"To whom it may concern, I will take legal action if this isn't resolved today Thanks",complaint,complaint-5
+"Good morning We are a company of 200 people, do you offer bulk pricing for the shoes? Waiting for reply",sales_lead,sales_lead-0
+"Dear support we are a company of 200 people, do you offer bulk pricing for the speaker?",sales_lead,sales_lead-0
+"when will the speaker arrive, i need it before the weekend Cheers",order_status,order_status-6
+"Hi I iwll take legal action if this isn't resolved today!! Best,",complaint,complaint-5
+"Hello Looking to order 500 units of phone case, need a quotation Best,",sales_lead,sales_lead-4
+"Dear support the laptop bag stopped working after 2 days, i need a refund not a replacement",refund,refund-4
+"Hello when will the speaker arrive, i need it before the weekend Waiting for reply",order_status,order_status-6
+"hey team I am very angry, the phone case was clearly used before thx",complaint,complaint-4
+Dear support cancel my subscription effective immediately Sent from my iPhone,cancel,cancel-1
+"Hi there I returned A-5709 ten days ago and still no refund on my card urgently Best,",refund,refund-6
+Good morning how do I get a refund? returned the smart watch last week Sent from my iPhone,refund,refund-2
+"hey team Nobody replies to my emails, this is unacceptable Best,",complaint,complaint-3
+"Hello Looking to order 500 units of smart watch, need a quotation Cheers",sales_lead,sales_lead-4
+Hi there This is the third time I'm writing. Your service is terrible Sent from my iPhone,complaint,complaint-0
+"Dear support stop my order A-5269 please, found it cheaper elsewhere!! Waiting for reply",cancel,cancel-4
+"To whom it may concern, I am very angry, the air fryer was clearly used before",complaint,complaint-4
+"To whom it may concern, I want my money back for order A-4122, the smart watch arrived broken!! thx",refund,refund-0
+"hey team Need to cancel the headphones order, duplicate purchase",cancel,cancel-5
+hey team My parcel shows delivered but I never got the speaker Sent from my iPhone,order_status,order_status-5
+Hi getting error 500 on checkout page Thanks,technical,technical-2
+"Hi extremely disappointed, the delivery guy was rude Waiting for reply",complaint,complaint-1
+"To whom it may concern, The laptop bag won't connect to wifi, tried resetting!!",technical,technical-4
+"Hi Worst experience ever, I will post this on social media... Waiting for reply",complaint,complaint-2
+Dear support My parcel shows delivered but I never got the phone case Waiting for reply,order_status,order_status-5
+Hello how do I get a refund? returned the lpatop bag last week... Cheers,refund,refund-2
+hey team Partnership enquiry - we run a chain of 12 stores Thanks,sales_lead,sales_lead-5
+Hi Do you have a reseller program in Gujarat? Thanks,sales_lead,sales_lead-2
+"Hello I can't log in to my account, password reset email never arrives Best,",technical,technical-0
+Unknown charge of Rs 7610 on my statement from you asap thx,billing,billing-6
+"Dear support Interested in a corporate plan for our team, can someone call me Regards",sales_lead,sales_lead-1
+how do I get a refund? returned the blender last week Thanks,refund,refund-2
+Hi i will take legal action if this isn't resolved today,complaint,complaint-5
+"Dear support I can't log in to my account, password reset email neevr arrives Best,",technical,technical-0
+Hello how do I get a refund? returned the blender last week Waiting for reply,refund,refund-2
+Good morning OTP not received on my phone Cheers,technical,technical-3
+Hi there how do i get a refund? returned the laptop bag last week,refund,refund-2
+"Good morning looking to order 500 units of air fryer, need a quotation Thanks",sales_lead,sales_lead-4
+"Good morning I want my money back for order A-2384, the laptop bag arrived broken? thx",refund,refund-0
+"Hi We are a company of 200 people, do you offer bulk pricing for the laptop bag? Sent from my iPhone",sales_lead,sales_lead-0
+"Dear support Where is my order A-3625? It's been a week Best,",order_status,order_status-0
+Dear support OTP not received on my phone Sent from my iPhone,technical,technical-3
+hey team Do you have a reseller program in Gujarat?,sales_lead,sales_lead-2
+"hey team The laptop bag won't connect to wifi, tried resetting!! Regards",technical,technical-4
+"hey team The shoes won't connect to wifi, tried resetting Sent from my iPhone",technical,technical-4
+Hi there Can we get a demo of your enterprise package,sales_lead,sales_lead-3
+Can we get a demo of your enterprise package? Regards,sales_lead,sales_lead-3
+"getting error 500 on checkoutp age Best,",technical,technical-2
+"Dear support I can't log in to my account, password reset email never arrives Regards",technical,technical-0
+Please update the billing address on my account Waiting for reply,billing,billing-5
+"Hello The speaker stopped working after 2 days, I need a refund not a replacement Waiting for reply",refund,refund-4
+"Hello Please cancel order A-6954, I ordered by mistake Best,",cancel,cancel-0
+Can you tell me when A-9335 will be delivered Thanks,order_status,order_status-1
+"Hi worst experience ever, i will post this on social media Best,",complaint,complaint-2
+hey team cancel my subscription effective immediately,cancel,cancel-1
+"hey team has my shoes shipped yet? orde rA-9036 Best,",order_status,order_status-3
+Dear support This is the third time I'm writing. Your service is terrible Sent from my iPhone,complaint,complaint-0
+Hello has my headphones shipped yet? order a-5508 thx,order_status,order_status-3
+"To whom it may concern, I will take legal action if this isn't resolved today Waiting for reply",complaint,complaint-5
+Hello The app crashes when I open the cart Sent from my iPhone,technical,technical-1
+"Hello I am very angry, the shoes was clearly used before Cheers",complaint,complaint-4
+"Hi there My invoice shows the wrong GST number, please correct it? Cheers",billing,billing-1
+"hey team stop my order a-9358 please, found it cheaper elsewhere Regards",cancel,cancel-4
+"Hello I want my money back for order A-2408, the laptop bag arrived broken... Regards",refund,refund-0
+"Hi The laptop bag won't connect to wifi, tried resetting Thanks",technical,technical-4
+"Dear support The phone case stopped working after 2 days, I need a refund not a replacement urgently",refund,refund-4
+Hello website is very slow and the payment page doesn'tl oad thx,technical,technical-5
+Dear support I returned A-2038 ten days ago and still no refund on my card Waiting for reply,refund,refund-6
+"Good morning Need to cancel the shoes order, duplicate purchase? thx",cancel,cancel-5
+"Hi has my phone case shipped yet? order A-5641 Best,",order_status,order_status-3
+Can you tell me when A-5353 will be delivered Thanks,order_status,order_status-1
+Good morning I will take legal action if this isn't resolved today Thanks,complaint,complaint-5
+"Hello Worst experience ever, I will post this on social media",complaint,complaint-2
+"Hi Interested in a corporate plan for our team, can someone call me",sales_lead,sales_lead-1
+"To whom it may concern, We are a company of 200 people, do you offer bulk pricing for the smart watch? Regards",sales_lead,sales_lead-0
+Hello Can you tell me when A-9974 will be delivered,order_status,order_status-1
+"Hello We are a company of 200 people, do you offer bulk pricing for the air fryer? Waiting for reply",sales_lead,sales_lead-0
+"Hi need to cancel the blender order, duplicate purhcase",cancel,cancel-5
+I want to cancel A-7309 before it ships Thanks,cancel,cancel-2
+How do I pair the smart watch with my phone thx,technical,technical-6
+Hello This is the third time I'm writing. Your service is terrible thx,complaint,complaint-0
+why was my card charged Rs 2757 this month Thanks,billing,billing-2
+Hi there How do I cancel my plan? I don't use it anymore Regards,cancel,cancel-3
+"Hi I am very angry, the speaker was clearly used before",complaint,complaint-4
+Hello Do you have a reseller program in Gujarat?,sales_lead,sales_lead-2
+Good morning tracking for A-2630 hasn't updated since monday Regards,order_status,order_status-2
+has my shoes shipped yet? order A-3026 Regards,order_status,order_status-3
+has my air fryer shipped yet? order A-1558 Regards,order_status,order_status-3
+Hi Can we get a demo of your enterprise package? Regards,sales_lead,sales_lead-3
+"Good morning refund pls, order a-1308, wrong size Regards",refund,refund-5
+"To whom it may concern, Please update the billing address on my account urgently Best,",billing,billing-5
+"Dear support I am very angry, the headphones was clearly used before Regards",complaint,complaint-4
+how do I get a refund? returned the headphones last week Cheers,refund,refund-2
+Good morning Partnership enquiry - we run a chain of 12 stores thx,sales_lead,sales_lead-5
+"Dear support I want my money back for order A-4942, the laptop bag arrived broken thx",refund,refund-0
+cancel my subscription effective immediately asap,cancel,cancel-1
+"Good morning stop my order A-3861 please, found it cheaper elsewhere Waiting for reply",cancel,cancel-4
+"To whom it may concern, interested in a corporate plan for our team, can someone call me? Cheers",sales_lead,sales_lead-1
+"Hi nobody replies to my emails, this is unacceptable Sent from my iPhone",complaint,complaint-3
+Dear support I was charged twice for A-6999 Thanks,billing,billing-0
+"hey team stop my order A-4138 please, found it cheaper elsewhere",cancel,cancel-4
+"To whom it may concern, The app crashes when I open the cart asap Sent from my iPhone",technical,technical-1
+"Dear support We are a company of 200 people, do you offer bulk pricing for the air fryer? Sent from my iPhone",sales_lead,sales_lead-0
+"Hi there refund pls, order A-4654, wrong size",refund,refund-5
+"Hi there how do I get a refund? returned the smart watch last week Best,",refund,refund-2
+"I am very angry, the blender was clearly used before Cheers",complaint,complaint-4
+How do I cancel my plan? I don't use it anymore Waiting for reply,cancel,cancel-3
+Hello tracking for A-7338 hasn't updated since monday,order_status,order_status-2
+"I am very angry, the air fryer was clearly used before",complaint,complaint-4
+I want to cancel A-7942 before it ships,cancel,cancel-2
+OTP not received on my phone Cheers,technical,technical-3
+Dear support Unknown charge of Rs 8007 on my statement from you asap,billing,billing-6
+"Hi there I am very angry, the laptop bag wsa clearly used before",complaint,complaint-4
+"Hi We are a company of 200 people, do you offer bulk pricing for the speaker?... Thanks",sales_lead,sales_lead-0
+cancel my subscription effective immediately Waiting for reply,cancel,cancel-1
+"Hello the smart watch stopped working after 2 days, i need a refund not a replacement thx",refund,refund-4
+"To whom it may concern, i was charged twice for a-1455 Cheers",billing,billing-0
+Dear support The app crashes when I open hte cart asap Sent from my iPhone,technical,technical-1
+"Good morning getting error 500 on checkout page Best,",technical,technical-2
+"hey team The laptop bag won't connect to wifi, tried resetting? Cheers",technical,technical-4
+hey team Can we get a demo of your enterprise package!! Waiting for reply,sales_lead,sales_lead-3
+"To whom it may concern, can you tell me when a-1528 will be delivered Waiting for reply",order_status,order_status-1
+"To whom it may concern, refund pls, order A-1474, wrong size Waiting for reply",refund,refund-5
+"Dear support Need to cancel the shoes order, duplicate purchase",cancel,cancel-5
+"Good morning When will the headphones arrive, I need it before the weekend Cheers",order_status,order_status-6
+hey team I will take legal action if this isn't resolved today? Sent from my iPhone,complaint,complaint-5
+"Dear support My invoice shows the wrong GST number, please correct it asap",billing,billing-1
+"Hi there I can't log in to my account, password reset email never arrives Cheers",technical,technical-0
+Hello Please pudate the billing address on my account Sent from my iPhone,billing,billing-5
+"Hi Worst experience ever, I will post this on social media thx",complaint,complaint-2
+Hello tracking for a-1661 hasn't updated since monday Cheers,order_status,order_status-2
+"Good morning refund pls, order A-9617, wrong size Cheers",refund,refund-5
+"Hi there Need to cancel the headphones order, duplicate purchase Waiting for reply",cancel,cancel-5
+Good morning The app crashes when I open the cart Cheers,technical,technical-1
+"Hi there Unknown charge of Rs 9778 on my statement from you Best,",billing,billing-6
+hey team How do I cancel my plan? I don't use it anymore urgently Regards,cancel,cancel-3
+Hello Unknown charge of Rs 9055 on my statement from you urgently Sent from my iPhone,billing,billing-6
+Hi there Unknown charge of Rs 8404 on my statement from you Regards,billing,billing-6
+Hi cancel my subscription effective immediately Thanks,cancel,cancel-1
+Hi there Do you have a reseller program in Gujarat? Thanks,sales_lead,sales_lead-2
+"I want my money back for order A-1510, the headphones arrived broken Thanks",refund,refund-0
+"hey team Can I get a atx invoice for order A-2591 Best,",billing,billing-3
+"To whom it may concern, payment failed but money got deducted from my account thx",billing,billing-4
+"Dear support Please cancel order A-5116, I ordered by mistake Cheers",cancel,cancel-0
+"Extremely disappointed, the delivery guy was rude Thanks",complaint,complaint-1
+"Good morning When will the phone case arrive, I need it before the weekend? thx",order_status,order_status-6
+How do I pair the air fryer with my phone Sent from my iPhone,technical,technical-6
+Good morning How do I cancel my plan? I don't use it anymore Regards,cancel,cancel-3
+"Hi Need to cancel the smart watch order, duplicate purchase Cheers",cancel,cancel-5
+"To whom it may concern, Where is my order A-4831? It's been a week Best,",order_status,order_status-0
+"Hi Extremely disappointed, the delivery guy wasr ude Waiting for reply",complaint,complaint-1
+Hi Do you have a reseller program in Gujarat? urgently Cheers,sales_lead,sales_lead-2
+Can I get a tax invoice for order A-8471 Thanks,billing,billing-3
+"Hello Need to cancel the air fryer order, duplicate purchase Regards",cancel,cancel-5
+"To whom it may concern, Nobody replies to my emails, this is unacceptable thx",complaint,complaint-3
+"hey team the air fryer stopped working after 2 days, i need a refund not a replacement Regards",refund,refund-4
+Hi i want to cancel a-4382 before it ships Cheers,cancel,cancel-2
+i will take legal action if this isn't resolved today thx,complaint,complaint-5
+hey team has my shoes shipped yet? order A-1890 urgently,order_status,order_status-3
+Good morning Website is very slow and the payment page doesn't load? Regards,technical,technical-5
+"To whom it may concern, Interested in a corporate plan for our team, can someone call me",sales_lead,sales_lead-1
+Good morning cancel my subscription effective immediately!! Cheers,cancel,cancel-1
+Hello Where is my order A-4180? It's been a week Cheers,order_status,order_status-0
+"To whom it may concern, I returned A-3454 ten days ago and still no refund on my card... Waiting for reply",refund,refund-6
+Dear support otp not received on my phone,technical,technical-3
+Dear support Can you tell me when A-4858 will be delivered Cheers,order_status,order_status-1
+Good morning My parcel shows delivered but I never got the laptop bag? Regards,order_status,order_status-5
+Dear support How do I cancel my plan? I don't use it anymore Thanks,cancel,cancel-3
+"To whom it may concern, getting error 500 on checkout page Waiting for reply",technical,technical-2
+"Hello The speaker stopped working after 2 days, I need a refund not a replacement Cheers",refund,refund-4
+OT Pnot received on my phone Regards,technical,technical-3
+Dear support OTP not received on my phone Sent from my iPhone,technical,technical-3
+Dear support has my shoes shipped yet? order a-9622 Thanks,order_status,order_status-3
+"Need to cancel the headphones order, duplicate purchase thx",cancel,cancel-5
+Hi how do i cancel my plan? i don't use it anymore,cancel,cancel-3
+"Hi there I will take legal action if this isn't resolved today Best,",complaint,complaint-5
+Hi there Unknown charge of R s9280 on my statement from you!! Cheers,billing,billing-6
+hey team can we get a demo of your enterprise package Cheers,sales_lead,sales_lead-3
+"Hi there getting error 500 on checkout page Best,",technical,technical-2
+Hi why was my card charged Rs 8167 this month Waiting for reply,billing,billing-2
+"Hi there Extremely disappointed, the delivery guy was rude Regards",complaint,complaint-1
+"Hello This is the third time I'm writing. Your service is terrible Best,",complaint,complaint-0
+"Dear support The headphones stopped working after 2 days, I need a refund not a replacement thx",refund,refund-4
+Hi there This is the third time I'm writing. Your service is terrible Regards,complaint,complaint-0
+"Good morning Unknown charge of Rs 1672 on my statement from you... Best,",billing,billing-6
+"To whom it may concern, Website is very slow and the payment page doesn't load",technical,technical-5
+"To whom it may concern, why was my card charged Rs 3152 this month Sent from my iPhone",billing,billing-2
+Hi there how do I get a refund? returned the headphones last week thx,refund,refund-2
+Hello getting error 500 on checkout page Thanks,technical,technical-2
+Hello Do you have a reseller program in Gujarat? Regards,sales_lead,sales_lead-2
+Good morning How do I canecl my plan? I don't use it anymore Thanks,cancel,cancel-3
+"Good morning stop my order A-5132 please, found it cheaper elsewhere Waiting for reply",cancel,cancel-4
+"Dear support Interested in a corporate plan for our team, can someone call me Regards",sales_lead,sales_lead-1
+"Extremely disappointed, the delivery guy was rude",complaint,complaint-1
+hey team cancel my subscription effective immediately Thanks,cancel,cancel-1
+"Hi extremely disappointed, the delivery guy was rude",complaint,complaint-1
+"Good morning Nobody replies to my emails, this is unacceptable thx",complaint,complaint-3
+"hey team Looking to order 500 units of blender, need a quotation Sent from my iPhone",sales_lead,sales_lead-4
+My parcel shows delivered but I never got the smart watch Waiting for reply,order_status,order_status-5
+"Hi there My invoice shows the wrong GST number, please correct it Thanks",billing,billing-1

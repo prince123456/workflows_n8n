@@ -1,0 +1,22 @@
+{"q": "How many days do customers have to request a refund?", "doc": "refund-policy-2025.md", "must": "30 days"}
+{"q": "Can I return something after three weeks?", "doc": "refund-policy-2025.md", "must": "30 days"}
+{"q": "Where does my money go when I get refunded?", "doc": "refund-policy-2025.md", "must": "original payment method"}
+{"q": "How are cash on delivery orders refunded?", "doc": "refund-policy-2025.md", "must": "bank transfer"}
+{"q": "Are gift cards refundable?", "doc": "refund-policy-2025.md", "must": "Gift cards"}
+{"q": "My item came broken, what should I do?", "doc": "refund-policy-2025.md", "must": "48 hours"}
+{"q": "How long does delivery take to a metro city?", "doc": "shipping.md", "must": "2 to 3"}
+{"q": "Is shipping free?", "doc": "shipping.md", "must": "Rs 499"}
+{"q": "Which courier companies do you use?", "doc": "shipping.md", "must": "Delhivery"}
+{"q": "What happens if the courier can't deliver my parcel?", "doc": "shipping.md", "must": "three times"}
+{"q": "How long is the warranty on electronics?", "doc": "warranty.md", "must": "12 month"}
+{"q": "What do I need to make a warranty claim?", "doc": "warranty.md", "must": "serial number"}
+{"q": "Does water damage void the guarantee?", "doc": "warranty.md", "must": "water damage"}
+{"q": "Do you store my card number?", "doc": "security.md", "must": "never store"}
+{"q": "Will support ask for my OTP?", "doc": "security.md", "must": "never ask"}
+{"q": "How do I delete my account data?", "doc": "security.md", "must": "30 days"}
+{"q": "How many days of annual leave do employees get?", "doc": "leave-policy.md", "must": "18 days", "roles": ["hr"]}
+{"q": "How much notice is needed for vacation?", "doc": "leave-policy.md", "must": "two weeks", "roles": ["hr"]}
+{"q": "How many days of annual leave do employees get?", "doc": null, "note": "customer role must not see HR policy"}
+{"q": "Do you deliver to Dubai?", "doc": null, "note": "not in corpus"}
+{"q": "What is the CEO's salary?", "doc": null, "note": "not in corpus"}
+{"q": "Can I pay with bitcoin?", "doc": null, "note": "not in corpus"}

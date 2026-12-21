@@ -276,6 +276,8 @@ section.block{padding:clamp(90px,12vw,160px) 0 0}
 .steps-mini div{font-size:13px;color:var(--muted);line-height:1.5;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.025);border:1px solid var(--line)}
 .steps-mini b{display:block;color:var(--fg);font-weight:600;margin-bottom:3px}
 .sample{font-size:12px;color:var(--dim);margin:14px 0 0}
+.src{display:inline-flex;margin-top:16px;font-size:13px;color:var(--accent-l);text-decoration:none}.src:hover{text-decoration:underline}
+.sample a{color:var(--accent-l)}
 .wd{margin-top:16px;border-radius:16px;background:rgba(3,8,18,.7);border:1px solid var(--line);padding:16px;font-size:13.5px;min-height:210px}
 .wi{opacity:0;animation:wIn .5s cubic-bezier(.2,.8,.2,1) forwards;animation-delay:var(--d,0s)}
 @keyframes wIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
@@ -319,7 +321,7 @@ section.block{padding:clamp(90px,12vw,160px) 0 0}
       </div>
       <div class="tabs reveal" role="tablist" aria-label="Project types" id="tabs"></div>
       <div class="stage reveal" id="stage" role="tabpanel"></div>
-      <p class="sample">Example projects are illustrations of what we build. Names and figures in the demos are sample data.</p>
+      <p class="sample">Each pipeline is backed by a working portfolio project with tests and an honest evaluation: <a href="https://github.com/prince123456/workflows_n8n/tree/main/portfolio" target="_blank" rel="noopener">browse all six on GitHub</a>. Names and figures in the animated demos are sample data.</p>
     </div>
   </section>
 
@@ -513,37 +515,37 @@ $('#svc-grid').innerHTML = SVC.map(([k,t,d,tags,ic],i) => `
 /* ---------- pipelines ---------- */
 const W = 136, H = 46;
 const PIPES = {
-  workflow:{ tab:'Workflows', kicker:'Example project · Operations', title:'Support inbox autopilot',
+  workflow:{ repo:'https://github.com/prince123456/workflows_n8n/tree/main/portfolio/01-support-inbox-autopilot', tab:'Workflows', kicker:'Example project · Operations', title:'Support inbox autopilot',
     desc:'Incoming emails and forms are read by an AI classifier. It drafts replies, updates the CRM and routes the unusual cases to a person.',
     nodes:[['in','Incoming request',16,128],['cl','AI classifier',186,128,1],['ag','Decision agent',356,128,1],['crm','Update CRM',526,48],['hr','Human review',526,208],['out','Reply & notify',696,128]],
     edges:[['in','cl'],['cl','ag'],['ag','crm'],['ag','hr'],['crm','out'],['hr','out']],
     steps:[['Map','Audit the current process'],['Automate','Agents + integrations'],['Control','Human approval rules']],
     widget:'workflow' },
-  rag:{ tab:'RAG', kicker:'Example project · Knowledge', title:'Company knowledge assistant',
+  rag:{ repo:'https://github.com/prince123456/workflows_n8n/tree/main/portfolio/02-rag-knowledge-assistant', tab:'RAG', kicker:'Example project · Knowledge', title:'Company knowledge assistant',
     desc:'Policies, PDFs and wikis are chunked, embedded and indexed. Staff ask questions in plain language and get answers with citations.',
     nodes:[['doc','Docs & PDFs',16,40],['ch','Chunk',186,40],['em','Embed',356,40,1],['vdb','Vector DB',526,40],['q','User question',16,210],['re','Retrieve',356,210,1],['llm','LLM',526,210,1],['ans','Cited answer',696,210]],
     edges:[['doc','ch'],['ch','em'],['em','vdb'],['q','re'],['vdb','re'],['re','llm'],['llm','ans']],
     steps:[['Ingest','Parse, clean, chunk'],['Retrieve','Hybrid + rerank'],['Evaluate','Accuracy & citations']],
     widget:'rag' },
-  training:{ tab:'Training', kicker:'Example project · Document AI', title:'Invoice data extraction model',
+  training:{ repo:'https://github.com/prince123456/workflows_n8n/tree/main/portfolio/03-invoice-extraction-model', tab:'Training', kicker:'Example project · Document AI', title:'Invoice data extraction model',
     desc:'A custom model trained on labelled invoices pulls out vendors, totals and line items, then posts them straight to accounting.',
     nodes:[['raw','Raw data',16,110],['lab','Clean & label',186,110],['tr','Train',356,110,1],['ev','Evaluate',526,110],['dep','Deploy API',696,110]],
     edges:[['raw','lab'],['lab','tr'],['tr','ev'],['ev','tr'],['ev','dep']],
     steps:[['Dataset','Collect & label'],['Experiments','Tracked runs'],['Serve','API + monitoring']],
     widget:'training' },
-  finetune:{ tab:'Fine-tuning', kicker:'Example project · Customer voice', title:'On-brand support LLM',
+  finetune:{ repo:'https://github.com/prince123456/workflows_n8n/tree/main/portfolio/04-brand-voice-finetune', tab:'Fine-tuning', kicker:'Example project · Customer voice', title:'On-brand support LLM',
     desc:'An open-source LLM is fine-tuned on past support conversations, so answers follow the brand tone, policies and formats out of the box.',
     nodes:[['base','Base LLM',16,50],['data','Domain dataset',16,206],['lora','LoRA tuning',250,128,1],['ev','Eval suite',470,128],['tm','Tuned model',696,128,1]],
     edges:[['base','lora'],['data','lora'],['lora','ev'],['ev','tm']],
     steps:[['Data','Curate examples'],['Tune','LoRA / QLoRA'],['Compare','Before vs after evals']],
     widget:'finetune' },
-  whatsapp:{ tab:'WhatsApp API', kicker:'Example project · Commerce', title:'WhatsApp order assistant',
+  whatsapp:{ repo:'https://github.com/prince123456/workflows_n8n/tree/main/portfolio/05-whatsapp-order-assistant', tab:'WhatsApp API', kicker:'Example project · Commerce', title:'WhatsApp order assistant',
     desc:'Customers browse, order and track deliveries inside WhatsApp. An AI agent answers questions and syncs every order to the CRM.',
     nodes:[['cu','Customer chat',16,128],['wh','Cloud API webhook',186,128],['ai','AI agent',356,128,1],['cat','Catalog & orders',526,48],['crm','CRM sync',526,208],['rep','Reply on WhatsApp',696,128]],
     edges:[['cu','wh'],['wh','ai'],['ai','cat'],['ai','crm'],['cat','rep'],['crm','rep']],
     steps:[['Connect','Official Business API'],['Converse','AI agent + flows'],['Sync','CRM & backend']],
     widget:'whatsapp' },
-  vibe:{ tab:'Vibe coding', kicker:'Example project · SaaS MVP', title:'Booking SaaS MVP',
+  vibe:{ repo:'https://github.com/prince123456/workflows_n8n/tree/main/portfolio/06-booking-saas-mvp', tab:'Vibe coding', kicker:'Example project · SaaS MVP', title:'Booking SaaS MVP',
     desc:'A booking platform was vibe-coded to a working prototype quickly, then hardened with tests, auth and monitoring for launch.',
     nodes:[['id','Idea & brief',16,110],['pr','AI prototype',186,110,1],['rv','Review & refine',356,110],['hd','Harden',526,110],['go','Deploy',696,110]],
     edges:[['id','pr'],['pr','rv'],['rv','pr'],['rv','hd'],['hd','go']],
@@ -597,7 +599,7 @@ function show(i, focus){
   stage.setAttribute('aria-labelledby','tab-'+k);
   stage.innerHTML = `<div class="box"><div class="kicker">${p.kicker}</div><h3>${p.title}</h3><div class="dwrap">${diagram(p)}</div>
       <div class="steps-mini">${p.steps.map(([a,b])=>`<div><b>${a}</b>${b}</div>`).join('')}</div></div>
-    <div class="box"><div class="kicker">What we build</div><p style="margin-top:10px">${p.desc}</p>${WIDGETS[p.widget]()}</div>`;
+    <div class="box"><div class="kicker">What we build</div><p style="margin-top:10px">${p.desc}</p>${WIDGETS[p.widget]()}<a class="src" href="${p.repo}" target="_blank" rel="noopener">Read the case study &amp; code on GitHub →</a></div>`;
 }
 function tick(){ clearTimeout(timer); if (!manual && inView) timer = setTimeout(()=>{ show(cur+1); tick(); }, DUR); }
 function choose(i, focus){ manual = true; tabsEl.classList.add('manual'); clearTimeout(timer); show(i, focus); }

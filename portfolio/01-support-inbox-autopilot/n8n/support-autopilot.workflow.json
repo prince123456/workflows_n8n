@@ -1,0 +1,206 @@
+{
+  "name": "Support Inbox Autopilot",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {
+          "allowUnauthorizedCerts": false
+        }
+      },
+      "id": "a1f0c7e2-0001-4c1a-9e11-000000000001",
+      "name": "New support email",
+      "type": "n8n-nodes-base.emailReadImap",
+      "typeVersion": 2,
+      "position": [
+        240,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.AUTOPILOT_URL }}/inbound",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ message_id: $json.metadata['message-id'] || $json.messageId, sender: $json.from.value ? $json.from.value[0].address : $json.from, subject: $json.subject, body: $json.textPlain || $json.text }) }}",
+        "options": {
+          "timeout": 15000,
+          "retry": {
+            "maxTries": 3
+          }
+        }
+      },
+      "id": "a1f0c7e2-0002-4c1a-9e11-000000000002",
+      "name": "Classify & decide",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "f1",
+              "leftValue": "={{ $json.duplicate }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a1f0c7e2-0006-4c1a-9e11-000000000006",
+      "name": "Drop duplicates",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2,
+      "position": [
+        600,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.route }}",
+              "rightValue": "auto_reply",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a1f0c7e2-0003-4c1a-9e11-000000000003",
+      "name": "Safe to auto-reply?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        820,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "support@dworld.store",
+        "toEmail": "={{ $('New support email').item.json.from.value[0].address }}",
+        "subject": "=Re: {{ $('New support email').item.json.subject }}",
+        "emailFormat": "text",
+        "text": "={{ $json.draft }}\n\n\u2014 Support team",
+        "options": {}
+      },
+      "id": "a1f0c7e2-0004-4c1a-9e11-000000000004",
+      "name": "Send reply",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1060,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "#support-review",
+          "mode": "name"
+        },
+        "text": "=:raised_hand: Ticket #{{ $json.ticket_id }} needs review\n*Intent:* {{ $json.intent }} ({{ $json.confidence }})\n*Why:* {{ ($json.reasons || []).join('; ') }}\n*Draft:* {{ $json.draft }}\nApprove: POST {{ $env.AUTOPILOT_URL }}/review/{{ $json.ticket_id }}/approve",
+        "otherOptions": {}
+      },
+      "id": "a1f0c7e2-0005-4c1a-9e11-000000000005",
+      "name": "Ask a human (Slack)",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        1060,
+        400
+      ]
+    }
+  ],
+  "connections": {
+    "New support email": {
+      "main": [
+        [
+          {
+            "node": "Classify & decide",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify & decide": {
+      "main": [
+        [
+          {
+            "node": "Drop duplicates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Safe to auto-reply?": {
+      "main": [
+        [
+          {
+            "node": "Send reply",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ask a human (Slack)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Drop duplicates": {
+      "main": [
+        [
+          {
+            "node": "Safe to auto-reply?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

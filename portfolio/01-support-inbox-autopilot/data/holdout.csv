@@ -1,0 +1,17 @@
+text,intent
+"Hello, the blender I got has a cracked jar. I'd like the amount reversed to my UPI please. Order A-5521",refund
+"I paid 3,499 but the product isn't worth it. Can I return it and get the money credited?",refund
+"Courier says out for delivery since 3 days. Any update on A-7781?",order_status
+"Is there any way to know where my package is right now",order_status
+"Ordered yesterday, when can I expect it in Surat?",order_status
+"Please don't ship A-6612, I changed my mind",cancel
+"I'd like to end my membership before the next renewal",cancel
+"There are two debits of 1,299 on my bank statement for one purchase",billing
+"Need the invoice in our company name for reimbursement",billing
+"Your checkout keeps saying 'something went wrong' when I pay with card",technical
+"I reset my password three times and still can't sign in",technical
+"Bluetooth keeps disconnecting every five minutes",technical
+"Honestly the worst support I have dealt with. Nobody has replied in 9 days.",complaint
+"Your delivery agent threw the parcel at my gate. Shameful.",complaint
+"We run 40 cafes and want to buy air fryers in bulk, who do I talk to?",sales_lead
+"Can your team send a quote for 150 smart watches for employee gifting?",sales_lead
