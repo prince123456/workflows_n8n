@@ -88,7 +88,7 @@
 .reveal.in{opacity:1;transform:none}
 </style>
 </head>
-<body data-app="CASE STUDY" class="viz">
+<body data-app="CASE STUDY" data-repo="__REPO__" class="viz">
 <main class="wrap" id="root"></main>
 <div class="tip" id="tip" role="tooltip"></div>
 <!--KITJS-->
@@ -97,12 +97,11 @@ const C = __CASE__, ALL = __ALL__;
 const gh = 'https://github.com/prince123456/workflows_n8n/tree/main/portfolio/' + C.repo;
 const live = `https://${C.host}.dworld.store`;
 const idx = ALL.findIndex(x => x.slug === C.slug), prev = ALL[(idx + ALL.length - 1) % ALL.length], next = ALL[(idx + 1) % ALL.length];
-document.body.dataset.repo = C.repo;
 const fmt = (v, u) => (u === '%' ? (Math.round(v * 10) / 10) + '%' : v.toLocaleString('en-IN'));
 
 function compareChart(ch, i) {
   const rows = ch.rows.map(r => `<div class="rowc" data-tip="${esc(`<b>${r.k}</b><br>${ch.base_label}: ${fmt(r.base, ch.unit)}<br>${ch.ours_label}: ${fmt(r.ours, ch.unit)}`)}">
-      <div class="lbl"><span>${esc(r.k)}</span><span class="dim mono" style="font-size:12px">${r.ours - r.base > 0 ? '+' + fmt(Math.round((r.ours - r.base) * 10) / 10, ch.unit) : ''}</span></div>
+      <div class="lbl"><span>${esc(r.k)}</span><span class="dim mono" style="font-size:12px">${r.ours - r.base > 0 ? '+' + (Math.round((r.ours - r.base) * 10) / 10) + (ch.unit === '%' ? ' pts' : '') : ''}</span></div>
       <div class="track"><div class="bar2"><i data-w="${r.base}" style="background:var(--series-base)"></i></div><span class="val dim">${fmt(r.base, ch.unit)}</span></div>
       <div class="track"><div class="bar2"><i data-w="${r.ours}" style="background:var(--series-ours)"></i></div><span class="val">${fmt(r.ours, ch.unit)}</span></div></div>`).join('');
   const table = `<table class="tbl"><thead><tr><th>Measure</th><th style="text-align:right">${esc(ch.base_label)}</th><th style="text-align:right">${esc(ch.ours_label)}</th></tr></thead><tbody>${ch.rows.map(r => `<tr><td>${esc(r.k)}</td><td class="n">${fmt(r.base, ch.unit)}</td><td class="n">${fmt(r.ours, ch.unit)}</td></tr>`).join('')}</tbody></table>`;

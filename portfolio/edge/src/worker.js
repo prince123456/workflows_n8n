@@ -131,7 +131,7 @@ async function hub(request, url, env, P) {
     const attr = s => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
     const data = JSON.stringify(c).replace(/</g, "\\u003c");
     const page = P.case.replace("__CASE__", () => data).replace("__ALL__", () => all)
-      .replaceAll("__TITLE__", () => attr(c.title)).replaceAll("__DESC__", () => attr(c.tagline));
+      .replaceAll("__REPO__", () => attr(c.repo)).replaceAll("__TITLE__", () => attr(c.title)).replaceAll("__DESC__", () => attr(c.tagline));
     return html(page);
   }
   return Response.redirect("https://portfolio.dworld.store/", 302);
