@@ -1,5 +1,9 @@
 # 01 · Support Inbox Autopilot
 
+> **Live:** [inbox.dworld.store](https://inbox.dworld.store) · **Case study:** [portfolio.dworld.store/p/support-inbox-autopilot](https://portfolio.dworld.store/p/support-inbox-autopilot)
+>
+> The live console scopes tickets per visitor, shows the full decision trace (redaction, intent, confidence, rules, reasons) and includes the human review queue.
+
 **Service:** Workflow design · **Stack:** Python, FastAPI, scikit-learn, SQLite, n8n, optional LLM tier
 
 ## The business problem

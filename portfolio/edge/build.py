@@ -9,7 +9,8 @@ from pathlib import Path
 here = Path(__file__).parent
 shared = here.parent / "_shared"
 bundle = {"css": (shared / "dworld.css").read_text(encoding="utf-8"), "js": (shared / "dworld.js").read_text(encoding="utf-8")}
-for key, page in (("hub", "hub.html"), ("book", "book.html"), ("wake", "wake.html")):
+bundle["cases"] = json.loads((here / "pages" / "cases.json").read_text(encoding="utf-8"))
+for key, page in (("hub", "hub.html"), ("book", "book.html"), ("wake", "wake.html"), ("case", "case.html")):
     body = (here / "pages" / page).read_text(encoding="utf-8")
     body = body.replace("<!--KIT-->", '<link rel="stylesheet" href="/__dw/kit.css">').replace("<!--KITJS-->", '<script src="/__dw/kit.js"></script>')
     bundle[key] = "\n".join(l.strip() for l in body.splitlines() if l.strip())

@@ -7,6 +7,10 @@ source: https://github.com/prince123456/workflows_n8n/tree/main/portfolio/02-rag
 ---
 # Company Knowledge Assistant (RAG)
 
+> Live: [rag.dworld.store](https://rag.dworld.store) · Case study: [portfolio.dworld.store/p/rag-knowledge-assistant](https://portfolio.dworld.store/p/rag-knowledge-assistant)
+>
+> The live assistant answers from Dworld's real published content (built on every deploy by scripts/build_dworld_kb.py from the website, privacy policy and these case studies). Visitors can upload their own PDF/Markdown/text into a private, auto-expiring workspace and mark files team-only. The versioned retail policies in tests/fixtures/ are the retrieval benchmark.
+
 Service: RAG systems · Stack: Python, FastAPI, BM25 + dense vectors, Reciprocal Rank Fusion, optional LLM
 
 ## The business problem

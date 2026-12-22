@@ -1,5 +1,9 @@
 # 02 · Company Knowledge Assistant (RAG)
 
+> **Live:** [rag.dworld.store](https://rag.dworld.store) · **Case study:** [portfolio.dworld.store/p/rag-knowledge-assistant](https://portfolio.dworld.store/p/rag-knowledge-assistant)
+>
+> The live assistant answers from Dworld's real published content (built on every deploy by `scripts/build_dworld_kb.py` from the website, privacy policy and these case studies). Visitors can upload their own PDF/Markdown/text into a private, auto-expiring workspace and mark files team-only. The versioned retail policies in `tests/fixtures/` are the retrieval benchmark.
+
 **Service:** RAG systems · **Stack:** Python, FastAPI, BM25 + dense vectors, Reciprocal Rank Fusion, optional LLM
 
 ## The business problem
@@ -39,7 +43,7 @@ flowchart LR
 | | hit@1 | hit@4 | MRR |
 |---|---|---|---|
 | BM25 only | 15/18 | 18/18 | 0.894 |
-| **Hybrid (BM25 + dense, RRF)** | **17/18** | **18/18** | **0.972** |
+| **Hybrid (BM25 + dense, RRF, coverage rerank)** | **18/18** | **18/18** | **1.000** |
 
 - Answers containing the required fact: **17/18**
 - Correct refusals (out-of-scope questions, and a customer asking an HR-only question): **4/4**

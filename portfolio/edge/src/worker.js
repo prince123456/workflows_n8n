@@ -123,8 +123,18 @@ async function hub(request, url, env, P) {
     if (!APPS[sub]) return json({ detail: "unknown app" }, 404);
     return wake(APPS[sub]);
   }
-  if (url.pathname !== "/") return Response.redirect("https://portfolio.dworld.store/", 302);
-  return html(P.hub);
+  const all = JSON.stringify(P.cases.map(({ slug, n, host, title, service, tagline }) => ({ slug, n, host, title, service, tagline })));
+  if (url.pathname === "/") return html(P.hub.replace("__ALL__", () => all));
+  const m = url.pathname.match(/^\/p\/([a-z0-9-]+)\/?$/);
+  const c = m && P.cases.find(x => x.slug === m[1]);
+  if (c) {
+    const attr = s => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+    const data = JSON.stringify(c).replace(/</g, "\\u003c");
+    const page = P.case.replace("__CASE__", () => data).replace("__ALL__", () => all)
+      .replaceAll("__TITLE__", () => attr(c.title)).replaceAll("__DESC__", () => attr(c.tagline));
+    return html(page);
+  }
+  return Response.redirect("https://portfolio.dworld.store/", 302);
 }
 
 // ======================================================================

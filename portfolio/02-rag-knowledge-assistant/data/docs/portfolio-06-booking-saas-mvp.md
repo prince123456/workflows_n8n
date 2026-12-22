@@ -7,6 +7,10 @@ source: https://github.com/prince123456/workflows_n8n/tree/main/portfolio/06-boo
 ---
 # Booking SaaS MVP, hardened for launch
 
+> Live: [book.dworld.store](https://book.dworld.store) · Case study: [portfolio.dworld.store/p/booking-system](https://portfolio.dworld.store/p/booking-system)
+>
+> The production deployment is a Cloudflare Worker + D1 port of this engine (portfolio/edge/), used for Dworld's own discovery calls at book.dworld.store: atomic no-overlap insert, idempotency keys, HMAC manage links and an email to Dworld on every booking. This folder keeps the multi-tenant FastAPI version with its tests.
+
 Service: AI websites & vibe coding · Stack: Python, FastAPI, SQLite (Postgres-ready), vanilla JS, Docker, GitHub Actions
 
 ## The business problem

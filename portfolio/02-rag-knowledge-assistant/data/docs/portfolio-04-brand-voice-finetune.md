@@ -7,6 +7,10 @@ source: https://github.com/prince123456/workflows_n8n/tree/main/portfolio/04-bra
 ---
 # On-Brand Support LLM (LoRA / QLoRA fine-tuning kit)
 
+> Live: [tune.dworld.store](https://tune.dworld.store) · Case study: [portfolio.dworld.store/p/brand-voice-studio](https://portfolio.dworld.store/p/brand-voice-studio)
+>
+> The live studio (app/main.py) makes the data half of fine-tuning interactive: a configurable brand rulebook (scripts/rulebook.py), live reply scoring, a helpdesk-export dataset builder (CSV/JSONL → de-duplicated, PII-scrubbed, customer-split train.jsonl/validation.jsonl) and a QLoRA config sized to the chosen model.
+
 Service: Fine-tuning · Stack: Python, Hugging Face transformers, PEFT, TRL, bitsandbytes · base model: Qwen2.5-1.5B-Instruct (swappable)
 
 ## The business problem

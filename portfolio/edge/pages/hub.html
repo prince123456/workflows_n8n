@@ -2,99 +2,184 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Dworld Portfolio · Live AI systems you can try</title>
-<meta name="description" content="Six live AI engineering projects by Dworld Technology: workflow automation, RAG, model training, LLM fine-tuning, WhatsApp Business API and a production-grade booking app.">
-<meta property="og:title" content="Dworld Portfolio · Live AI systems you can try">
-<meta property="og:description" content="Not screenshots. Six working AI systems on dworld.store, with code and honest evaluations.">
+<title>Dworld Portfolio · Live AI systems with measured results</title>
+<meta name="description" content="Six live AI engineering projects by Dworld Technology, each with a case study, architecture, measured results and source code: workflow automation, RAG, model training, LLM fine-tuning, WhatsApp Business API and production booking.">
+<meta property="og:title" content="Dworld Portfolio · Live AI systems with measured results">
+<meta property="og:description" content="Not screenshots. Six working AI systems on dworld.store, with case studies, charts and source code.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect rx='8' width='32' height='32' fill='%232f80ed'/><text x='16' y='23' font-size='18' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'>D</text></svg>">
 <!--KIT-->
 <style>
-.hero-x{padding:72px 0 40px;position:relative}
-.hero-x h1{font-size:clamp(40px,7vw,84px);max-width:980px}
-.grid-bg{position:absolute;inset:0;z-index:-1;background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:56px 56px;mask-image:radial-gradient(ellipse at 30% 0%,#000 20%,transparent 70%);opacity:.5}
-.meta-row{display:flex;gap:28px;flex-wrap:wrap;margin-top:34px}
-.meta-row div{display:flex;flex-direction:column}
-.meta-row b{font:700 30px var(--display)}.meta-row span{color:var(--muted);font-size:13px}
-.projects{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:10px}
+.viz{--series-base:#5b6b85;--series-ours:#338ced}
+.hero-x{padding:76px 0 34px;position:relative}
+.hero-x h1{font-size:clamp(40px,7vw,86px);max-width:1000px}
+.grid-bg{position:absolute;inset:-40px -10vw 0;z-index:-1;background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:56px 56px;mask-image:radial-gradient(ellipse at 30% 10%,#000 15%,transparent 65%);opacity:.55}
+.orb{position:absolute;border-radius:50%;filter:blur(60px);z-index:-1;pointer-events:none}
+.orb.a{width:380px;height:380px;right:-60px;top:20px;background:rgba(47,128,237,.28);animation:drift 14s ease-in-out infinite}
+.orb.b{width:260px;height:260px;right:240px;top:220px;background:rgba(34,211,238,.18);animation:drift 18s ease-in-out infinite reverse}
+@keyframes drift{50%{transform:translate(-30px,24px) scale(1.08)}}
+.strip{display:flex;gap:8px;flex-wrap:wrap;margin-top:28px}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:999px;border:1px solid var(--line2);background:rgba(3,8,18,.5);font:500 12px var(--mono);color:var(--muted);text-decoration:none}
+.pill:hover{color:var(--fg);border-color:var(--accent)}
+.pill i{width:7px;height:7px;border-radius:50%;background:var(--amber);box-shadow:0 0 8px var(--amber);animation:pulse 1.4s infinite}
+.pill.ok i{background:var(--green);box-shadow:0 0 8px var(--green);animation:none}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:40px}
+@media(max-width:860px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stat2{padding:22px;border-radius:18px;border:1px solid var(--line);background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.01))}
+.stat2 b{display:block;font:700 clamp(30px,4vw,44px)/1 var(--display);letter-spacing:-.02em;background:linear-gradient(90deg,#fff,var(--accent-l));-webkit-background-clip:text;background-clip:text;color:transparent}
+.stat2 span{display:block;color:var(--muted);font-size:13px;margin-top:10px}
+.sec{margin-top:72px}
+.sec h2{font-size:clamp(26px,3.4vw,40px);margin:10px 0 10px}
+.glance{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px;align-items:center}
+@media(max-width:900px){.glance{grid-template-columns:1fr}}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-bottom:8px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-2px}
+.rowc{padding:9px 6px;margin:0 -6px;border-radius:10px}
+.rowc:hover{background:var(--panel)}
+.rowc .lbl{font-size:13.5px;margin-bottom:6px;display:flex;justify-content:space-between;gap:8px}
+.rowc .lbl a{color:var(--fg);text-decoration:none}.rowc .lbl a:hover{color:var(--accent-l)}
+.track{display:flex;align-items:center;gap:10px;margin:3px 0}
+.track .bar2{flex:1;height:10px;background:rgba(160,195,255,.07);border-radius:4px;overflow:hidden}
+.track .bar2 i{display:block;height:100%;width:0;border-radius:0 4px 4px 0;transition:width 1s cubic-bezier(.2,.7,.2,1)}
+.track .val{font:500 12.5px var(--mono);min-width:50px;text-align:right}
+.tip{position:fixed;pointer-events:none;z-index:60;background:#0f1b31;border:1px solid var(--line2);border-radius:10px;padding:9px 12px;font-size:12.5px;display:none;box-shadow:0 18px 40px -16px #000}
+.projects{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:22px}
 @media(max-width:1000px){.projects{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:680px){.projects{grid-template-columns:1fr}}
-.p{display:flex;flex-direction:column;gap:12px;padding:24px;border-radius:22px;border:1px solid var(--line);
+.p{display:flex;flex-direction:column;gap:12px;padding:24px;border-radius:22px;border:1px solid var(--line);color:var(--fg);text-decoration:none;
   background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.012));position:relative;overflow:hidden;transition:transform .25s,border-color .25s,box-shadow .25s}
 .p:hover{transform:translateY(-4px);border-color:rgba(140,194,255,.35);box-shadow:0 30px 70px -40px rgba(47,128,237,.7)}
 .p::before{content:"";position:absolute;inset:-1px;background:radial-gradient(400px 160px at var(--x,80%) -10%,rgba(34,211,238,.14),transparent 70%);pointer-events:none}
-.p .n{font:500 12px var(--mono);color:var(--dim)}
+.p .top2{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.p .n{font:500 12px var(--mono);color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .p h3{font:700 22px/1.15 var(--display);letter-spacing:-.01em;margin:0}
 .p .host{font:500 13px var(--mono);color:var(--accent-l)}
 .p p{color:var(--muted);font-size:14.5px;margin:0;flex:1}
-.p .proof{font-size:13px;color:var(--fg);border-left:2px solid var(--accent2);padding-left:10px}
-.p .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
-.st{display:inline-flex;align-items:center;gap:7px;font:500 11.5px var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.p .proof{display:flex;align-items:baseline;gap:10px;padding:12px 14px;border-radius:12px;background:rgba(3,8,18,.55);border:1px solid var(--line)}
+.p .proof b{font:700 22px var(--display);color:var(--fg);white-space:nowrap}
+.p .proof span{font-size:12.5px;color:var(--muted)}
+.p .acts{display:flex;gap:8px;flex-wrap:wrap}
+.st{display:inline-flex;align-items:center;gap:7px;font:500 11px var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.06em;flex:none}
 .st i{width:8px;height:8px;border-radius:50%;background:var(--amber);box-shadow:0 0 10px var(--amber);animation:pulse 1.4s infinite}
 .st.ok{color:var(--green)}.st.ok i{background:var(--green);box-shadow:0 0 10px var(--green);animation:none}
-.st.edge{color:var(--accent-l)}.st.edge i{background:var(--accent2);box-shadow:0 0 10px var(--accent2);animation:none}
-.arch{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:18px}
+.princ{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:20px}
+@media(max-width:980px){.princ{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.princ{grid-template-columns:1fr}}
+.pr{padding:22px;border:1px solid var(--line);border-radius:18px;background:var(--panel)}
+.pr .ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:rgba(47,128,237,.15);border:1px solid rgba(140,194,255,.25);font-size:18px;margin-bottom:14px}
+.pr h3{font:600 16px var(--body);margin:0 0 6px}.pr p{color:var(--muted);font-size:14px;margin:0;line-height:1.6}
+.arch{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:20px}
 @media(max-width:900px){.arch{grid-template-columns:1fr 1fr}}
 .arch div{padding:18px;border:1px solid var(--line);border-radius:16px;background:var(--panel)}
 .arch b{display:block;font:600 15px var(--body);margin-bottom:4px}.arch span{color:var(--muted);font-size:13.5px}
-.cta{margin-top:56px;padding:44px;border-radius:26px;border:1px solid rgba(140,194,255,.25);text-align:center;
+.cta{margin-top:72px;padding:48px 24px;border-radius:26px;border:1px solid rgba(140,194,255,.25);text-align:center;
   background:radial-gradient(600px 240px at 50% 0%,rgba(47,128,237,.25),transparent 70%),linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.01))}
+.reveal{opacity:0;transform:translateY(14px);transition:opacity .6s ease,transform .6s ease}
+.reveal.in{opacity:1;transform:none}
 </style>
 </head>
-<body data-app="PORTFOLIO">
+<body data-app="PORTFOLIO" class="viz">
 <main class="wrap">
   <section class="hero-x">
-    <div class="grid-bg"></div>
+    <div class="grid-bg"></div><div class="orb a"></div><div class="orb b"></div>
     <div class="eyebrow">Dworld Technology · live portfolio</div>
-    <h1>Not screenshots. <em>Six working AI systems</em> you can use right now.</h1>
-    <p class="lede">Each project solves a real business problem, runs on its own dworld.store address, and comes with its source code and an honest evaluation, including where it still falls short.</p>
-    <div class="meta-row">
-      <div><b>6</b><span>live systems</span></div><div><b>55+</b><span>automated tests</span></div>
-      <div><b>0</b><span>wrong auto-replies / invoices in evaluation</span></div><div><b>100%</b><span>open source</span></div>
+    <h1>Not screenshots. <em>Six working AI systems</em> with measured results.</h1>
+    <p class="lede">Each project solves a real business problem, runs on its own dworld.store address, and comes with a case study: the architecture, the hard parts, charts of what we measured, and where it still falls short.</p>
+    <div class="strip" id="strip"></div>
+    <div class="stats">
+      <div class="stat2"><b>6</b><span>live systems you can use now</span></div>
+      <div class="stat2"><b>62</b><span>automated tests, run on every push</span></div>
+      <div class="stat2"><b>0</b><span>wrong replies or invoices sent without a human, in evaluation</span></div>
+      <div class="stat2"><b>&lt;4 ms</b><span>median model response on a 2-core CPU</span></div>
     </div>
   </section>
 
-  <section class="projects" id="projects"></section>
+  <section class="sec glance reveal">
+    <div>
+      <div class="eyebrow">Results at a glance</div>
+      <h2>Measured against the obvious approach.</h2>
+      <p class="lede" style="font-size:16px">Every project is evaluated against the baseline a team would build first, on data the system never trained on. Hover a row for details; open a case study for the full analysis.</p>
+    </div>
+    <div class="card glow">
+      <div class="legend"><span><i style="background:var(--series-base)"></i>Obvious approach</span><span><i style="background:var(--series-ours)"></i>Dworld build</span></div>
+      <div id="glance"></div>
+    </div>
+  </section>
 
-  <section style="margin-top:56px">
-    <div class="eyebrow">How it's built</div>
-    <h2 style="font-size:28px;margin-top:10px">Edge in front, Python behind.</h2>
+  <section class="sec">
+    <div class="eyebrow">Case studies</div>
+    <h2>Pick a problem. Read how it was solved. Then try it.</h2>
+    <div class="projects" id="projects"></div>
+  </section>
+
+  <section class="sec reveal">
+    <div class="eyebrow">How we engineer</div>
+    <h2>Four rules behind every build.</h2>
+    <div class="princ">
+      <div class="pr"><div class="ic">◎</div><h3>Measure honestly</h3><p>Test on data the system never saw, against a real baseline, and publish the misses next to the wins.</p></div>
+      <div class="pr"><div class="ic">⛨</div><h3>Fail closed</h3><p>When the model is unsure, a check fails or a dependency is down, the work goes to a person instead of guessing.</p></div>
+      <div class="pr"><div class="ic">⇄</div><h3>Assume the worst input</h3><p>Duplicate webhooks, two clicks at once, OCR noise, Hinglish, forged requests: each one has a test.</p></div>
+      <div class="pr"><div class="ic">⌂</div><h3>Keep data private</h3><p>Personal data is redacted before AI sees it, permissions are enforced before retrieval, and nothing is shared between visitors.</p></div>
+    </div>
+  </section>
+
+  <section class="sec reveal">
+    <div class="eyebrow">Under the hood</div>
+    <h2>Edge in front, Python behind.</h2>
     <div class="arch">
-      <div><b>Cloudflare Worker</b><span>Routes every *.dworld.store host, adds security headers, shows a wake-up screen for sleeping apps.</span></div>
+      <div><b>Cloudflare Worker</b><span>Routes every *.dworld.store host, adds security headers and shows a wake-up screen for sleeping apps.</span></div>
       <div><b>Cloudflare D1</b><span>Stores real bookings with an atomic no-overlap insert, so a slot can never be booked twice.</span></div>
       <div><b>Render (Python)</b><span>FastAPI services for the ML apps: scikit-learn models, hybrid retrieval and the WhatsApp engine.</span></div>
-      <div><b>GitHub Actions</b><span>Every project's test suite runs on each push before deploy.</span></div>
+      <div><b>GitHub Actions</b><span>Every project's test suite runs on each push before it deploys.</span></div>
     </div>
   </section>
 
-  <section class="cta">
+  <section class="cta reveal">
     <div class="eyebrow" style="justify-content:center">Your project next</div>
-    <h2 style="font-size:clamp(26px,4vw,40px);margin:12px 0">Have a problem like these?</h2>
+    <h2 style="font-size:clamp(26px,4vw,42px);margin:12px 0">Have a problem like these?</h2>
     <p class="lede" style="margin:0 auto 24px">Book a free 30-minute discovery call. We'll tell you honestly whether AI is the right tool.</p>
     <div class="row" style="justify-content:center"><a class="btn primary" href="https://book.dworld.store">Book a discovery call →</a><a class="btn" href="https://ai.dworld.store">Visit ai.dworld.store</a></div>
   </section>
 </main>
+<div class="tip" id="tip"></div>
 <!--KITJS-->
 <script>
-const P = [
-  ['inbox', '01', 'Support Inbox Autopilot', 'Workflow design · n8n', 'Answers routine support emails on its own and sends refunds, complaints and leads to a person, with the reasons.', '0 wrong replies sent automatically in evaluation', '01-support-inbox-autopilot'],
-  ['rag', '02', 'Knowledge Assistant', 'RAG systems', "Ask anything about Dworld, or upload your own PDFs. Cited answers, permission-aware search, and honest \"I don't know\".", 'Hybrid retrieval: MRR 1.00 vs 0.89 keyword-only', '02-rag-knowledge-assistant'],
-  ['invoice', '03', 'Invoice Extraction', 'Model training', 'Reads Indian GST invoices from suppliers it has never seen, checks the maths and the GSTIN, outputs JSON for Tally.', '93.8% fully correct on unseen layouts vs 0% regex', '03-invoice-extraction-model'],
-  ['tune', '04', 'Brand Voice Studio', 'LLM fine-tuning', 'Turns helpdesk history into a clean, PII-free training set, scores replies against your brand rules, sizes the QLoRA run.', 'Live rule scoring + dataset builder', '04-brand-voice-finetune'],
-  ['whatsapp', '05', 'WhatsApp Order Assistant', 'WhatsApp Business API', 'Browse, order and track inside WhatsApp, with a human one tap away. Try two customers racing for the last item.', 'Signed webhooks · exactly-once · no overselling', '05-whatsapp-order-assistant'],
-  ['book', '06', 'Booking, production-grade', 'AI websites & vibe coding', 'A real booking system: book a call with Dworld. Atomic slot locking, timezone-safe, signed cancel links, instant email.', 'Runs at the edge: no cold starts', '06-booking-saas-mvp'],
+const ALL = __ALL__;
+const PROOF = {
+  'support-inbox-autopilot': ['0', 'wrong replies sent automatically'], 'rag-knowledge-assistant': ['100%', 'right document ranked first'],
+  'invoice-extraction-model': ['93.8%', 'fully correct on unseen layouts'], 'brand-voice-studio': ['71% → 100%', 'training data on-brand'],
+  'whatsapp-order-assistant': ['0', 'orders oversold or lost'], 'booking-system': ['1 of 10', 'simultaneous clicks wins the slot'],
+};
+const GLANCE = [
+  ['invoice-extraction-model', 'Invoices fully extracted (unseen layouts)', 0, 93.8, 'Regex script vs trained model'],
+  ['rag-knowledge-assistant', 'Right document ranked first', 83.3, 100, 'Keyword search vs hybrid retrieval'],
+  ['brand-voice-studio', 'Training replies that are on-brand', 71, 100, 'Raw helpdesk history vs curated set'],
 ];
-const gh = 'https://github.com/prince123456/workflows_n8n/tree/main/portfolio/';
-$('#projects').innerHTML = P.map(([k, n, t, s, d, proof, repo]) => `<article class="p fade" style="--x:${20 + (+n * 13) % 70}%">
-  <div class="row" style="justify-content:space-between"><span class="n">${n} · ${esc(s)}</span><span class="st ${k === 'book' ? 'edge' : ''}" id="st-${k}"><i></i>${k === 'book' ? 'live' : 'waking'}</span></div>
-  <h3>${esc(t)}</h3><span class="host">${k}.dworld.store</span><p>${esc(d)}</p><div class="proof">${esc(proof)}</div>
-  <div class="acts"><a class="btn sm primary" href="https://${k}.dworld.store">Open live app →</a><a class="btn sm" href="${gh + repo}" target="_blank" rel="noopener">Case study & code</a></div></article>`).join('');
-// Opening the hub wakes every sleeping app in the background, so they're warm by the time you click.
-for (const [k] of P) {
-  if (k === 'book') continue;
-  (async function check(tries = 0) {
-    try { const r = await (await fetch(`/status?app=${k}`, {cache: 'no-store'})).json();
-      if (r.ready) { const el = $('#st-' + k); el.className = 'st ok'; el.innerHTML = '<i></i>live'; return; } } catch {}
-    if (tries < 12) setTimeout(() => check(tries + 1), 4000);
+$('#glance').innerHTML = GLANCE.map(([s, k, b, o, d]) => `<div class="rowc" data-tip="${esc(`<b>${k}</b><br>${d}<br>Obvious approach: ${b}% · Dworld: ${o}%`)}">
+  <div class="lbl"><a href="/p/${s}">${esc(k)}</a><span class="dim mono" style="font-size:12px">+${Math.round((o - b) * 10) / 10} pts</span></div>
+  <div class="track"><div class="bar2"><i data-w="${b}" style="background:var(--series-base)"></i></div><span class="val" style="color:var(--muted)">${b}%</span></div>
+  <div class="track"><div class="bar2"><i data-w="${o}" style="background:var(--series-ours)"></i></div><span class="val">${o}%</span></div></div>`).join('');
+
+$('#strip').innerHTML = ALL.map(c => `<a class="pill ${c.host === 'book' ? 'ok' : ''}" id="pl-${c.host}" href="https://${c.host}.dworld.store"><i></i>${c.host}.dworld.store</a>`).join('');
+$('#projects').innerHTML = ALL.map(c => `<article class="p reveal" style="--x:${20 + (+c.n * 13) % 70}%">
+  <div class="top2"><span class="n">${c.n} · ${esc(c.service)}</span><span class="st ${c.host === 'book' ? 'ok' : ''}" id="st-${c.host}"><i></i>${c.host === 'book' ? 'live' : 'waking'}</span></div>
+  <h3>${esc(c.title)}</h3><span class="host">${c.host}.dworld.store</span><p>${esc(c.tagline)}</p>
+  <div class="proof"><b>${esc(PROOF[c.slug][0])}</b><span>${esc(PROOF[c.slug][1])}</span></div>
+  <div class="acts"><a class="btn sm primary" href="/p/${c.slug}">Read the case study</a><a class="btn sm" href="https://${c.host}.dworld.store">Open live →</a></div></article>`).join('');
+
+const io = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; e.target.classList.add('in');
+  e.target.querySelectorAll('i[data-w]').forEach(b => b.style.width = Math.max(+b.dataset.w, b.dataset.w > 0 ? 1.5 : 0) + '%'); io.unobserve(e.target); }), {threshold: .15});
+$$('.reveal').forEach(el => io.observe(el));
+const tip = $('#tip');
+document.addEventListener('mousemove', e => { const r = e.target.closest('[data-tip]'); if (!r) { tip.style.display = 'none'; return; }
+  tip.innerHTML = r.dataset.tip; tip.style.display = 'block';
+  tip.style.left = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 10) + 'px'; tip.style.top = (e.clientY + 14) + 'px'; });
+// Opening the hub wakes every sleeping app, so they're warm by the time you click.
+for (const c of ALL) {
+  if (c.host === 'book') continue;
+  (async function check(n = 0) {
+    try { const r = await (await fetch(`/status?app=${c.host}`, {cache: 'no-store'})).json();
+      if (r.ready) { const el = $('#st-' + c.host); el.className = 'st ok'; el.innerHTML = '<i></i>live'; $('#pl-' + c.host).classList.add('ok'); return; } } catch {}
+    if (n < 12) setTimeout(() => check(n + 1), 4000);
   })();
 }
 </script>

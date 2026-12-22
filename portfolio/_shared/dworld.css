@@ -99,3 +99,5 @@ pre.code{background:rgba(3,8,18,.7);border:1px solid var(--line);border-radius:1
 .foot .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .foot a{color:var(--muted);text-decoration:none}.foot a:hover{color:var(--fg)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(max-width:560px){.top nav .btn{white-space:nowrap;padding:7px 11px}.top nav a.hide-sm,.top nav .hide-sm{display:none}.brand small{letter-spacing:.18em}}
+label.row input[type=checkbox]{flex:none}

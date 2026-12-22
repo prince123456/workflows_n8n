@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>__TITLE__ · Dworld case study</title>
+<meta name="description" content="__DESC__">
+<meta property="og:title" content="__TITLE__ · Dworld case study">
+<meta property="og:description" content="__DESC__">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect rx='8' width='32' height='32' fill='%232f80ed'/><text x='16' y='23' font-size='18' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'>D</text></svg>">
+<!--KIT-->
+<style>
+.viz{--series-base:#5b6b85;--series-ours:#338ced;--ok:#25d366;--warn:#f5b544;--bad:#f87171;--info:#338ced}
+.crumb{font:500 12.5px var(--mono);color:var(--dim);margin-top:34px}
+.crumb a{color:var(--muted);text-decoration:none}.crumb a:hover{color:var(--fg)}
+.c-hero{padding:18px 0 34px;position:relative}
+.c-hero .big-n{position:absolute;right:0;top:-10px;font:800 clamp(120px,18vw,240px)/1 var(--display);color:transparent;-webkit-text-stroke:1px rgba(140,194,255,.13);pointer-events:none;user-select:none}
+.c-hero h1{font-size:clamp(36px,6vw,68px);max-width:900px;position:relative}
+.c-hero .lede{position:relative}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px;align-items:center}
+.st{display:inline-flex;align-items:center;gap:7px;font:500 11.5px var(--mono);color:var(--amber);text-transform:uppercase;letter-spacing:.06em;margin-left:6px}
+.st i{width:8px;height:8px;border-radius:50%;background:currentColor;box-shadow:0 0 10px currentColor}
+.st.ok{color:var(--green)}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+@media(max-width:900px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi{padding:20px;border-radius:18px;border:1px solid var(--line);background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.01))}
+.kpi b{display:block;font:700 clamp(26px,3.2vw,36px)/1.05 var(--display);letter-spacing:-.02em;background:linear-gradient(90deg,#fff,var(--accent-l));-webkit-background-clip:text;background-clip:text;color:transparent}
+.kpi span{display:block;color:var(--muted);font-size:13px;margin-top:8px;line-height:1.45}
+.sec{margin-top:64px;scroll-margin-top:80px}
+.sec>.eyebrow{margin-bottom:10px}
+.sec h2{font-size:clamp(24px,3vw,34px);margin-bottom:10px}
+.two{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:22px;align-items:start}
+@media(max-width:900px){.two{grid-template-columns:1fr}}
+.prose{font-size:17px;color:#c9d6ea;line-height:1.7}
+.try li{margin:10px 0;padding-left:28px;position:relative;font-size:14.5px}
+.try li::before{content:"→";position:absolute;left:0;color:var(--accent2);font-weight:600}
+.try{list-style:none;padding:0;margin:8px 0 18px}
+/* architecture flow */
+.flow{display:flex;align-items:stretch;gap:0;overflow-x:auto;padding:10px 2px 18px}
+.node{flex:1 0 132px;position:relative;padding:0 6px}
+.node .box{height:100%;border:1px solid var(--line2);border-radius:14px;padding:14px 12px;background:rgba(3,8,18,.55);text-align:center;transition:all .3s}
+.node .box small{display:block;font:500 11px var(--mono);color:var(--accent2);margin-bottom:6px}
+.node .box b{font:600 13.5px var(--body)}
+.node:not(:last-child)::after{content:"";position:absolute;right:-6px;top:50%;width:12px;height:2px;background:linear-gradient(90deg,var(--accent),var(--accent2));z-index:1}
+.node.lit .box{border-color:var(--accent);box-shadow:0 0 0 1px rgba(47,128,237,.25),0 14px 40px -18px var(--accent)}
+.node:last-child .box{background:linear-gradient(160deg,rgba(47,128,237,.25),rgba(34,211,238,.12));border-color:rgba(140,194,255,.4)}
+@media(max-width:760px){.flow{flex-direction:column;gap:12px}.node{flex:none}.node:not(:last-child)::after{right:auto;left:50%;top:auto;bottom:-10px;width:2px;height:10px}}
+/* challenges */
+.chal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media(max-width:980px){.chal{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.chal{grid-template-columns:1fr}}
+.ch{padding:20px;border:1px solid var(--line);border-radius:18px;background:var(--panel);position:relative}
+.ch .k{font:500 12px var(--mono);color:var(--dim)}
+.ch h3{font:600 16px var(--body);margin:8px 0}
+.ch p{color:var(--muted);font-size:14px;margin:0;line-height:1.6}
+/* charts */
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:18px}
+.chart h3{font:600 17px var(--body);margin:0 0 4px}
+.chart .sub{font-size:13.5px;margin-bottom:14px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-bottom:10px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-2px}
+.rowc{padding:8px 6px;margin:0 -6px;border-radius:10px;position:relative}
+.rowc:hover{background:var(--panel)}
+.rowc .lbl{font-size:13.5px;margin-bottom:6px;display:flex;justify-content:space-between;gap:10px}
+.track{display:flex;align-items:center;gap:10px;margin:2px 0}
+.track .bar2{flex:1;height:10px;background:rgba(160,195,255,.07);border-radius:4px;overflow:hidden}
+.track .bar2 i{display:block;height:100%;width:0;border-radius:0 4px 4px 0;transition:width .9s cubic-bezier(.2,.7,.2,1)}
+.track .val{font:500 12.5px var(--mono);min-width:52px;text-align:right;color:var(--fg)}
+.track .val.dim{color:var(--muted)}
+.tip{position:fixed;pointer-events:none;z-index:60;background:#0f1b31;border:1px solid var(--line2);border-radius:10px;padding:9px 12px;font-size:12.5px;box-shadow:0 18px 40px -16px #000;display:none;max-width:280px}
+.tbl{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
+.tbl th,.tbl td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
+.tbl th{color:var(--dim);font-weight:500}.tbl td.n{font-family:var(--mono);text-align:right}
+.tgl{background:none;border:0;color:var(--accent-l);font-size:12.5px;cursor:pointer;padding:0;margin-top:10px}
+.tests{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.tests div{padding:12px 14px;border:1px solid var(--line);border-radius:12px;font-size:14px;background:var(--panel)}
+.tests div::before{content:"✓";color:var(--green);margin-right:9px;font-weight:700}
+.limits{border:1px solid rgba(245,181,68,.28);background:rgba(245,181,68,.05);border-radius:18px;padding:20px 22px}
+.limits li{margin:8px 0;color:#d8cfb8;font-size:14.5px}
+.stack{display:flex;flex-wrap:wrap;gap:8px}
+.stack span{font:500 12.5px var(--mono);padding:7px 12px;border-radius:999px;border:1px solid var(--line2);background:var(--panel)}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:64px}
+.pn a{padding:20px;border:1px solid var(--line);border-radius:18px;text-decoration:none;color:var(--fg);background:var(--panel);transition:border-color .2s}
+.pn a:hover{border-color:var(--accent)}
+.pn small{color:var(--dim);font:500 12px var(--mono)}
+.pn b{display:block;font:700 18px var(--display);margin-top:6px}
+.pn a.next{text-align:right}
+.reveal{opacity:0;transform:translateY(14px);transition:opacity .6s ease,transform .6s ease}
+.reveal.in{opacity:1;transform:none}
+</style>
+</head>
+<body data-app="CASE STUDY" class="viz">
+<main class="wrap" id="root"></main>
+<div class="tip" id="tip" role="tooltip"></div>
+<!--KITJS-->
+<script>
+const C = __CASE__, ALL = __ALL__;
+const gh = 'https://github.com/prince123456/workflows_n8n/tree/main/portfolio/' + C.repo;
+const live = `https://${C.host}.dworld.store`;
+const idx = ALL.findIndex(x => x.slug === C.slug), prev = ALL[(idx + ALL.length - 1) % ALL.length], next = ALL[(idx + 1) % ALL.length];
+document.body.dataset.repo = C.repo;
+const fmt = (v, u) => (u === '%' ? (Math.round(v * 10) / 10) + '%' : v.toLocaleString('en-IN'));
+
+function compareChart(ch, i) {
+  const rows = ch.rows.map(r => `<div class="rowc" data-tip="${esc(`<b>${r.k}</b><br>${ch.base_label}: ${fmt(r.base, ch.unit)}<br>${ch.ours_label}: ${fmt(r.ours, ch.unit)}`)}">
+      <div class="lbl"><span>${esc(r.k)}</span><span class="dim mono" style="font-size:12px">${r.ours - r.base > 0 ? '+' + fmt(Math.round((r.ours - r.base) * 10) / 10, ch.unit) : ''}</span></div>
+      <div class="track"><div class="bar2"><i data-w="${r.base}" style="background:var(--series-base)"></i></div><span class="val dim">${fmt(r.base, ch.unit)}</span></div>
+      <div class="track"><div class="bar2"><i data-w="${r.ours}" style="background:var(--series-ours)"></i></div><span class="val">${fmt(r.ours, ch.unit)}</span></div></div>`).join('');
+  const table = `<table class="tbl"><thead><tr><th>Measure</th><th style="text-align:right">${esc(ch.base_label)}</th><th style="text-align:right">${esc(ch.ours_label)}</th></tr></thead><tbody>${ch.rows.map(r => `<tr><td>${esc(r.k)}</td><td class="n">${fmt(r.base, ch.unit)}</td><td class="n">${fmt(r.ours, ch.unit)}</td></tr>`).join('')}</tbody></table>`;
+  return chartShell(ch, i, `<div class="legend"><span><i style="background:var(--series-base)"></i>${esc(ch.base_label)}</span><span><i style="background:var(--series-ours)"></i>${esc(ch.ours_label)}</span></div>${rows}`, table, 100);
+}
+function barsChart(ch, i) {
+  const max = Math.max(...ch.rows.map(r => r.v), 1);
+  const rows = ch.rows.map(r => `<div class="rowc" data-tip="${esc(`<b>${r.k}</b><br>${fmt(r.v, ch.unit)}`)}"><div class="lbl"><span>${esc(r.k)}</span></div>
+      <div class="track"><div class="bar2"><i data-w="${r.v / max * 100}" style="background:var(--${r.tone})"></i></div><span class="val">${fmt(r.v, ch.unit)}</span></div></div>`).join('');
+  const table = `<table class="tbl"><thead><tr><th>Outcome</th><th style="text-align:right">Count</th></tr></thead><tbody>${ch.rows.map(r => `<tr><td>${esc(r.k)}</td><td class="n">${fmt(r.v, ch.unit)}</td></tr>`).join('')}</tbody></table>`;
+  return chartShell(ch, i, rows, table);
+}
+function chartShell(ch, i, body, table) {
+  return `<figure class="card chart reveal" style="margin:0"><h3>${esc(ch.title)}</h3><p class="sub">${esc(ch.sub)}</p>
+    <div id="cv${i}">${body}</div><div id="ct${i}" hidden>${table}</div>
+    <button class="tgl" data-t="${i}" aria-expanded="false">View as table</button></figure>`;
+}
+
+const charts = C.charts.map((ch, i) => ch.type === 'compare' ? compareChart(ch, i) : barsChart(ch, i)).join('');
+$('#root').innerHTML = `
+  <div class="crumb"><a href="/">Portfolio</a> / ${C.n} · ${esc(C.service)}</div>
+  <section class="c-hero"><div class="big-n" aria-hidden="true">${C.n}</div>
+    <div class="eyebrow">${esc(C.service)} · case study</div>
+    <h1>${esc(C.title)}</h1><p class="lede">${esc(C.tagline)}</p>
+    <div class="acts"><a class="btn primary" href="${live}">Open the live system →</a><a class="btn" href="${gh}" target="_blank" rel="noopener">Source code</a>
+      <span class="st" id="st"><i></i>${C.host === 'book' ? 'live' : 'checking'}</span></div></section>
+  <section class="kpis reveal">${C.kpis.map(k => `<div class="kpi"><b>${esc(k.v)}</b><span>${esc(k.l)}</span></div>`).join('')}</section>
+  <section class="sec two reveal"><div><div class="eyebrow">The business problem</div><h2>Why this needed building</h2><p class="prose">${esc(C.problem)}</p></div>
+    <aside class="card glow"><div class="kicker">Try it yourself</div><h3 style="font:700 19px var(--display)">${C.host}.dworld.store</h3><ul class="try">${C.try.map(t => `<li>${esc(t)}</li>`).join('')}</ul><a class="btn primary sm" href="${live}">Open the live system →</a></aside></section>
+  <section class="sec reveal"><div class="eyebrow">Architecture</div><h2>How a request flows</h2>
+    <div class="flow" id="flow">${C.flow.map((f, i) => `<div class="node"><div class="box"><small>${String(i + 1).padStart(2, '0')}</small><b>${esc(f)}</b></div></div>`).join('')}</div></section>
+  <section class="sec"><div class="eyebrow">Engineering</div><h2>The hard parts, and how they're handled</h2>
+    <div class="chal">${C.challenges.map((c, i) => `<div class="ch reveal"><span class="k">${String(i + 1).padStart(2, '0')}</span><h3>${esc(c.t)}</h3><p>${esc(c.d)}</p></div>`).join('')}</div></section>
+  ${C.charts.length ? `<section class="sec"><div class="eyebrow">Results</div><h2>What we measured</h2><p class="sub" style="max-width:720px">Numbers come from the evaluation scripts in the repository; rerun them and you'll get the same results.</p><div class="charts">${charts}</div></section>` : ''}
+  ${C.tests ? `<section class="sec reveal"><div class="eyebrow">Verification</div><h2>Failure modes covered by tests</h2><div class="tests">${C.tests.map(t => `<div>${esc(t)}</div>`).join('')}</div></section>` : ''}
+  <section class="sec two reveal"><div class="limits"><div class="kicker" style="color:var(--amber)">What we'd tell a client honestly</div><ul style="padding-left:18px;margin:8px 0 0">${C.limits.map(l => `<li>${esc(l)}</li>`).join('')}</ul></div>
+    <div><div class="eyebrow">Built with</div><div class="stack" style="margin-top:14px">${C.stack.map(s => `<span>${esc(s)}</span>`).join('')}</div></div></section>
+  <nav class="pn"><a href="/p/${prev.slug}"><small>← ${prev.n}</small><b>${esc(prev.title)}</b></a><a class="next" href="/p/${next.slug}"><small>${next.n} →</small><b>${esc(next.title)}</b></a></nav>
+  <section class="sec card glow" style="text-align:center;padding:38px"><h2>Need something like this?</h2><p class="lede" style="margin:0 auto 20px">Book a free 30-minute discovery call and we'll tell you honestly whether AI is the right tool.</p>
+    <a class="btn primary" href="https://book.dworld.store">Book a discovery call →</a></section>`;
+
+// reveal + bar animation on scroll
+const io = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; e.target.classList.add('in');
+  e.target.querySelectorAll('i[data-w]').forEach(b => b.style.width = Math.max(+b.dataset.w, b.dataset.w > 0 ? 1.5 : 0) + '%'); io.unobserve(e.target); }), {threshold: .15});
+$$('.reveal').forEach(el => io.observe(el));
+// architecture: light the nodes in sequence once visible
+const fo = new IntersectionObserver(es => { if (!es[0].isIntersecting) return; fo.disconnect();
+  $$('#flow .node').forEach((n, i) => setTimeout(() => n.classList.add('lit'), 160 * i)); }, {threshold: .4});
+fo.observe($('#flow'));
+// tooltips
+const tip = $('#tip');
+document.addEventListener('mousemove', e => { const r = e.target.closest('[data-tip]');
+  if (!r) { tip.style.display = 'none'; return; }
+  tip.innerHTML = r.dataset.tip; tip.style.display = 'block';
+  tip.style.left = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 10) + 'px'; tip.style.top = (e.clientY + 14) + 'px'; });
+document.addEventListener('click', e => { const b = e.target.closest('.tgl'); if (!b) return; const i = b.dataset.t, t = $('#ct' + i), on = t.hidden;
+  t.hidden = !on; $('#cv' + i).hidden = on; b.textContent = on ? 'View as chart' : 'View as table'; b.setAttribute('aria-expanded', on); });
+// live status (wakes the app in the background)
+if (C.host !== 'book') (async function check(n = 0) {
+  try { const r = await (await fetch(`/status?app=${C.host}`, {cache: 'no-store'})).json();
+    if (r.ready) { $('#st').className = 'st ok'; $('#st').innerHTML = '<i></i>live'; return; } } catch {}
+  if (n < 12) setTimeout(() => check(n + 1), 4000);
+})();
+else $('#st').className = 'st ok';
+</script>
+</body>
+</html>

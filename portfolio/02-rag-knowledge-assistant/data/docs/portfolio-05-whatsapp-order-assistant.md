@@ -7,6 +7,10 @@ source: https://github.com/prince123456/workflows_n8n/tree/main/portfolio/05-wha
 ---
 # WhatsApp Order Assistant
 
+> Live: [whatsapp.dworld.store](https://whatsapp.dworld.store) · Case study: [portfolio.dworld.store/p/whatsapp-order-assistant](https://portfolio.dworld.store/p/whatsapp-order-assistant)
+>
+> The live page runs the same handle() engine in a per-visitor sandbox simulator (editable shop and catalog, two customers for the race test, CRM outbox controls). The real webhook at /webhook goes live once the Meta Cloud API token, phone number ID and app secret are set.
+
 Service: WhatsApp Business API · Stack: Python, FastAPI, WhatsApp Cloud API (Meta Graph), SQLite
 
 ## The business problem

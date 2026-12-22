@@ -7,6 +7,10 @@ source: https://github.com/prince123456/workflows_n8n/tree/main/portfolio/03-inv
 ---
 # Invoice Data Extraction Model
 
+> Live: [invoice.dworld.store](https://invoice.dworld.store) · Case study: [portfolio.dworld.store/p/invoice-extraction-model](https://portfolio.dworld.store/p/invoice-extraction-model)
+>
+> The live app accepts text-layer PDFs or pasted text, highlights every extracted value in the document, and can generate fresh test invoices in the two held-out layouts to compare against ground truth.
+
 Service: Model training · Stack: Python, scikit-learn, FastAPI · trains on a laptop CPU in seconds
 
 ## The business problem

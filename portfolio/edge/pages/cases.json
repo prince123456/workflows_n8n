@@ -1,0 +1,748 @@
+[
+ {
+  "slug": "support-inbox-autopilot",
+  "n": "01",
+  "host": "inbox",
+  "repo": "01-support-inbox-autopilot",
+  "title": "Support Inbox Autopilot",
+  "service": "Workflow design · n8n",
+  "tagline": "Automate the routine 80% of support email without ever sending a wrong reply on its own.",
+  "problem": "An e-commerce brand gets hundreds of support emails a day. Most are repetitive (\"where is my order?\", \"refund please\"), but a few are angry customers, legal threats or large B2B leads that must never get a robotic answer. The team had been burned by a chatbot that refunded the wrong order. They wanted automation they could trust, where every decision explains itself.",
+  "kpis": [
+   {
+    "v": "0",
+    "l": "wrong replies sent without a human, on messages the model never saw"
+   },
+   {
+    "v": "3 / 3",
+    "l": "misclassified emails caught and routed to a person"
+   },
+   {
+    "v": "1.3 ms",
+    "l": "median time to classify one email on a 2-core CPU"
+   },
+   {
+    "v": "8",
+    "l": "safety rules checked before any reply leaves"
+   }
+  ],
+  "challenges": [
+   {
+    "t": "Wrong replies cost more than slow ones",
+    "d": "Every ticket passes a confidence gate. The metric that matters is confident mistakes, not accuracy, so that is what the evaluation measures."
+   },
+   {
+    "t": "Customers must never see each other's orders",
+    "d": "Order details are used only when the order's email matches the sender. A stranger asking about someone's order is routed to a person."
+   },
+   {
+    "t": "n8n retries and duplicate webhooks",
+    "d": "The API is idempotent on the mail Message-ID, so a retried webhook never sends a second reply."
+   },
+   {
+    "t": "Personal data going to AI",
+    "d": "Phone numbers, emails and card numbers are redacted before classification or any LLM call."
+   },
+   {
+    "t": "Money and anger need people",
+    "d": "Big refunds, billing changes, complaints, legal threats and sales leads always go to a human, with the reason attached."
+   },
+   {
+    "t": "LLM cost and latency",
+    "d": "A small classical model handles each email in about a millisecond. An optional LLM tier only sees low-confidence tickets, answers from a closed list and fails closed."
+   }
+  ],
+  "flow": [
+   "IMAP inbox",
+   "n8n workflow",
+   "Redact PII",
+   "Intent model",
+   "CRM lookup",
+   "Safety rules",
+   "Auto-reply or review queue"
+  ],
+  "charts": [
+   {
+    "type": "bars",
+    "title": "Where 16 unseen emails went",
+    "sub": "Hand-written test messages in phrasing the model never trained on. Only confident, rule-passing emails were answered automatically; both were right.",
+    "unit": "",
+    "rows": [
+     {
+      "k": "Answered automatically, correct",
+      "v": 2,
+      "tone": "ok"
+     },
+     {
+      "k": "Answered automatically, wrong",
+      "v": 0,
+      "tone": "bad"
+     },
+     {
+      "k": "Sent to a person, intent correct",
+      "v": 11,
+      "tone": "info"
+     },
+     {
+      "k": "Sent to a person, intent wrong",
+      "v": 3,
+      "tone": "warn"
+     }
+    ]
+   },
+   {
+    "type": "compare",
+    "title": "Accuracy depends on the data, not the model",
+    "sub": "Same model, two tests. The harsh test holds out whole phrasings; the gap shows why a client project starts by exporting real labelled tickets.",
+    "unit": "%",
+    "base_label": "Unseen phrasing (harsh)",
+    "ours_label": "Realistic hold-out",
+    "rows": [
+     {
+      "k": "Intent accuracy",
+      "base": 35.8,
+      "ours": 81.2
+     }
+    ]
+   }
+  ],
+  "limits": [
+   "The training data is synthetic, so most real emails will fall below the confidence gate until the model is retrained on the client's own tickets.",
+   "The 16-message hold-out is small; it shows the safety mechanism works, not a production accuracy figure."
+  ],
+  "stack": [
+   "Python",
+   "FastAPI",
+   "scikit-learn",
+   "SQLite",
+   "n8n",
+   "Optional Claude tier"
+  ],
+  "try": [
+   "Click \"Big refund\" and see why it waits for approval",
+   "Click \"Someone else's order\" and see the data-leak guard",
+   "Approve or edit a draft in the review queue"
+  ]
+ },
+ {
+  "slug": "rag-knowledge-assistant",
+  "n": "02",
+  "host": "rag",
+  "repo": "02-rag-knowledge-assistant",
+  "title": "Knowledge Assistant",
+  "service": "RAG systems",
+  "tagline": "Cited answers from your documents, permission-aware search, and an honest \"I don't know\".",
+  "problem": "Support and HR teams answer the same policy questions all day from PDFs that contradict each other. Last year's refund policy is still on the drive, and some documents must never reach customers. A generic \"chat with your PDFs\" demo quotes outdated policy, leaks restricted files and invents answers when the document is silent.",
+  "kpis": [
+   {
+    "v": "1.00",
+    "l": "mean reciprocal rank with hybrid retrieval (keyword-only: 0.89)"
+   },
+   {
+    "v": "4 / 4",
+    "l": "out-of-scope or forbidden questions correctly refused"
+   },
+   {
+    "v": "17 / 18",
+    "l": "answers containing the exact required fact"
+   },
+   {
+    "v": "3.5 ms",
+    "l": "median end-to-end answer time on CPU"
+   }
+  ],
+  "challenges": [
+   {
+    "t": "Conflicting document versions",
+    "d": "Documents carry version and effective dates. Superseded policy is ranked down and dropped from answers, but stays searchable for audits."
+   },
+   {
+    "t": "Permission-aware retrieval",
+    "d": "Access control is applied before ranking, so restricted text can never reach the prompt, the answer or the citations."
+   },
+   {
+    "t": "Hallucinated answers",
+    "d": "The assistant refuses when the best passage covers too little of the question. Words the corpus has never seen count heavily against answering."
+   },
+   {
+    "t": "Hallucinated citations",
+    "d": "In LLM mode every [n] citation is checked against the sources actually supplied. Uncited answers or invented source numbers are discarded."
+   },
+   {
+    "t": "Exact terms vs paraphrases",
+    "d": "BM25 catches exact words and numbers, dense vectors catch paraphrases, and reciprocal rank fusion merges them without score calibration."
+   }
+  ],
+  "flow": [
+   "Docs + front-matter",
+   "Heading-aware chunks",
+   "Version resolver",
+   "BM25 + dense index",
+   "ACL filter",
+   "Fusion + rerank",
+   "Answer or refuse"
+  ],
+  "charts": [
+   {
+    "type": "compare",
+    "title": "Hybrid retrieval finds the right document first, every time",
+    "sub": "18 benchmark questions over versioned, partly restricted policies. hit@1 = right document ranked first.",
+    "unit": "%",
+    "base_label": "Keyword only (BM25)",
+    "ours_label": "Hybrid + rerank",
+    "rows": [
+     {
+      "k": "Right document ranked 1st",
+      "base": 83.3,
+      "ours": 100
+     },
+     {
+      "k": "Right document in top 4",
+      "base": 100,
+      "ours": 100
+     },
+     {
+      "k": "Mean reciprocal rank",
+      "base": 89.4,
+      "ours": 100
+     }
+    ]
+   },
+   {
+    "type": "bars",
+    "title": "Answer quality on the benchmark",
+    "sub": "The one miss needs to know that three weeks is within 30 days, which lexical vectors can't do; a real embedding model and the LLM tier close it.",
+    "unit": "",
+    "rows": [
+     {
+      "k": "Correct, cited answers",
+      "v": 17,
+      "tone": "ok"
+     },
+     {
+      "k": "Missed answer",
+      "v": 1,
+      "tone": "warn"
+     },
+     {
+      "k": "Correct refusals",
+      "v": 4,
+      "tone": "info"
+     },
+     {
+      "k": "Wrong answers given",
+      "v": 0,
+      "tone": "bad"
+     }
+    ]
+   }
+  ],
+  "limits": [
+   "The benchmark is small and was used to tune the refusal threshold: treat it as a regression baseline.",
+   "The live demo answers extractively (quoting the best passage). With an API key it writes answers, and its citations are still validated."
+  ],
+  "stack": [
+   "Python",
+   "FastAPI",
+   "BM25",
+   "LSA dense vectors",
+   "RRF",
+   "pypdf",
+   "pgvector-ready"
+  ],
+  "try": [
+   "Ask \"Do you train AI on my WhatsApp messages?\"",
+   "Ask something unrelated and watch it refuse",
+   "Upload a PDF as team-only and switch between Visitor and Team member"
+  ]
+ },
+ {
+  "slug": "invoice-extraction-model",
+  "n": "03",
+  "host": "invoice",
+  "repo": "03-invoice-extraction-model",
+  "title": "Invoice Extraction Model",
+  "service": "Model training",
+  "tagline": "Reads GST invoices from suppliers it has never seen, and checks its own work.",
+  "problem": "A distributor receives a few hundred supplier invoices a week. A clerk re-types the invoice number, date, taxable value, GST and total into Tally. Template rules per supplier break the day a new supplier sends a layout nobody wrote a rule for.",
+  "kpis": [
+   {
+    "v": "93.8%",
+    "l": "invoices with every field correct, on supplier layouts never seen in training"
+   },
+   {
+    "v": "90%",
+    "l": "of invoices posted straight to accounting"
+   },
+   {
+    "v": "0",
+    "l": "of those straight-through invoices had a wrong field"
+   },
+   {
+    "v": "1.4 ms",
+    "l": "median extraction time per invoice on CPU"
+   }
+  ],
+  "challenges": [
+   {
+    "t": "New supplier layouts",
+    "d": "No per-supplier templates. The model learns where fields sit from context and is evaluated only on layouts it never trained on."
+   },
+   {
+    "t": "Look-alike numbers everywhere",
+    "d": "Line items, PO numbers, phone numbers and due dates all look like targets. Every candidate is scored and the best one per field wins."
+   },
+   {
+    "t": "Subtotal vs GST vs total",
+    "d": "Arithmetic features (is this ~18% of another amount? the sum of two others?) generalise where label wording doesn't."
+   },
+   {
+    "t": "OCR noise",
+    "d": "O/0, l/1, S/5 and B/8 swaps are repaired. GSTINs are fixed by position and ambiguous characters resolved with the GSTIN checksum."
+   },
+   {
+    "t": "A wrong number in the books is worse than a slow one",
+    "d": "Subtotal + GST must equal total and the GSTIN checksum must pass, or the invoice goes to a person."
+   }
+  ],
+  "flow": [
+   "PDF / scan",
+   "Text layer / OCR",
+   "Candidate generator",
+   "Context features",
+   "Trained classifiers",
+   "Maths + GSTIN checks",
+   "Tally or review"
+  ],
+  "charts": [
+   {
+    "type": "compare",
+    "title": "Field accuracy on unseen supplier layouts",
+    "sub": "160 invoices from 2 layouts held out of training, with OCR-style noise. Baseline = a typical regex script.",
+    "unit": "%",
+    "base_label": "Regex baseline",
+    "ours_label": "Trained model",
+    "rows": [
+     {
+      "k": "Invoice number",
+      "base": 0,
+      "ours": 100
+     },
+     {
+      "k": "Invoice date",
+      "base": 51.9,
+      "ours": 94.4
+     },
+     {
+      "k": "Taxable value",
+      "base": 0,
+      "ours": 100
+     },
+     {
+      "k": "GST",
+      "base": 50,
+      "ours": 100
+     },
+     {
+      "k": "Total",
+      "base": 0,
+      "ours": 100
+     },
+     {
+      "k": "Vendor GSTIN",
+      "base": 0,
+      "ours": 99.4
+     },
+     {
+      "k": "All fields correct",
+      "base": 0,
+      "ours": 93.8
+     }
+    ]
+   },
+   {
+    "type": "bars",
+    "title": "What happened to 160 unseen invoices",
+    "sub": "Every invoice the model got wrong was flagged by a check or low confidence, so nothing wrong reached accounting.",
+    "unit": "",
+    "rows": [
+     {
+      "k": "Posted to accounting, all correct",
+      "v": 144,
+      "tone": "ok"
+     },
+     {
+      "k": "Posted to accounting, any field wrong",
+      "v": 0,
+      "tone": "bad"
+     },
+     {
+      "k": "Sent to human review",
+      "v": 16,
+      "tone": "warn"
+     }
+    ]
+   }
+  ],
+  "limits": [
+   "Training and test invoices are generated (with realistic noise) because client invoices are private; real scans add layout noise and numbers will move.",
+   "Scanned images need an OCR step first; the live demo reads PDFs with a text layer."
+  ],
+  "stack": [
+   "Python",
+   "scikit-learn",
+   "Candidate ranking",
+   "pypdf",
+   "FastAPI"
+  ],
+  "try": [
+   "Click \"Test invoice\" to generate one in an unseen layout",
+   "Upload your own PDF invoice",
+   "Copy the JSON ready for Tally or Zoho Books"
+  ]
+ },
+ {
+  "slug": "brand-voice-studio",
+  "n": "04",
+  "host": "tune",
+  "repo": "04-brand-voice-finetune",
+  "title": "Brand Voice Studio",
+  "service": "LLM fine-tuning",
+  "tagline": "Fine-tuning is 80% data and evaluation. This is that 80%, live.",
+  "problem": "A brand wants a private AI assistant that sounds like its best agents: warm, brief, using the customer's name and quoting policy exactly. Prompted general models drift (\"refund within 24 hours\", \"we regret the inconvenience caused\") and send customer chats to a third party. Training on raw helpdesk history just teaches the model the team's worst habits.",
+  "kpis": [
+   {
+    "v": "71%",
+    "l": "of raw agent replies pass the brand rules: 29% would poison training"
+   },
+   {
+    "v": "100%",
+    "l": "of the curated training set passes every rule"
+   },
+   {
+    "v": "0",
+    "l": "customers shared between train and validation splits"
+   },
+   {
+    "v": "16 GB",
+    "l": "GPU enough for a 1.5B QLoRA run (free Colab T4)"
+   }
+  ],
+  "challenges": [
+   {
+    "t": "Garbage in, garbage out",
+    "d": "Only replies that pass the brand rules and have CSAT 4+ become training data."
+   },
+   {
+    "t": "\"On-brand\" is vague",
+    "d": "The style guide becomes executable checks. The same checks filter the data and grade the model, so \"better\" has a number."
+   },
+   {
+    "t": "Memorising customer data",
+    "d": "Phones and emails are scrubbed before training; a model can't leak what it never saw."
+   },
+   {
+    "t": "Fake good scores",
+    "d": "Validation is split by customer and near-duplicates are removed, so the test set isn't a copy of the training set."
+   },
+   {
+    "t": "GPU cost",
+    "d": "QLoRA loads base weights in 4-bit and trains small adapters, so 7–9B models fit on one 24 GB GPU."
+   }
+  ],
+  "flow": [
+   "Helpdesk export",
+   "De-duplicate",
+   "Scrub PII",
+   "Brand rules + CSAT",
+   "Split by customer",
+   "QLoRA training",
+   "Rule-based eval"
+  ],
+  "charts": [
+   {
+    "type": "compare",
+    "title": "Raw history vs curated training data",
+    "sub": "Share of replies passing each brand rule, scored by the same harness that later grades the tuned model.",
+    "unit": "%",
+    "base_label": "Raw agent replies",
+    "ours_label": "Curated training set",
+    "rows": [
+     {
+      "k": "No banned phrases",
+      "base": 88.5,
+      "ours": 100
+     },
+     {
+      "k": "No promises outside policy",
+      "base": 84.5,
+      "ours": 100
+     },
+     {
+      "k": "Right length",
+      "base": 74.6,
+      "ours": 100
+     },
+     {
+      "k": "Ends with a next step",
+      "base": 71.0,
+      "ours": 100
+     },
+     {
+      "k": "Uses customer's name",
+      "base": 71.0,
+      "ours": 100
+     },
+     {
+      "k": "All rules pass",
+      "base": 71.0,
+      "ours": 100
+     }
+    ]
+   },
+   {
+    "type": "bars",
+    "title": "Cleaning funnel on a 445-conversation export",
+    "sub": "Each stage removes something that would make the model worse or the evaluation dishonest.",
+    "unit": "",
+    "rows": [
+     {
+      "k": "Conversations exported",
+      "v": 445,
+      "tone": "info"
+     },
+     {
+      "k": "After de-duplication",
+      "v": 400,
+      "tone": "info"
+     },
+     {
+      "k": "Passed rules + CSAT",
+      "v": 285,
+      "tone": "ok"
+     },
+     {
+      "k": "Training split",
+      "v": 237,
+      "tone": "ok"
+     },
+     {
+      "k": "Validation split (other customers)",
+      "v": 48,
+      "tone": "ok"
+     }
+    ]
+   }
+  ],
+  "limits": [
+   "The GPU training run itself isn't executed on this site; the studio produces the data, config and evaluation harness, and training runs on Colab or a cloud GPU.",
+   "Sample export is generated; a real export will lose more rows to the filter."
+  ],
+  "stack": [
+   "Python",
+   "FastAPI",
+   "Hugging Face transformers",
+   "PEFT / LoRA",
+   "TRL",
+   "bitsandbytes"
+  ],
+  "try": [
+   "Type a reply and watch it scored live",
+   "Add your own banned phrases",
+   "Upload a helpdesk CSV and download train.jsonl"
+  ]
+ },
+ {
+  "slug": "whatsapp-order-assistant",
+  "n": "05",
+  "host": "whatsapp",
+  "repo": "05-whatsapp-order-assistant",
+  "title": "WhatsApp Order Assistant",
+  "service": "WhatsApp Business API",
+  "tagline": "Browse, order and track inside WhatsApp, without overselling or breaking Meta's rules.",
+  "problem": "A D2C brand takes WhatsApp orders by hand: two people copy messages into a spreadsheet, oversell low-stock items, forget the CRM and get the number flagged for messaging customers outside the allowed window. They want customers to order inside WhatsApp, with a person one tap away.",
+  "kpis": [
+   {
+    "v": "1 of 2",
+    "l": "customers racing for the last stock gets it; the other is told, not charged"
+   },
+   {
+    "v": "Exactly once",
+    "l": "each WhatsApp message is processed, even when Meta redelivers"
+   },
+   {
+    "v": "0",
+    "l": "orders lost when the CRM is down (transactional outbox)"
+   },
+   {
+    "v": "12",
+    "l": "automated tests on the failure modes"
+   }
+  ],
+  "challenges": [
+   {
+    "t": "Forged webhooks",
+    "d": "Every request is verified with the X-Hub-Signature-256 HMAC of the raw body (constant-time compare)."
+   },
+   {
+    "t": "Meta redelivers webhooks",
+    "d": "Message ids are recorded on first sight; repeats are ignored."
+   },
+   {
+    "t": "Overselling the last item",
+    "d": "Stock is reserved with a conditional update inside an immediate transaction."
+   },
+   {
+    "t": "CRM down = lost orders",
+    "d": "The CRM event is written in the same transaction as the order and retried until delivered."
+   },
+   {
+    "t": "The 24-hour rule",
+    "d": "Proactive updates use free text inside the window and an approved template outside it."
+   },
+   {
+    "t": "Real customers type anything",
+    "d": "\"two\", \"do\", Hinglish, voice notes and addresses without pincodes are all handled."
+   }
+  ],
+  "flow": [
+   "Customer on WhatsApp",
+   "Meta Cloud API",
+   "Signed webhook",
+   "De-duplicate",
+   "Conversation engine",
+   "Atomic stock + order",
+   "CRM outbox"
+  ],
+  "charts": [],
+  "tests": [
+   "Forged signature rejected",
+   "Redelivered webhook processed once",
+   "Full order over the webhook",
+   "Last item can't be sold twice",
+   "Bad quantity and address re-prompted",
+   "Human handoff silences the bot",
+   "STOP opts out",
+   "Template outside 24 h, text inside",
+   "CRM outbox retries until success",
+   "Per-visitor sandboxes isolated"
+  ],
+  "limits": [
+   "The live page runs the same engine through a simulator; a real number needs the business's Meta Cloud API token, phone number ID and app secret."
+  ],
+  "stack": [
+   "Python",
+   "FastAPI",
+   "WhatsApp Cloud API",
+   "SQLite → Postgres",
+   "HMAC signatures"
+  ],
+  "try": [
+   "Take Customer A and B to confirm for all 3 jars of honey, then confirm both",
+   "Type \"two\" or \"do\" as a quantity",
+   "Sync the CRM while it's \"down\" and watch it retry"
+  ]
+ },
+ {
+  "slug": "booking-system",
+  "n": "06",
+  "host": "book",
+  "repo": "06-booking-saas-mvp",
+  "title": "Production-grade Booking",
+  "service": "AI websites & vibe coding",
+  "tagline": "The bugs AI-built prototypes ship with, fixed and proven. Running for real at book.dworld.store.",
+  "problem": "A founder vibe-coded a booking app in a weekend. Pilot customers then found the real problems: two people booked the same slot, a clinic's slots shifted an hour when the clocks changed, one business could see another's bookings by editing a URL, and flaky mobile connections created duplicates. This is the hardened version, and Dworld uses it for its own discovery calls.",
+  "kpis": [
+   {
+    "v": "1 of 10",
+    "l": "simultaneous requests for one slot succeeds; 9 get a clean \"taken\" response"
+   },
+   {
+    "v": "0 ms",
+    "l": "cold start: runs on Cloudflare's edge, data in D1"
+   },
+   {
+    "v": "16",
+    "l": "automated tests across the edge and Python versions"
+   },
+   {
+    "v": "30 days",
+    "l": "bookable ahead in the visitor's own timezone, with 12 hours' minimum notice"
+   }
+  ],
+  "challenges": [
+   {
+    "t": "Double booking under load",
+    "d": "One atomic \"insert only if nothing overlaps\" statement, so two clicks at the same moment can't both win."
+   },
+   {
+    "t": "Overlapping durations",
+    "d": "Overlap is checked by time range, not start time, so a 60-minute session can't swallow a 30-minute call."
+   },
+   {
+    "t": "Timezones",
+    "d": "Stored in UTC, shown in the visitor's timezone with India time alongside."
+   },
+   {
+    "t": "Duplicate bookings on retry",
+    "d": "An Idempotency-Key makes a retried request return the original booking."
+   },
+   {
+    "t": "Anyone can cancel anything",
+    "d": "Cancel links carry an HMAC token, and late cancellations are blocked."
+   },
+   {
+    "t": "Data leaks between tenants",
+    "d": "In the multi-tenant version every lookup is by id and tenant, and admin keys are stored hashed."
+   }
+  ],
+  "flow": [
+   "Visitor",
+   "Cloudflare Worker",
+   "Slot generator (IST)",
+   "Atomic D1 insert",
+   "Signed manage link",
+   "Email to Dworld"
+  ],
+  "charts": [
+   {
+    "type": "bars",
+    "title": "10 people click the same slot at the same moment",
+    "sub": "Run in the test suite against the real Worker code on every change.",
+    "unit": "",
+    "rows": [
+     {
+      "k": "Booking created",
+      "v": 1,
+      "tone": "ok"
+     },
+     {
+      "k": "Told the slot was just taken",
+      "v": 9,
+      "tone": "info"
+     },
+     {
+      "k": "Double bookings",
+      "v": 0,
+      "tone": "bad"
+     }
+    ]
+   }
+  ],
+  "limits": [
+   "Meeting links are sent manually by Dworld after a booking; calendar sync is the next step."
+  ],
+  "stack": [
+   "Cloudflare Workers",
+   "D1 (SQLite)",
+   "Email Routing",
+   "Vanilla JS",
+   "FastAPI (multi-tenant version)"
+  ],
+  "try": [
+   "Book a real discovery call with Dworld",
+   "Open the manage link and cancel",
+   "Read the race-condition test in the repo"
+  ]
+ }
+]
