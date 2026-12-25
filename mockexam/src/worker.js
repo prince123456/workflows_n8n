@@ -1,4 +1,6 @@
-import {EXAMS,seedRows,generate,rng} from './catalog.js';
+import {EXAMS} from './catalog.js';
+import {seedRows} from './bank.js';
+import {generate,rng,shuffle} from './gens.js';
 import {PAPERS} from './papers.js';
 import HTML from './app.html';
 import APP from './app.client.txt';
@@ -7,7 +9,7 @@ import SCHEMA from './schema.sql';
 import {DurableObject} from 'cloudflare:workers';
 
 const DAY=864e5, MAX_MOCKS=100;
-const DEFAULTS={free_per_month:'5',free_per_week:'1',price_inr:'99',credits_per_pack:'5',razorpay_key_id:'',razorpay_key_secret:'',adsense_client:'',ad_slot_home:'',ad_slot_exam:'',ad_slot_result:'',ai_provider:'anthropic',ai_model:'claude-sonnet-5-6',ai_base_url:'',ai_key:'',ai_auto_publish:'0',ai_auto_fill:'0',mcp_token_hash:''};
+const DEFAULTS={free_per_month:'5',free_per_week:'1',price_inr:'99',credits_per_pack:'5',razorpay_key_id:'',razorpay_key_secret:'',adsense_client:'',ad_slot_home:'',ad_slot_exam:'',ad_slot_result:'',ad_slot_solutions:'',ad_slot_footer:'',ai_provider:'anthropic',ai_model:'claude-sonnet-5-6',ai_base_url:'',ai_key:'',ai_auto_publish:'0',ai_auto_fill:'0',mcp_token_hash:''};
 const SECRET=['razorpay_key_secret','ai_key'];
 class Fail extends Error{constructor(msg,status=400){super(msg);this.status=status}}
 const json=(d,status=200,h={})=>new Response(JSON.stringify(d),{status,headers:{'content-type':'application/json','cache-control':'no-store',...h}});
@@ -18,7 +20,10 @@ const rand=n=>hex(crypto.getRandomValues(new Uint8Array(n)));
 const sha=async s=>hex(await crypto.subtle.digest('SHA-256',enc.encode(s)));
 // SQLite Durable Object: holds all data. Password hashing also runs here (higher CPU limit).
 export class Store extends DurableObject{
-  constructor(ctx,env){super(ctx,env);ctx.storage.sql.exec(SCHEMA)}
+  constructor(ctx,env){super(ctx,env);ctx.storage.sql.exec(SCHEMA);
+    // Columns added after the first release.
+    for(const c of ["questions ADD COLUMN topic TEXT NOT NULL DEFAULT ''","certs ADD COLUMN detail TEXT NOT NULL DEFAULT '[]'"])try{ctx.storage.sql.exec('ALTER TABLE '+c)}catch{}
+  }
   query(sql,args){
     const s=this.ctx.storage.sql,rows=s.exec(sql,...args).toArray();
     return{rows,meta:s.exec('SELECT changes() changes, last_insert_rowid() last_row_id').one()};
@@ -53,18 +58,24 @@ async function addQuestions(env,rows,source,status){
     const answer=Number(q.answer)||0;
     if(!q.pool||!q.stem)continue;
     if((type==='mcq'||type==='listen')&&(options.length<2||!Number.isInteger(answer)||answer<0||answer>=options.length||new Set(options).size!==options.length))continue;
-    clean.push({pool:String(q.pool).slice(0,40),type,passage:String(q.passage||''),stem:String(q.stem),options:JSON.stringify(options),answer,explain:String(q.explain||'')});
+    clean.push({pool:String(q.pool).slice(0,40),type,passage:String(q.passage||''),stem:String(q.stem),options:JSON.stringify(options),answer,explain:String(q.explain||''),topic:String(q.topic||'').slice(0,60)});
   }
   if(!clean.length)return 0;
   const f=k=>`json_extract(value,'$.${k}')`;
-  const res=await db(env).run(`INSERT OR IGNORE INTO questions(pool,type,passage,stem,options,answer,explain,source,status) SELECT ${['pool','type','passage','stem','options','answer','explain'].map(f).join(',')},?,? FROM json_each(?)`,source,status,JSON.stringify(clean));
+  const res=await db(env).run(`INSERT OR IGNORE INTO questions(pool,type,passage,stem,options,answer,explain,topic,source,status) SELECT ${['pool','type','passage','stem','options','answer','explain','topic'].map(f).join(',')},?,? FROM json_each(?)`,source,status,JSON.stringify(clean));
   return res.meta.changes;
 }
+// Loads the built-in exams and questions. Raise CONTENT when they change: seed rows are replaced, while
+// questions and exams that an admin, the AI agent or MCP added or edited are left alone.
+const CONTENT='content_3';
 async function ensureSeed(env){
-  if(await db(env).one("SELECT v FROM settings WHERE k='seeded'"))return;
-  await db(env).run(`INSERT OR IGNORE INTO exams(id,data,updated) SELECT json_extract(value,'$.id'),value,? FROM json_each(?)`,Date.now(),JSON.stringify(EXAMS));
+  if(await db(env).one('SELECT v FROM settings WHERE k=?',CONTENT))return;
+  const now=Date.now();
+  await db(env).run(`INSERT INTO exams(id,data,updated) SELECT json_extract(value,'$.id'),value,? FROM json_each(?) WHERE true ON CONFLICT(id) DO UPDATE SET data=excluded.data,updated=excluded.updated WHERE exams.updated=(SELECT MIN(updated) FROM exams)`,now,JSON.stringify(EXAMS));
+  await db(env).run("DELETE FROM questions WHERE source='seed'");
   await addQuestions(env,seedRows(),'seed','live');
-  await setSetting(env,'seeded','1');
+  for(const p of PAPERS){await db(env).run("UPDATE papers SET data=?1 WHERE exam_id=?2 AND json_extract(data,'$.title')=?3",JSON.stringify(validPaper(p)),p.exam,p.title);await db(env).run("INSERT INTO papers(exam_id,data,status,created) SELECT ?1,?2,'live',?3 WHERE NOT EXISTS(SELECT 1 FROM papers WHERE exam_id=?1 AND json_extract(data,'$.title')=?4)",p.exam,JSON.stringify(validPaper(p)),now,p.title)}
+  await setSetting(env,CONTENT,'1');
 }
 const flat=p=>p.sections.flatMap(s=>s.parts.flatMap(t=>t.questions.map(q=>({...q,section:s.name}))));
 // Attempts saved before sections existed held a flat list.
@@ -77,7 +88,9 @@ function normal(p){
 }
 const tidy=v=>String(v??'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
 const auto=q=>q.type==='mcq'||q.type==='listen'||q.type==='gap';
-const isRight=(q,a)=>q.type==='gap'?tidy(a)!==''&&q.answer.some(x=>tidy(x)===tidy(a)):a===q.answer;
+const number=v=>{const t=String(v??'').trim().replace(/−/g,'-').replace(/,/g,'');return t!==''&&/^-?\d*\.?\d+$/.test(t)?+t:null};
+const same=(x,a)=>{const m=number(x),n=number(a);return m!==null&&n!==null?Math.abs(m-n)<=Math.max(.011,Math.abs(m)*.002):tidy(x)===tidy(a)};
+const isRight=(q,a)=>q.type==='gap'?tidy(a)!==''&&q.answer.some(x=>same(x,a)):a===q.answer;
 function validPaper(p){
   const bad=m=>{throw new Fail('Paper: '+m)};
   if(!p||!Array.isArray(p.sections)||!p.sections.length)bad('needs sections');
@@ -96,53 +109,57 @@ function validPaper(p){
   return{title:String(p.title||'Mock'),sections:p.sections};
 }
 const livePapers=async env=>(await db(env).all("SELECT exam_id,data FROM papers WHERE status='live' ORDER BY id")).reduce((m,r)=>((m[r.exam_id]||=[]).push(JSON.parse(r.data)),m),{});
-async function ensurePapers(env){
-  if(await db(env).one("SELECT v FROM settings WHERE k='paper_seed_1'"))return;
-  for(const p of PAPERS)await db(env).run("INSERT INTO papers(exam_id,data,status,created) VALUES(?,?,'live',?)",p.exam,JSON.stringify(validPaper(p)),Date.now());
-  await setSetting(env,'paper_seed_1','1');
-}
 function validExam(e){
   if(!e||!/^[a-z0-9-]{2,30}$/.test(e.id)||!e.name||!Array.isArray(e.sections)||!e.sections.length)throw new Fail('Exam needs id (a-z, 0-9, -), name and sections');
   for(const s of e.sections)if(!s.name||!(s.q>=1&&s.q<=400)||!(s.min>=1)||!s.src)throw new Fail('Each section needs name, q (1-400), min and src');
-  return{id:e.id,name:String(e.name),group:String(e.group||'Other'),plus:Number(e.plus)||1,minus:Number(e.minus)||0,note:String(e.note||''),sections:e.sections.map(s=>({name:String(s.name),q:Math.round(s.q),min:Number(s.min),src:String(s.src),type:s.type||'mcq'}))};
+  return{id:e.id,name:String(e.name),group:String(e.group||'Other'),plus:Number(e.plus)||1,minus:Number(e.minus)||0,note:String(e.note||''),sections:e.sections.map(s=>({name:String(s.name),q:Math.round(s.q),min:Number(s.min),src:String(s.src),type:s.type||'mcq',...(s.num?{num:Math.round(s.num)}:{}),...(s.free?{free:1}:{})})),timing:e.timing==='whole'?'whole':'section'};
 }
 const saveExam=(env,e,active=1)=>db(env).run('INSERT INTO exams(id,data,active,updated) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data,active=excluded.active,updated=excluded.updated',e.id,JSON.stringify(e),active,Date.now());
 const poolCounts=async env=>Object.fromEntries((await db(env).all("SELECT pool,COUNT(*) n FROM questions WHERE status='live' GROUP BY pool")).map(r=>[r.pool,r.n]));
-// How many distinct mocks exist today, and how large one mock is.
+// "gen:physics*35,physfacts*10" -> [{gen:'physics',n:35},{pool:'physfacts',n:10}]
+const parts=s=>{const l=s.src.split(',').map(x=>{const[k,n]=x.trim().split('*');return{...(k.startsWith('gen:')?{gen:k.slice(4)}:{pool:k}),n:n?+n:0}});const left=s.q-l.reduce((t,x)=>t+x.n,0),open=l.filter(x=>!x.n);open.forEach(x=>x.n=Math.max(1,Math.round(left/open.length)));return l};
+const poolOf=s=>parts(s).find(x=>x.pool)?.pool;
+// How many mocks exist today, and how large one is. Papers made only from a bank stop when it runs out;
+// papers that also use templates go on, with bank questions coming round again in a new mix.
 function shape(exam,counts){
-  let mocks=0,size=0,full=0,time=0,repeats=false;
+  let mocks=0,size=0,full=0,time=0,repeats=false;const lim=[];let anyGen=false;
   const sections=exam.sections.map(s=>{
-    const gen=s.src.startsWith('gen:'),have=gen?Infinity:(counts[s.src]||0);
-    const n=Math.min(s.q,have),m=gen?MAX_MOCKS:have?Math.max(1,Math.floor(have/s.q)):0;
-    mocks=Math.max(mocks,m);size+=n;full+=s.q;const min=n?Math.max(1,Math.round(s.min*n/s.q)):0;time+=min;
-    return{...s,n,minutes:min,m};
+    let n=0;for(const x of parts(s)){if(x.gen){anyGen=true;n+=x.n}else{const have=counts[x.pool]||0;n+=Math.min(x.n,have);if(have&&!['write','speak'].includes(s.type))lim.push(Math.max(1,Math.floor(have/x.n)))}}
+    size+=n;full+=s.q;const min=n?Math.max(1,Math.round(s.min*n/s.q)):0;time+=min;return{...s,n,minutes:min};
   });
-  mocks=Math.min(MAX_MOCKS,mocks);repeats=sections.some(s=>s.n&&s.m<mocks);
+  const low=lim.length?Math.min(...lim):MAX_MOCKS;
+  mocks=size?Math.min(MAX_MOCKS,anyGen?low*10:low):0;repeats=mocks>low;
   return{sections,mocks,size,full,time,repeats};
 }
-async function buildPaper(env,exam,no){
-  const own=(await livePapers(env))[exam.id];
+async function poolPick(env,pool,n,no){
+  const rows=(await db(env).all("SELECT id,passage FROM questions WHERE pool=? AND status='live' ORDER BY id",pool));
+  n=Math.min(n,rows.length);if(!n)return[];
+  // Questions on one passage stay together.
+  const groups=[];for(const r of rows){const g=groups[groups.length-1];if(r.passage&&g?.p===r.passage)g.ids.push(r.id);else groups.push({p:r.passage,ids:[r.id]})}
+  const fresh=Math.max(1,Math.floor(rows.length/n)),first=no<=fresh;
+  const ids=shuffle(rng(first?'order|'+pool:`mix|${pool}|${no}`),groups).flatMap(g=>g.ids),off=first?(no-1)*n:0;
+  const want=ids.slice(off,off+n),got=await db(env).all('SELECT id,type,passage,stem,options,answer,explain,topic FROM questions WHERE id IN (SELECT value FROM json_each(?))',JSON.stringify(want));
+  const by=Object.fromEntries(got.map(q=>[q.id,q]));
+  return want.map(i=>by[i]).filter(Boolean).map(({id,...q})=>({...q,options:JSON.parse(q.options)}));
+}
+async function buildPaper(env,exam,no,ownPapers=true){
+  const own=ownPapers&&(await livePapers(env))[exam.id];
   if(own)return own[no-1];
-  const counts=await poolCounts(env),sh=shape(exam,counts),paper=[];
+  const sh=shape(exam,await poolCounts(env)),sections=[];
   for(const s of sh.sections){
     if(!s.n)continue;
     let qs=[];
-    if(s.src.startsWith('gen:')){
-      const seen=new Set();
-      for(let i=0;qs.length<s.n&&i<s.n*8;i++){const q=generate(s.src.slice(4),`${exam.id}|${s.name}|${no}|${i}`);if(!seen.has(q.stem)){seen.add(q.stem);qs.push(q)}}
-    }else{
-      const off=((no-1)*s.n)%counts[s.src];
-      const take=(limit,offset)=>db(env).all("SELECT type,passage,stem,options,answer,explain FROM questions WHERE pool=? AND status='live' ORDER BY id LIMIT ? OFFSET ?",s.src,limit,offset);
-      qs=await take(s.n,off);if(qs.length<s.n)qs=qs.concat(await take(s.n-qs.length,0));
-      qs=qs.map(q=>({...q,options:JSON.parse(q.options)}));
-    }
-    qs.forEach((q,i)=>{
-      const r=rng(`${exam.id}|${no}|${s.name}|${i}`);
-      const order=q.options.map((_,k)=>[r(),k]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
-      paper.push({section:s.name,type:q.type,passage:q.passage,stem:q.stem,options:order.map(k=>q.options[k]),answer:order.indexOf(q.answer),explain:q.explain});
+    for(const x of parts(s))qs=qs.concat(x.gen?generate(x.gen,`${exam.id}|${s.name}|${no}|${x.gen}`,x.n):await poolPick(env,x.pool,x.n,no));
+    // Numeric answers go last, as in the real paper.
+    if(s.num){const typed=qs.filter(q=>q.value!==undefined&&!q.passage).slice(-s.num);qs=qs.filter(q=>!typed.includes(q)).concat(typed.map(q=>({...q,type:'gap',options:[],answer:[q.value],numeric:true,...(s.free?{free:1}:{})})))}
+    qs=qs.map((q,i)=>{
+      const {value,...rest}=q;if(q.type==='gap'||!q.options.length)return rest;
+      const order=shuffle(rng(`${exam.id}|${no}|${s.name}|${i}`),q.options.map((_,k)=>k));
+      return{...rest,unit:undefined,options:order.map(k=>q.options[k]),answer:order.indexOf(q.answer)};
     });
+    sections.push({name:s.name,minutes:s.minutes,parts:[{title:s.name,questions:qs}]});
   }
-  return{sections:sh.sections.filter(s=>s.n).map(s=>({name:s.name,minutes:s.minutes,parts:[{title:s.name,questions:paper.filter(q=>q.section===s.name)}]}))};
+  return{timing:exam.timing||'section',cbt:true,sections};
 }
 async function quota(env,user,cfg){
   const d=new Date(Date.now()+19800000); // month boundary in IST
@@ -162,14 +179,14 @@ async function daily(env,examId){
   const list=await db(env).all('SELECT data FROM exams WHERE active=1 ORDER BY rowid');
   const exam=JSON.parse((list.find(r=>JSON.parse(r.data).id===examId)||list[0]).data);
   const counts=await poolCounts(env),day=today();
-  const banks=exam.sections.filter(s=>!s.src.startsWith('gen:')&&s.type==='mcq'&&counts[s.src]);
+  const banks=exam.sections.flatMap(s=>s.type==='mcq'?parts(s).filter(x=>x.pool&&counts[x.pool]).map(x=>({name:s.name,src:x.pool})):[]);
   let q,section;
   if(banks.length){
     const s=banks[day%banks.length];section=s.name;
-    q=await db(env).one("SELECT passage,stem,options,answer,explain FROM questions WHERE pool=? AND status='live' AND type='mcq' ORDER BY id LIMIT 1 OFFSET ?",s.src,day%counts[s.src]);
+    q=await db(env).one("SELECT passage,stem,options,answer,explain FROM questions WHERE pool=? AND status='live' AND type='mcq' ORDER BY (id*7919)%1009,id LIMIT 1 OFFSET ?",s.src,day%counts[s.src]);
     if(q)q.options=JSON.parse(q.options);
   }
-  if(!q){section='Quick practice';q=generate('quant',`daily|${exam.id}|${day}`)}
+  if(!q){section='Quick practice';q=generate('quant',`daily|${exam.id}|${day}`)[0]}
   const r=rng(`${exam.id}|${day}`),order=q.options.map((_,k)=>[r(),k]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
   return{exam:exam.id,name:exam.name,section,day,passage:q.passage,stem:q.stem,options:order.map(k=>q.options[k]),answer:order.indexOf(q.answer),explain:q.explain};
 }
@@ -199,7 +216,7 @@ async function newSession(env,id){
   return{'set-cookie':`sid=${t}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=2592000`};
 }
 const pub=u=>u&&{id:u.id,name:u.name,email:u.email,role:u.role,credits:u.credits};
-const publicPaper=p=>({sections:p.sections.map(s=>({...s,parts:s.parts.map(t=>({...t,questions:t.questions.map(({answer,explain,section,...q})=>q)}))}))});
+const publicPaper=p=>({...p,sections:p.sections.map(s=>({...s,parts:s.parts.map(t=>({...t,questions:t.questions.map(({answer,explain,section,...q})=>q)}))}))});
 
 // ---------- AI content agent ----------
 async function llm(env,cfg,prompt,search){
@@ -222,13 +239,14 @@ async function aiGenerate(env,examId,sectionName,count){
   const cfg=await settings(env),row=await db(env).one('SELECT data FROM exams WHERE id=?',examId);
   if(!row)throw new Fail('Unknown exam',404);
   const exam=JSON.parse(row.data),s=exam.sections.find(x=>x.name===sectionName);
-  if(!s||s.src.startsWith('gen:'))throw new Fail('Pick a section that uses a question bank');
-  const have=await db(env).all('SELECT stem FROM questions WHERE pool=? ORDER BY id DESC LIMIT 60',s.src);
+  const pool=s&&poolOf(s);
+  if(!pool)throw new Fail('Pick a section that uses a question bank');
+  const have=await db(env).all('SELECT stem FROM questions WHERE pool=? ORDER BY id DESC LIMIT 60',pool);
   const mcq=s.type==='mcq'||s.type==='listen';
   const list=await llm(env,cfg,`Write ${Math.min(20,Math.max(1,count))} ORIGINAL practice questions for the ${exam.name} exam, section "${s.name}". Do not copy real or published exam items. Every fact and answer must be correct.
-Reply with only a JSON array. Item: {"passage":"${s.type==='listen'?'the spoken script':'optional reading text, else empty'}","stem":"question","options":${mcq?'["four distinct strings"]':'[]'},"answer":${mcq?'index of the correct option':'0'},"explain":"short reason"}.
+Reply with only a JSON array. Item: {"passage":"${s.type==='listen'?'the spoken script':'optional reading text, else empty'}","stem":"question","options":${mcq?'["four distinct strings"]':'[]'},"answer":${mcq?'index of the correct option':'0'},"explain":"step-by-step solution, then why each wrong option is wrong","topic":"syllabus topic"}.
 Avoid repeating these: ${JSON.stringify(have.map(h=>h.stem.slice(0,70)))}`);
-  return{added:await addQuestions(env,list.map(q=>({...q,pool:s.src,type:s.type})),'ai',cfg.ai_auto_publish==='1'?'live':'draft'),published:cfg.ai_auto_publish==='1'};
+  return{added:await addQuestions(env,list.map(q=>({...q,pool,type:s.type})),'ai',cfg.ai_auto_publish==='1'?'live':'draft'),published:cfg.ai_auto_publish==='1'};
 }
 // Writes one new part in the same shape as a part of an existing full mock.
 async function aiPart(env,paperId,si,ti){
@@ -254,7 +272,7 @@ async function autoFill(env){
   const counts=await poolCounts(env),need=[];
   for(const r of await db(env).all('SELECT data FROM exams WHERE active=1')){
     const e=JSON.parse(r.data);
-    for(const s of e.sections)if(!s.src.startsWith('gen:')){const mocks=(counts[s.src]||0)/s.q;if(mocks<MAX_MOCKS)need.push([mocks,e.id,s.name])}
+    for(const s of e.sections)if(poolOf(s)){const mocks=(counts[poolOf(s)]||0)/parts(s).find(x=>x.pool).n;if(mocks<MAX_MOCKS)need.push([mocks,e.id,s.name])}
   }
   need.sort((a,b)=>a[0]-b[0]);
   if(need[0])await aiGenerate(env,need[0][1],need[0][2],20);
@@ -265,11 +283,11 @@ async function overview(env){
   const counts=await poolCounts(env),papers=await livePapers(env);
   return(await db(env).all('SELECT data,active FROM exams ORDER BY rowid')).map(r=>{const e=JSON.parse(r.data);let s=shape(e,counts);const own=papers[e.id];
     if(own){const n=flat(own[0]).length;s={mocks:own.length,size:n,full:n,time:own[0].sections.reduce((t,x)=>t+x.minutes,0),repeats:false}}
-    return{complete:!!own,...e,active:r.active,mocks:s.mocks,perMock:s.size,fullSize:s.full,minutes:s.time,repeats:s.repeats,bank:e.sections.map(x=>x.src.startsWith('gen:')?'auto':counts[x.src]||0)}});
+    return{complete:!!own,...e,active:r.active,mocks:s.mocks,perMock:s.size,fullSize:s.full,minutes:s.time,repeats:s.repeats,typed:e.sections.reduce((t,x)=>t+(x.num||0),0),bank:e.sections.map(x=>parts(x).map(y=>y.gen?'templates':counts[y.pool]||0).join(' + '))}});
 }
 const ops={
-  list_papers:{d:'List full-length mock papers (authored or AI drafts) with their JSON',p:{exam:{type:'string'}},f:async(env,a)=>{await ensurePapers(env);return db(env).all('SELECT id,exam_id,status,data FROM papers WHERE exam_id=COALESCE(?,exam_id) ORDER BY id',a.exam||null)}},
-  save_paper:{d:'Add a full mock. paper={title,sections:[{name,minutes,intro,parts:[{title,intro,passage?,script?,questions:[{type:mcq|gap|write|speak,stem,options,answer,explain}]}]}]}. mcq answer is an index, gap answer is a list of accepted strings. status live or draft (default)',p:{exam:{type:'string'},paper:{type:'object'},status:{type:'string'}},f:async(env,a)=>{if(!await db(env).one('SELECT 1 x FROM exams WHERE id=?',String(a.exam)))throw new Fail('Unknown exam');await ensurePapers(env);const r=await db(env).run('INSERT INTO papers(exam_id,data,status,created) VALUES(?,?,?,?)',a.exam,JSON.stringify(validPaper(a.paper)),a.status==='live'?'live':'draft',Date.now());return{id:r.meta.last_row_id}}},
+  list_papers:{d:'List full-length mock papers (authored or AI drafts) with their JSON',p:{exam:{type:'string'}},f:async(env,a)=>{return db(env).all('SELECT id,exam_id,status,data FROM papers WHERE exam_id=COALESCE(?,exam_id) ORDER BY id',a.exam||null)}},
+  save_paper:{d:'Add a full mock. A question may have audio (text read aloud once). paper={title,sections:[{name,minutes,intro,parts:[{title,intro,passage?,script?,questions:[{type:mcq|gap|write|speak,stem,options,answer,explain}]}]}]}. mcq answer is an index, gap answer is a list of accepted strings. status live or draft (default)',p:{exam:{type:'string'},paper:{type:'object'},status:{type:'string'}},f:async(env,a)=>{if(!await db(env).one('SELECT 1 x FROM exams WHERE id=?',String(a.exam)))throw new Fail('Unknown exam');const r=await db(env).run('INSERT INTO papers(exam_id,data,status,created) VALUES(?,?,?,?)',a.exam,JSON.stringify(validPaper(a.paper)),a.status==='live'?'live':'draft',Date.now());return{id:r.meta.last_row_id}}},
   set_paper_status:{d:'Set a full mock to live or draft, or delete it',p:{id:{type:'number'},status:{type:'string'}},f:async(env,a)=>{const r=a.status==='delete'?await db(env).run('DELETE FROM papers WHERE id=?',Number(a.id)):await db(env).run('UPDATE papers SET status=? WHERE id=?',a.status==='live'?'live':'draft',Number(a.id));return{changed:r.meta.changes}}},
   list_exams:{d:'List exams with format, mock count and question-bank size',p:{},f:env=>overview(env)},
   upsert_exam:{d:'Create an exam or replace its format. exam={id,name,group,plus,minus,note,sections:[{name,q,min,src,type}]}',p:{exam:{type:'object'},active:{type:'boolean'}},f:async(env,a)=>{const e=validExam(a.exam);await saveExam(env,e,a.active===false?0:1);return{saved:e.id}}},
@@ -305,13 +323,13 @@ async function api(req,env,url){
     if((origin&&origin!==url.origin)||!(req.headers.get('content-type')||'').startsWith('application/json'))throw new Fail('Bad request origin',403);
     body=await req.json().catch(()=>({}));
   }
-  await ensureSeed(env);await ensurePapers(env);
+  await ensureSeed(env);
   const user=await currentUser(req,env),cfg=await settings(env);
-  if(path==='config')return json({user:pub(user),ads:{client:cfg.adsense_client,home:cfg.ad_slot_home,exam:cfg.ad_slot_exam,result:cfg.ad_slot_result},freePerMonth:+cfg.free_per_month,freePerWeek:+cfg.free_per_week,price:+cfg.price_inr,pack:+cfg.credits_per_pack});
+  if(path==='config')return json({user:pub(user),ads:{client:cfg.adsense_client,home:cfg.ad_slot_home,exam:cfg.ad_slot_exam,result:cfg.ad_slot_result,solutions:cfg.ad_slot_solutions,footer:cfg.ad_slot_footer},freePerMonth:+cfg.free_per_month,freePerWeek:+cfg.free_per_week,price:+cfg.price_inr,pack:+cfg.credits_per_pack});
   if(path==='exams')return json((await overview(env)).filter(e=>e.active));
   if(path==='cert'&&method==='GET'){
     await throttle(env,'cert:'+ip,60,15*60e3);
-    const c=await q.one('SELECT code,name,exam,mock_no,right_n,total,pct,issued FROM certs WHERE code=?',String(url.searchParams.get('code')).toUpperCase());
+    const c=await q.one('SELECT code,name,exam,mock_no,right_n,total,pct,issued,detail FROM certs WHERE code=?',String(url.searchParams.get('code')).toUpperCase());
     if(!c)throw new Fail('No certificate has this code',404);
     return json(c);
   }
@@ -388,19 +406,20 @@ async function api(req,env,url){
       const exam=JSON.parse((await q.one('SELECT data FROM exams WHERE id=?',a.exam_id)).data);
       const ans=Array.isArray(body.answers)?body.answers.slice(0,items.length).map(x=>typeof x==='string'?x.slice(0,6000):Number.isInteger(x)?x:null):[];
       let score=0,max=0,right=0,total=0,tried=0;
-      items.forEach((it,i)=>{if(!auto(it))return;total++;max+=exam.plus;if(ans[i]==null||ans[i]==='')return;tried++;const ok=isRight(it,ans[i]);if(ok)right++;score+=ok?exam.plus:-exam.minus});
+      items.forEach((it,i)=>{if(!auto(it))return;total++;max+=exam.plus;if(ans[i]==null||ans[i]==='')return;tried++;const ok=isRight(it,ans[i]);if(ok)right++;score+=ok?exam.plus:it.free?0:-exam.minus;});
+      const by={};items.forEach((it,i)=>{if(auto(it)){const x=by[it.section]||=[0,0];x[1]++;if(isRight(it,ans[i]))x[0]++}});
       await q.run('UPDATE attempts SET answers=?,score=?,max=?,submitted=? WHERE id=?',JSON.stringify(ans),Math.round(score*100)/100,max,Date.now(),a.id);
       // A certificate needs a genuine attempt: at least half of the marked questions answered.
       if(total&&tried*2>=total){
         const pct=max?Math.max(0,Math.round(score/max*100)):0;
-        await q.run('INSERT OR IGNORE INTO certs(code,attempt_id,name,exam,mock_no,right_n,total,pct,issued) VALUES(?,?,?,?,?,?,?,?,?)',rand(6).toUpperCase(),a.id,user.name,exam.name,a.mock_no,right,total,pct,Date.now());
+        await q.run('INSERT OR IGNORE INTO certs(code,attempt_id,name,exam,mock_no,right_n,total,pct,issued,detail) VALUES(?,?,?,?,?,?,?,?,?,?)',rand(6).toUpperCase(),a.id,user.name,exam.name,a.mock_no,right,total,pct,Date.now(),JSON.stringify(Object.entries(by)));
       }
       await active(env,user.id);
       return json({ok:true});
     }
     const cert=await q.one('SELECT code FROM certs WHERE attempt_id=?',a.id);
     const marks=a.submitted?items.map((it,i)=>auto(it)?isRight(it,JSON.parse(a.answers)[i]):null):null;
-    return json({id:a.id,exam:a.exam_id,mock:a.mock_no,left:Math.max(0,a.started+(p.sections.reduce((t,s)=>t+s.minutes,0)+15)*60e3-Date.now()),submitted:!!a.submitted,score:a.score,max:a.max,cert:cert?.code||null,marks,answers:a.answers?JSON.parse(a.answers):null,paper:a.submitted?p:publicPaper(p)});
+    return json({id:a.id,name:user.name,time:a.submitted?a.submitted-a.started:null,exam:a.exam_id,mock:a.mock_no,left:Math.max(0,a.started+(p.sections.reduce((t,s)=>t+s.minutes,0)+15)*60e3-Date.now()),submitted:!!a.submitted,score:a.score,max:a.max,cert:cert?.code||null,marks,answers:a.answers?JSON.parse(a.answers):null,paper:a.submitted?p:publicPaper(p)});
   }
   if(path==='order'&&method==='POST'){
     const secret=await open(env,cfg.razorpay_key_secret);
@@ -438,7 +457,7 @@ async function api(req,env,url){
       }
       return json({ok:true});
     }
-    const out={...cfg};for(const k of SECRET)out[k]=out[k]?'saved':'';delete out.seeded;out.mcp_token_hash=out.mcp_token_hash?'set':'';
+    const out={...cfg};for(const k of SECRET)out[k]=out[k]?'saved':'';for(const k of Object.keys(out))if(!(k in DEFAULTS))delete out[k];out.mcp_token_hash=out.mcp_token_hash?'set':'';
     return json(out);
   }
   if(sub==='mcp-token'&&method==='POST'){const t='mx_'+rand(24);await setSetting(env,'mcp_token_hash',await sha(t));return json({token:t})}
@@ -462,6 +481,24 @@ async function api(req,env,url){
 
 const SEC={'x-content-type-options':'nosniff','referrer-policy':'strict-origin-when-cross-origin','x-frame-options':'DENY','strict-transport-security':'max-age=31536000'};
 const file=(body,type)=>new Response(body,{headers:{'content-type':type+'; charset=utf-8','cache-control':'public, max-age=300',...SEC}});
+const h=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// Pages that search engines and ad reviewers can read without running the app.
+async function page(env,{title,desc,path,body}){
+  const cfg=await settings(env),c=cfg.adsense_client;
+  return HTML.replace('<!--ads-->',()=>/^ca-pub-\d+$/.test(c)?`<meta name="google-adsense-account" content="${c}"><script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${c}" crossorigin="anonymous"></script>`:'')
+    .replace(/<title>.*?<\/title>/,()=>`<title>${h(title)}</title><link rel="canonical" href="https://mockexam.dworld.store${path}">`).replace(/(name="description" content=")[^"]*/,(_,a)=>a+h(desc)).replace('Loading…',()=>body);
+}
+const activeExams=async env=>(await overview(env)).filter(e=>e.active&&e.mocks);
+async function homePage(env){
+  const list=await activeExams(env);
+  return page(env,{title:'MockExam: full-length mock tests for PTE, IELTS, GRE, NEET, JEE, CAT and SSC',desc:'Timed online mock tests in the current exam format, with step-by-step solutions and a certificate.',path:'/',body:`<h1>Full-length mock tests with worked solutions</h1><ul>${list.map(e=>`<li><a href="/exams/${e.id}">${h(e.name)} mock test</a>: ${e.perMock} questions, ${e.minutes} minutes</li>`).join('')}</ul>`});
+}
+async function examInfo(env,id){
+  const e=(await activeExams(env)).find(x=>x.id===id);if(!e)return null;
+  const paper=await buildPaper(env,e,9999,false),qs=paper.sections.flatMap(s=>s.parts[0].questions.filter(q=>q.type==='mcq').slice(0,3).map(q=>({...q,section:s.name}))).slice(0,9);
+  const cfg=await settings(env),ad=/^ca-pub-\d+$/.test(cfg.adsense_client)&&cfg.ad_slot_exam?`<div class="ad"><span>Advertisement</span><ins class="adsbygoogle" style="display:block" data-ad-client="${h(cfg.adsense_client)}" data-ad-slot="${h(cfg.ad_slot_exam)}" data-ad-format="auto" data-full-width-responsive="true"></ins><script>(adsbygoogle=window.adsbygoogle||[]).push({})</script></div>`:'';
+  return(await page(env,{title:`${e.name} mock test: format, sample questions and solutions`,desc:`Free ${e.name} practice: ${e.perMock} questions in ${e.minutes} minutes, with worked solutions.`,path:'/exams/'+id,body:`<article class="info"><h1>${h(e.name)} mock test</h1><p>${h(e.note)}</p><p><a class="btn" href="/#/exam/${e.id}">Take a ${h(e.name)} mock</a></p><h2>Exam format</h2><table><tr><th>Section</th><th>Questions</th><th>Minutes</th></tr>${e.sections.map(s=>`<tr><td>${h(s.name)}</td><td>${s.q}</td><td>${s.min}</td></tr>`).join('')}</table><p>Each correct answer scores ${e.plus}. ${e.minus?`Each wrong answer loses ${e.minus}.`:'Wrong answers lose no marks.'}</p>${ad}<h2>Sample questions with solutions</h2>${qs.map((q,i)=>`<section class="card"><p class="muted">${h(q.section)}</p>${q.passage?`<div class="passage">${h(q.passage)}</div>`:''}<p class="stem">${i+1}. ${h(q.stem)}</p><ol type="A">${q.options.map(o=>`<li>${h(o)}</li>`).join('')}</ol><details><summary>Show solution</summary><div class="solution"><b>Answer: ${'ABCDE'[q.answer]}. ${h(q.options[q.answer])}</b>\n${h(q.explain)}</div></details></section>`).join('')}</article>`})).replace('<script src="/app.js" defer></script>','').replace('<nav id="nav"></nav>','<nav><a href="/">All exams</a><a class="btn" href="/#/register">Register</a></nav>').replaceAll('href="#/','href="/#/');
+}
 export default{
   async fetch(req,env){
     const url=new URL(req.url),p=url.pathname;
@@ -471,12 +508,12 @@ export default{
       if(p.startsWith('/api/'))return await api(req,env,url);
       if(p==='/app.js')return file(APP,'text/javascript');
       if(p==='/style.css')return file(CSS,'text/css');
-      if(p==='/robots.txt')return file('User-agent: *\nAllow: /\n','text/plain');
+      if(p==='/robots.txt')return file('User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: https://mockexam.dworld.store/sitemap.xml\n','text/plain');
+      if(p==='/sitemap.xml'){await ensureSeed(env);return file(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['/',...(await activeExams(env)).map(e=>'/exams/'+e.id)].map(u=>`<url><loc>https://mockexam.dworld.store${u}</loc></url>`).join('')}</urlset>`,'application/xml')}
+      const ex=/^\/exams\/([a-z0-9-]+)$/.exec(p);
+      if(ex){await ensureSeed(env);const t=await examInfo(env,ex[1]);if(t)return file(t,'text/html')}
       if(p==='/ads.txt'){const id=(await settings(env)).adsense_client.replace(/^ca-/,'');return file(/^pub-\d+$/.test(id)?`google.com, ${id}, DIRECT, f08c47fec0942fa0\n`:'','text/plain')}
-      if(p==='/'){
-        const c=(await settings(env)).adsense_client;
-        return file(HTML.replace('<!--ads-->',/^ca-pub-\d+$/.test(c)?`<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${c}" crossorigin="anonymous"></script>`:''),'text/html');
-      }
+      if(p==='/'){await ensureSeed(env);return file(await homePage(env),'text/html')}
       return new Response('Not found',{status:404,headers:SEC});
     }catch(e){
       if(e instanceof Fail)return json({error:e.message},e.status);

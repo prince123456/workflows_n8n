@@ -10,11 +10,15 @@ async function api(path,body){
   return d;
 }
 const view=h=>{$('#main').innerHTML=h};
-const ad=slot=>CFG.ads?.client&&CFG.ads[slot]?`<div class="ad"><ins class="adsbygoogle" style="display:block" data-ad-client="${esc(CFG.ads.client)}" data-ad-slot="${esc(CFG.ads[slot])}" data-ad-format="auto" data-full-width-responsive="true"></ins></div>`:'';
+const hall=on=>document.body.classList.toggle('hall-on',on);
+// Text with line breaks; rows written as "a | b | c" become a table.
+const rich=t=>{const out=[];let rows=[];const flush=()=>{if(rows.length)out.push('<table class="data">'+rows.map((r,i)=>'<tr>'+r.split(' | ').map(c=>i?`<td>${esc(c)}</td>`:`<th>${esc(c)}</th>`).join('')+'</tr>').join('')+'</table>');rows=[]};
+  for(const l of clean(t).split('\n')){if(l.includes(' | '))rows.push(l);else{flush();out.push(`<div>${esc(l)||'&nbsp;'}</div>`)}}flush();return out.join('')};
+const ad=slot=>CFG.ads?.client&&CFG.ads[slot]?`<div class="ad"><span>Advertisement</span><ins class="adsbygoogle" style="display:block" data-ad-client="${esc(CFG.ads.client)}" data-ad-slot="${esc(CFG.ads[slot])}" data-ad-format="auto" data-full-width-responsive="true"></ins></div>`:CFG.user?.role==='admin'?`<div class="ad empty">Ad space: ${slot}. Only you see this box. Add your ad IDs in <a href="#/admin/settings">Settings</a>.</div>`:'';
 const fillAds=()=>document.querySelectorAll('ins.adsbygoogle:not([data-adsbygoogle-status])').forEach(()=>{try{(window.adsbygoogle=window.adsbygoogle||[]).push({})}catch(e){}});
 function nav(){
   const u=CFG.user;
-  $('#nav').innerHTML=`<a href="#/">Exams</a>`+(u?`<a href="#/me">My study desk</a><a href="#/admin">${u.role==='admin'?'Admin':''}</a><a href="#/logout">Log out</a>`:`<a href="#/login">Log in</a><a class="btn" href="#/register" style="margin-left:14px">Register</a>`);
+  $('#nav').innerHTML=`<a href="#/">Exams</a>`+(u?`<a href="#/me">My study desk</a>${u.role==='admin'?'<a href="#/admin">Admin</a>':''}<a href="#/logout">Log out</a>`:`<a href="#/login">Log in</a><a class="btn" href="#/register" style="margin-left:14px">Register</a>`);
 }
 const date=t=>new Date(t).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
 
@@ -28,38 +32,50 @@ async function dailyCard(examId){
   const key=`dq-${d.day}-${d.exam}`,saved=store.get(key),picked=saved===null?null:+saved;
   const el=$('#daily');if(!el)return;
   el.innerHTML=`<div class="sheet-head"><h2>Today’s question</h2><select id="dx" aria-label="Exam for the daily question">${EXAMS.map(e=>`<option value="${esc(e.id)}" ${e.id===d.exam?'selected':''}>${esc(e.name)}</option>`).join('')}</select></div>
-  ${d.passage?`<div class="passage">${esc(clean(d.passage))}</div>`:''}<p class="stem">${esc(d.stem)}</p>
+  ${d.passage?`<div class="passage">${rich(d.passage)}</div>`:''}<p class="stem">${esc(d.stem)}</p>
   <div class="omr">${d.options.map((o,k)=>`<button data-k="${k}" ${picked!==null?'disabled':''} class="${picked===null?'':k===d.answer?'right':k===picked?'wrong':''}"><i>${'ABCD'[k]||k+1}</i><span>${esc(o)}</span></button>`).join('')}</div>
-  <p class="verdict" role="status">${picked===null?'Pick an answer. It’s free and does not use a mock.':`<b>${picked===d.answer?'Correct.':'Not this time.'}</b> ${esc(d.explain)}<br>A new question arrives tomorrow. ${CFG.user?'':'<a href="#/register">Register to keep your streak</a>'}`}</p>`;
+  <p class="verdict" role="status">${picked===null?'Pick an answer. It’s free and does not use a mock.':`<b>${picked===d.answer?'Correct.':'Not this time.'}</b> <span class="pre">${esc(d.explain)}</span><br>A new question arrives tomorrow. ${CFG.user?'':'<a href="#/register">Register to keep your streak</a>'}`}</p>`;
   $('#dx').onchange=ev=>{store.set('myexam',ev.target.value);dailyCard(ev.target.value)};
   el.querySelectorAll('.omr button').forEach(b=>b.onclick=async()=>{store.set(key,b.dataset.k);if(CFG.user)await api('daily',{}).catch(()=>{});await dailyCard(d.exam)});
 }
+const facts=e=>`${e.perMock} questions, ${e.minutes>=60?Math.floor(e.minutes/60)+' h '+(e.minutes%60?e.minutes%60+' min':''):e.minutes+' min'}`;
+const isFull=e=>e.complete||e.perMock>=e.fullSize;
 async function home(){
-  const groups=[...new Set(EXAMS.map(e=>e.group))];
-  const m=CFG.user?await api('me'):null,goal=m?.progress.goal,mine=store.get('myexam')||goal?.exam_id||'pte';
-  view(`<div class="hero"><div><h1>One question today. Your exam, sorted by practice.</h1><p>Timed mocks for ${EXAMS.length} exams, instant answers with explanations, and a record of where you are getting better.</p>
-  ${m?`<div class="streak"><b>${m.progress.streak}</b><span>day streak</span></div>${bubbles(m.progress.days,m.progress.today)}<p><a class="btn" href="#/me">Open my study desk</a></p>`:`<p><a class="btn" href="#/register">Start practising free</a></p><p class="muted">${CFG.freePerMonth} free mocks a month, ${CFG.freePerWeek} a week. ${CFG.pack} extra for ₹${CFG.price}.</p>`}</div>
-  <div class="sheet" id="daily">Loading today’s question…</div></div>${ad('home')}
-  <h2 id="exams">Choose your exam</h2><input id="find" placeholder="Search, for example IELTS or NEET" aria-label="Search exams">
+  const groups=[...new Set(EXAMS.map(e=>e.group))],full=EXAMS.filter(isFull).length;
+  const m=CFG.user?await api('me'):null,goal=m?.progress.goal,mine=store.get('myexam')||goal?.exam_id||'ssc-cgl';
+  view(`<section class="hero"><div class="pitch"><h1>Sit the exam before exam day</h1><p class="lead">The same sections, clock and question palette as the computer-based test. Then a solution for every question we score.</p>
+  ${m?`<div class="streak"><b>${m.progress.streak}</b><span>day streak</span></div>${bubbles(m.progress.days,m.progress.today)}<p><a class="btn sun" href="#/me">Open my study desk</a></p>`:`<p class="cta"><a class="btn sun" href="#/register">Start free</a> <a class="btn ghost" href="#exams" id="jump">See all ${EXAMS.length} exams</a></p><p class="soft">${CFG.freePerMonth} free mocks a month, ${CFG.freePerWeek} a week. ${CFG.pack} more for ₹${CFG.price}.</p>`}</div>
+  <div class="sheet" id="daily">Loading today’s question…</div></section>${ad('home')}
+  <section class="picker"><div class="picker-head"><h2 id="exams">Choose your exam</h2><input id="find" type="search" placeholder="Search, for example IELTS or NEET" aria-label="Search exams"></div>
   <div class="chips"><button class="on" data-g="">All</button>${groups.map(g=>`<button data-g="${esc(g)}">${esc(g)}</button>`).join('')}</div>
-  <div class="grid">${EXAMS.map(e=>`<a class="exam ${tone(e.group)}" data-g="${esc(e.group)}" data-n="${esc(e.name.toLowerCase())}" href="#/exam/${esc(e.id)}"><b>${esc(e.name)}</b><span>${e.mocks} mock${e.mocks===1?'':'s'}</span><span>${e.perMock} questions, ${e.minutes} min${e.repeats?', some repeat':''}</span></a>`).join('')}</div><p id="none" hidden>No exam matches that search.</p>`);
+  <p class="muted">${full} exams have papers at full length. The others are shorter while their question banks grow.</p>
+  ${groups.map(g=>`<div class="group ${tone(g)}" data-g="${esc(g)}"><h3>${esc(g)}</h3><div class="grid">${EXAMS.filter(e=>e.group===g).map(e=>`<a class="exam" data-n="${esc(e.name.toLowerCase())}" href="#/exam/${esc(e.id)}"><b>${esc(e.name)}</b><span>${facts(e)}</span><span>${e.minus?`+${e.plus} right, −${e.minus} wrong`:'No negative marks'}</span><em class="${isFull(e)?'full':''}">${isFull(e)?'Full length':'Short paper'}, ${e.mocks} mock${e.mocks===1?'':'s'}</em></a>`).join('')}</div></div>`).join('')}<p id="none" hidden>No exam matches that search.</p></section>
+  <section class="proof"><div><h2>An exam screen you will recognise</h2><p>Move by the palette, mark questions for review, type numerical answers and watch each section’s own clock. On the day, only the questions will be new.</p></div>
+  <div class="mini" aria-hidden="true"><div class="mini-bar"><span>Physics</span><span>Chemistry</span><span>Biology</span><b>02:41:09</b></div><div class="pal">${Array.from({length:20},(_,i)=>`<i class="${[0,1,2,4,5,7,8].includes(i)?'done':[3,9].includes(i)?'mark':i===6||i===10?'seen':''}">${i+1}</i>`).join('')}</div></div></section>`);
   let g='';
-  const filter=()=>{const v=$('#find').value.toLowerCase();let n=0;document.querySelectorAll('.exam').forEach(c=>{c.hidden=!c.dataset.n.includes(v)||(g&&c.dataset.g!==g);if(!c.hidden)n++});$('#none').hidden=n>0};
+  const filter=()=>{const v=$('#find').value.toLowerCase();let n=0;document.querySelectorAll('.group').forEach(gr=>{let k=0;gr.querySelectorAll('.exam').forEach(c=>{c.hidden=!c.dataset.n.includes(v)||(g&&gr.dataset.g!==g);if(!c.hidden)k++});gr.hidden=!k;n+=k});$('#none').hidden=n>0};
   $('#find').oninput=filter;
+  if($('#jump'))$('#jump').onclick=ev=>{ev.preventDefault();$('#exams').scrollIntoView({behavior:'smooth'})};
   document.querySelectorAll('.chips button').forEach(b=>b.onclick=()=>{g=b.dataset.g;document.querySelectorAll('.chips button').forEach(x=>x.classList.toggle('on',x===b));filter()});
   await dailyCard(mine);
 }
-function examPage(id){
+async function examPage(id){
   const e=EXAMS.find(x=>x.id===id);if(!e)return view('<p>Exam not found.</p>');
-  view(`<div class="band ${tone(e.group)}"><h1>${esc(e.name)}</h1><p>${esc(e.note)}</p></div><div class="card scroll"><b>Official format</b><table><tr><th>Section</th><th>Questions</th><th>Minutes</th></tr>${e.sections.map(s=>`<tr><td>${esc(s.name)}</td><td>${s.q}</td><td>${s.min}</td></tr>`).join('')}</table></div>
-  ${e.complete?'<p class="card"><b>Full-length mock.</b> Section by section, with its own timer and instructions, like exam day.</p>':''}${e.complete?'':`<p class="muted">Each mock here currently has ${e.perMock} of ${e.fullSize} questions, ${e.minutes} minutes, marking +${e.plus} / -${e.minus}. ${e.repeats?'Some sections reuse questions across mocks while the bank grows.':''}</p>`}
-  <p id="msg" class="err"></p>${ad('exam')}<h2>Mock tests</h2><div class="pal">${Array.from({length:e.mocks},(_,i)=>`<button data-n="${i+1}">${i+1}</button>`).join('')}</div>`);
-  document.querySelectorAll('.pal button').forEach(b=>b.onclick=async()=>{
+  const past={};if(CFG.user)for(const a of(await api('me')).attempts)if(a.exam_id===id){const p=past[a.mock_no]||(past[a.mock_no]={});if(!a.submitted)p.open=a.id;else if(a.max)p.best=Math.max(p.best??0,Math.round(a.score/a.max*100))}
+  const ticket=n=>{const p=past[n]||{};return`<li><div><b>Mock ${n}</b><span>${p.open?'In progress':p.best!=null?`Best score ${p.best}%`:facts(e)}</span></div>${p.open?`<a class="btn sun" href="#/test/${p.open}">Resume</a>`:`<button data-n="${n}" class="${p.best!=null?'alt':''}">${p.best!=null?'Retake':'Start'}</button>`}</li>`};
+  let shown=Math.min(12,e.mocks);
+  view(`<section class="band ${tone(e.group)}"><h1>${esc(e.name)}</h1><p>${esc(e.note)}</p><dl><div><dt>Questions</dt><dd>${e.perMock}</dd></div><div><dt>Time</dt><dd>${e.minutes} min</dd></div><div><dt>Right answer</dt><dd>+${e.plus}</dd></div><div><dt>Wrong answer</dt><dd>${e.minus?'−'+e.minus:'0'}</dd></div></dl></section>
+  <div class="two"><section><h2>Mock tests</h2><p id="msg" class="err" role="alert"></p><ul class="tickets">${Array.from({length:shown},(_,i)=>ticket(i+1)).join('')}</ul>${e.mocks>shown?`<button class="alt" id="more">Show all ${e.mocks} mocks</button>`:''}</section>
+  <aside><div class="card"><h2>Exam format</h2><table><tr><th>Section</th><th>Questions</th><th>Min</th></tr>${e.sections.map(s=>`<tr><td>${esc(s.name)}</td><td>${s.q}</td><td>${s.min}</td></tr>`).join('')}</table><p class="muted">${isFull(e)?'These mocks are full length.':`These mocks have ${e.perMock} of ${e.fullSize} questions, with the time cut to match.`} ${e.typed?`${e.typed} answers are typed in.`:''} ${e.repeats?'Some bank questions return in later mocks, in a new mix.':''}</p></div>
+  <div class="card"><h2>After the test</h2><ul class="plain"><li>Score by section and topic</li><li>A solution for every question we score</li><li>A certificate with your percentage</li></ul></div>${ad('exam')}</aside></div>`);
+  const bind=()=>document.querySelectorAll('.tickets button').forEach(b=>b.onclick=async()=>{
     if(!CFG.user){location.hash='#/login';return}
-    if(!confirm(`Start mock ${b.dataset.n}? Set aside ${e.minutes} minutes.`))return;
+    b.disabled=true;
     try{const r=await api('start',{exam:id,mock:+b.dataset.n});location.hash='#/test/'+r.id}
-    catch(err){$('#msg').innerHTML=esc(err.message)+(err.status===402?' <a href="#/me">Buy more mocks</a>':'')}
+    catch(err){b.disabled=false;$('#msg').innerHTML=esc(err.message)+(err.status===402?' <a href="#/me">Buy more mocks</a>':'');$('#msg').scrollIntoView({block:'center'})}
   });
+  bind();
+  if($('#more'))$('#more').onclick=()=>{$('.tickets').innerHTML=Array.from({length:e.mocks},(_,i)=>ticket(i+1)).join('');$('#more').remove();bind();fillAds()};
 }
 function auth(reg){
   view(`<div class="card" style="max-width:420px;margin:auto"><h1>${reg?'Create account':'Log in'}</h1><form id="f">${reg?'<label>Name<input name="name" required maxlength="60" autocomplete="name"></label>':''}<label>Email<input name="email" type="email" required autocomplete="email"></label><label>Password<input name="password" type="password" required minlength="8" autocomplete="${reg?'new-password':'current-password'}"></label><p class="err" id="msg"></p><button>${reg?'Register':'Log in'}</button></form><p><a href="#/${reg?'login':'register'}">${reg?'Already registered? Log in':'New here? Register'}</a></p></div>`);
@@ -102,80 +118,137 @@ function speak(script,done){
   lines.forEach((l,i)=>{const u=new SpeechSynthesisUtterance(l.x);u.lang='en-GB';u.rate=.95;u.pitch=l.pitch;if(i===lines.length-1)u.onend=done;speechSynthesis.speak(u)});
 }
 const words=t=>(String(t).trim().match(/\S+/g)||[]).length;
+const has=v=>v!=null&&v!=='';
+const clock=l=>`${l>=3600?String(Math.floor(l/3600)).padStart(2,'0')+':':''}${String(Math.floor(l/60)%60).padStart(2,'0')}:${String(l%60).padStart(2,'0')}`;
+function ask(html,yes){return new Promise(ok=>{const d=document.createElement('dialog');d.innerHTML=`${html}<p class="row"><button class="alt" value="0">Go back</button><button value="1">${esc(yes)}</button></p>`;document.body.appendChild(d);d.querySelectorAll('button').forEach(b=>b.onclick=()=>{d.close();d.remove();ok(b.value==='1')});d.oncancel=()=>{d.remove();ok(false)};d.showModal()})}
 async function test(id){
   const a=await api('attempt/'+id);
   if(a.submitted)return result(a);
-  const S=a.paper.sections,key='mx'+id;
+  const P=a.paper,S=P.sections,whole=P.timing==='whole',cbt=!!P.cbt,exam=EXAMS.find(e=>e.id===a.exam),key='mx'+id;
   let st={};try{st=JSON.parse(store.get(key))||{}}catch(e){}
-  if(Array.isArray(st)||!st.ans)st={ans:Array.isArray(st)?st:[],si:0,pi:0,end:0,played:{}};
+  if(Array.isArray(st)||!st.ans)st={ans:Array.isArray(st)?st:[],si:0,pi:0,end:0};
+  st.played??={};st.seen??={};st.mark??={};st.qi??=0;
   const ans=st.ans,save=()=>store.set(key,JSON.stringify(st));
-  let sent=false,n=0;const offset=S.map(s=>{const o=n;s.parts.forEach(t=>n+=t.questions.length);return o});
+  const flat=[];let n=0;const offset=S.map(s=>{const o=n;s.parts.forEach((t,pi)=>t.questions.forEach(q=>{flat.push({q,part:t,pi});n++}));return o});
+  const size=si=>(offset[si+1]??n)-offset[si],total=S.reduce((t,s)=>t+s.minutes,0);
+  let sent=false;hall(true);
   async function submit(){
-    if(sent)return;sent=true;clearInterval(timer);speechSynthesis.cancel();
+    if(sent)return;sent=true;clearInterval(timer);window.speechSynthesis?.cancel();
     try{await api('attempt/'+id,{answers:Array.from({length:n},(_,k)=>ans[k]??null)});try{localStorage.removeItem(key)}catch(e){}await test(id);window.scrollTo(0,0)}
-    catch(e){sent=false;alert('Could not submit: '+e.message+'. Press the finish button again.')}
+    catch(e){sent=false;alert('Could not submit: '+e.message+'. Press the submit button again.')}
   }
-  const finishSection=()=>{if(st.si<S.length-1){st.si++;st.pi=0;st.end=0;save();draw();window.scrollTo(0,0)}else submit()};
+  const nextSection=()=>{if(whole||st.si>=S.length-1)return submit();st.si++;st.pi=0;st.qi=0;st.end=0;save();draw();window.scrollTo(0,0)};
+  const state=i=>st.mark[i]?(has(ans[i])?'mark done':'mark'):has(ans[i])?'done':st.seen[i]?'seen':'';
+  const tally=(from,to)=>{const c={done:0,left:0,mark:0};for(let i=from;i<to;i++){has(ans[i])?c.done++:c.left++;if(st.mark[i])c.mark++}return c};
+  async function finish(){
+    const list=whole?S.map((_,i)=>i):[st.si],last=whole||st.si===S.length-1;
+    const ok=await ask(`<h2>${last?'Submit the test?':`Finish ${esc(S[st.si].name)}?`}</h2><table><tr><th>Section</th><th>Answered</th><th>Not answered</th><th>For review</th></tr>${list.map(i=>{const c=tally(offset[i],offset[i]+size(i));return`<tr><td>${esc(S[i].name)}</td><td>${c.done}</td><td>${c.left}</td><td>${c.mark}</td></tr>`}).join('')}</table><p>${last?'You cannot change answers after this.':'You cannot come back to this section.'}</p>`,last?'Submit test':'Finish section');
+    if(ok)nextSection();
+  }
+  const top=()=>{const s=S[st.si];return`<div class="exam-bar"><div class="who"><b>${esc(exam?.name||a.exam)}, mock ${a.mock}</b><span>${esc(CFG.user.name)}</span></div><div id="t" role="timer" aria-label="Time left"></div><button id="end">${whole||st.si===S.length-1?'Submit test':'Finish section'}</button></div>
+    ${S.length>1?`<div class="sections">${S.map((x,i)=>`<button data-si="${i}" class="${i===st.si?'on':''}" ${whole||i===st.si?'':'disabled'}>${esc(x.name)}${!whole&&i<st.si?' (finished)':''}</button>`).join('')}</div>`:''}`};
+  const inputs=(q,i,num)=>{const v=ans[i];return q.type==='gap'?`<label class="typed">Your answer <input data-i="${i}" value="${esc(v??'')}" ${q.numeric?'inputmode="decimal"':''} autocomplete="off" spellcheck="false" aria-label="Answer ${num}">${q.unit?` <span>${esc(q.unit)}</span>`:''}</label>`:q.type==='write'?`<textarea rows="14" data-i="${i}" aria-label="Answer ${num}">${esc(v??'')}</textarea><div class="muted" data-wc="${i}">${words(v??'')} words</div>`:q.type==='speak'?`<button class="alt" data-rec="${i}">● Record answer</button> <audio controls hidden data-au="${i}"></audio>`:q.options.map((o,x)=>`<label class="opt"><input type="radio" name="o${i}" data-i="${i}" value="${x}" ${v===x?'checked':''}><i>${'ABCDE'[x]}</i><span>${esc(o)}</span></label>`).join('')};
+  // Audio plays once, as in the real test.
+  const audioOf=q=>q.audio||(q.type==='listen'?q.passage:'');
+  const player=(q,i)=>audioOf(q)?`<p><button class="alt" data-say="${i}" ${st.played['q'+i]?'disabled':''}>▶ ${st.played['q'+i]?'Played':'Play recording (once)'}</button></p>`:'';
   function intro(){
-    const s=S[st.si],count=s.parts.reduce((t,p)=>t+p.questions.length,0);
-    view(`<div class="card hall"><h1>Section ${st.si+1} of ${S.length}: ${esc(s.name)}</h1><p>${esc(s.intro||'Answer every question. You cannot return to a section once you finish it.')}</p><table><tr><th>Time</th><td>${s.minutes} minutes</td></tr><tr><th>Parts</th><td>${s.parts.length}</td></tr><tr><th>Questions</th><td>${count}</td></tr></table><p class="muted">The timer starts when you press the button. You cannot return to a finished section.</p><button id="go">Start ${esc(s.name)}</button></div>`);
-    $('#go').onclick=()=>{st.end=Date.now()+s.minutes*60e3;save();draw();window.scrollTo(0,0)};
+    const s=S[st.si],count=size(st.si),first=st.si===0,kinds=s.parts.length;
+    view(`<div class="card hall">${first?`<p class="muted">${esc(exam?.name||'')}, mock ${a.mock}. Candidate: ${esc(CFG.user.name)}</p><h1>Instructions</h1>`:`<h1>Next section: ${esc(s.name)}</h1>`}
+    ${whole?`<table><tr><th>Section</th><th>Questions</th></tr>${S.map((x,i)=>`<tr><td>${esc(x.name)}</td><td>${size(i)}</td></tr>`).join('')}</table><p>You have <b>${total} minutes</b> for the whole paper. You can move between sections at any time.</p>`:`<table><tr><th>Section</th><td>${esc(s.name)} (${st.si+1} of ${S.length})</td></tr><tr><th>Time</th><td>${s.minutes} minutes</td></tr><tr><th>Questions</th><td>${count}${kinds>1?` in ${kinds} parts`:''}</td></tr></table><p>${esc(s.intro||'This section has its own clock. You cannot return to it once it ends.')}</p>`}
+    ${first?`<ul class="plain"><li>${exam?.minus?`A right answer scores +${exam.plus}. A wrong one scores −${exam.minus}. A blank scores 0.`:'Wrong answers lose no marks, so do not leave blanks.'}</li>${flat.some(x=>x.q.free)?'<li>Typed answers carry no negative marks.</li>':''}<li>The test submits itself when time runs out.</li><li>Your answers are kept on this device if the page closes, but the clock keeps running.</li></ul>
+    <div class="legend"><span><i class="done">1</i>Answered</span><span><i class="seen">2</i>Not answered</span><span><i class="mark">3</i>Marked for review</span><span><i>4</i>Not visited</span></div>
+    <label class="agree"><input type="checkbox" id="agree"> I have read the instructions</label>`:''}
+    <button id="go" ${first?'disabled':''}>${first?'Begin test':`Start ${esc(s.name)}`}</button></div>`);
+    if(first)$('#agree').onchange=ev=>$('#go').disabled=!ev.target.checked;
+    $('#go').onclick=()=>{st.end=Date.now()+(whole?total:s.minutes)*60e3;save();draw();window.scrollTo(0,0)};
   }
-  function draw(){
-    if(!st.end)return intro();
-    const s=S[st.si],part=s.parts[st.pi];
-    let k=offset[st.si];s.parts.slice(0,st.pi).forEach(t=>k+=t.questions.length);
-    const num=i=>i-offset[st.si]+1,listening=!!part.script||part.questions.some(q=>q.type==='listen');
-    const qhtml=part.questions.map((q,j)=>{const i=k+j,v=ans[i];return`<div class="q" id="q${i}"><p class="stem"><span class="qn">${num(i)}</span> ${esc(q.stem)}</p>
-      ${q.type==='listen'&&!part.script?`<button class="alt" data-say="${j}">▶ Play audio</button>`:q.passage&&q.type!=='listen'?`<div class="passage">${esc(clean(q.passage))}</div>`:''}
-      ${q.type==='gap'?`<input data-i="${i}" value="${esc(v??'')}" autocomplete="off" spellcheck="false" aria-label="Answer ${num(i)}">`:q.type==='write'?`<textarea rows="14" data-i="${i}">${esc(v??'')}</textarea><div class="muted" data-wc="${i}">${words(v??'')} words</div>`:q.type==='speak'?`<button class="alt" data-rec="${i}">● Record answer</button> <audio controls hidden data-au="${i}"></audio>`:q.options.map((o,x)=>`<label class="opt"><input type="radio" name="o${i}" data-i="${i}" value="${x}" ${v===x?'checked':''}>${esc(o)}</label>`).join('')}</div>`}).join('');
-    const total=s.parts.reduce((t,p)=>t+p.questions.length,0);
-    view(`<div class="bar"><b>${esc(s.name)} (${st.si+1}/${S.length})</b><span id="t" role="timer"></span><button id="end">${st.si<S.length-1?'Finish section':'Submit test'}</button></div>
-    ${s.parts.length>1?`<div class="chips">${s.parts.map((p,x)=>`<button data-part="${x}" class="${x===st.pi?'on':''}">${esc(p.title.split(':')[0])}</button>`).join('')}</div>`:''}
-    <h2>${esc(part.title)}</h2>${part.intro?`<p>${esc(part.intro)}</p>`:''}
-    ${part.script?`<p><button id="play" ${st.played[st.si+'.'+st.pi]?'disabled':''}>▶ Play recording (once)</button> <span class="muted" id="playing"></span></p>`:''}
-    <div class="${part.passage?'split':''}">${part.passage?`<div class="card reading">${esc(part.passage)}</div>`:''}<div class="card questions">${qhtml}</div></div>
-    <div class="pal">${Array.from({length:total},(_,x)=>{const i=offset[st.si]+x;return`<button data-go="${i}" class="${ans[i]!=null&&ans[i]!==''?'done':''}">${x+1}</button>`}).join('')}</div>`);
-    tick();
-    const mark=i=>{const b=$(`[data-go="${i}"]`);if(b)b.classList.toggle('done',ans[i]!=null&&ans[i]!=='')};
-    document.querySelectorAll('[data-i]').forEach(el=>el.oninput=el.onchange=()=>{const i=+el.dataset.i;ans[i]=el.type==='radio'?+el.value:el.value;save();mark(i);const wc=$(`[data-wc="${i}"]`);if(wc)wc.textContent=words(el.value)+' words'});
-    document.querySelectorAll('[data-say]').forEach(b=>b.onclick=()=>speak(part.questions[b.dataset.say].passage));
-    if($('#play'))$('#play').onclick=()=>{if(!window.speechSynthesis)return alert('This browser cannot play audio.');st.played[st.si+'.'+st.pi]=1;save();$('#play').disabled=true;$('#playing').textContent='Playing…';speak(part.script,()=>{const p=$('#playing');if(p)p.textContent='Recording finished.'})};
+  function wire(refresh){
+    tick();$('#end').onclick=finish;
+    document.querySelectorAll('[data-si]').forEach(b=>b.onclick=()=>{st.si=+b.dataset.si;st.qi=0;st.pi=0;save();draw()});
+    document.querySelectorAll('[data-i]').forEach(el=>el.oninput=el.onchange=()=>{const i=+el.dataset.i;ans[i]=el.type==='radio'?+el.value:el.value;save();refresh(i);const wc=$(`[data-wc="${i}"]`);if(wc)wc.textContent=words(el.value)+' words'});
+    document.querySelectorAll('[data-say]').forEach(b=>b.onclick=()=>{if(!window.speechSynthesis)return alert('This browser cannot play audio.');const i=+b.dataset.say;st.played['q'+i]=1;save();b.disabled=true;b.textContent='Playing…';speak(audioOf(flat[i].q),()=>{b.textContent='Played'})});
     document.querySelectorAll('[data-rec]').forEach(b=>b.onclick=async()=>{
       if(b.rec){b.rec.stop();return}
       try{
         const stream=await navigator.mediaDevices.getUserMedia({audio:true}),rec=new MediaRecorder(stream),chunks=[],i=+b.dataset.rec;
         rec.ondataavailable=e=>chunks.push(e.data);
-        rec.onstop=()=>{stream.getTracks().forEach(t=>t.stop());const au=$(`[data-au="${i}"]`);if(au){au.src=URL.createObjectURL(new Blob(chunks,{type:rec.mimeType}));au.hidden=false;b.textContent='● Record again'}b.rec=null;ans[i]='(recorded)';save();mark(i)};
+        rec.onstop=()=>{stream.getTracks().forEach(t=>t.stop());const au=$(`[data-au="${i}"]`);if(au){au.src=URL.createObjectURL(new Blob(chunks,{type:rec.mimeType}));au.hidden=false;b.textContent='● Record again'}b.rec=null;ans[i]='(recorded)';save();refresh(i)};
         rec.start();b.rec=rec;b.textContent='■ Stop';
       }catch(e){alert('Microphone is not available.')}
     });
-    const showPart=x=>{speechSynthesis.cancel();st.pi=x;save();draw()};
-    document.querySelectorAll('[data-part]').forEach(b=>b.onclick=()=>{showPart(+b.dataset.part);window.scrollTo(0,0)});
-    document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const i=+b.dataset.go;let o=offset[st.si],x=0;while(i>=o+s.parts[x].questions.length){o+=s.parts[x].questions.length;x++}if(x!==st.pi)showPart(x);$('#q'+i).scrollIntoView({block:'center'})});
-    $('#end').onclick=()=>{const left=Array.from({length:total},(_,x)=>ans[offset[st.si]+x]).filter(v=>v==null||v==='').length;if(confirm(`${left?left+' question(s) unanswered. ':''}Finish ${s.name}? You cannot come back.`))finishSection()};
   }
+  const palette=()=>`<div class="pal">${Array.from({length:size(st.si)},(_,x)=>{const i=offset[st.si]+x;return`<button data-go="${i}" class="${state(i)} ${cbt&&x===st.qi?'cur':''}">${x+1}</button>`}).join('')}</div>`;
+  // One question at a time, as in NTA, SSC, IBPS, CAT and GATE computer tests.
+  function drawCbt(){
+    const i=offset[st.si]+st.qi,{q}=flat[i],count=size(st.si),c=tally(offset[st.si],offset[st.si]+count);
+    st.seen[i]=1;save();
+    const passage=q.passage&&q.type!=='listen';
+    view(`${top()}<div class="cbt"><section class="pane"><div class="qhead"><b>Question ${st.qi+1} of ${count}</b><span class="muted">${esc(q.topic||'')}</span></div>
+      <div class="${passage?'split':''}">${passage?`<div class="reading">${rich(q.passage)}</div>`:''}<div class="q" id="q${i}">${player(q,i)}<p class="stem">${esc(q.stem)}</p>${inputs(q,i,st.qi+1)}</div></div>
+      <div class="acts"><button class="alt" id="mk">${st.mark[i]?'Unmark':'Mark for review'} and next</button><button class="alt" id="cl">Clear answer</button><button class="alt" id="pv" ${st.qi?'':'disabled'}>Previous</button><button id="nx">Save and next</button></div></section>
+      <aside class="side"><details ${innerWidth>900?'open':''}><summary>Question palette</summary><div class="legend"><span><i class="done">${c.done}</i>Answered</span><span><i class="seen">${Array.from({length:count},(_,x)=>offset[st.si]+x).filter(k=>st.seen[k]&&!has(ans[k])&&!st.mark[k]).length}</i>Not answered</span><span><i class="mark">${c.mark}</i>For review</span><span><i>${Array.from({length:count},(_,x)=>offset[st.si]+x).filter(k=>!st.seen[k]).length}</i>Not visited</span></div>${palette()}</details></aside></div>`);
+    const go=x=>{window.speechSynthesis?.cancel();if(x>=count){if(whole&&st.si<S.length-1){st.si++;x=0}else x=count-1}st.qi=Math.max(0,x);save();draw();window.scrollTo(0,0)};
+    wire(k=>{const b=$(`[data-go="${k}"]`);if(b)b.className=state(k)+' cur'});
+    $('#nx').onclick=()=>go(st.qi+1);$('#pv').onclick=()=>go(st.qi-1);
+    $('#mk').onclick=()=>{if(st.mark[i])delete st.mark[i];else st.mark[i]=1;go(st.qi+1)};
+    $('#cl').onclick=()=>{ans[i]=null;save();draw()};
+    document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(+b.dataset.go-offset[st.si]));
+  }
+  // A page of questions per part, as in IELTS and PTE.
+  function drawParts(){
+    const s=S[st.si],part=s.parts[st.pi];let k=offset[st.si];s.parts.slice(0,st.pi).forEach(t=>k+=t.questions.length);
+    const pk=st.si+'.'+st.pi;
+    view(`${top()}${s.parts.length>1?`<div class="chips parts">${s.parts.map((p,x)=>`<button data-part="${x}" class="${x===st.pi?'on':''}">${esc(p.title.split(':')[0])}</button>`).join('')}</div>`:''}
+    <h2>${esc(part.title)}</h2>${part.intro?`<p>${esc(part.intro)}</p>`:''}
+    ${part.script?`<p><button id="play" ${st.played[pk]?'disabled':''}>▶ Play recording (once)</button> <span class="muted" id="playing"></span></p>`:''}
+    <div class="${part.passage?'split':''}">${part.passage?`<div class="card reading">${rich(part.passage)}</div>`:''}<div class="card questions">${part.questions.map((q,j)=>{const i=k+j,num=i-offset[st.si]+1;return`<div class="q" id="q${i}"><p class="stem"><span class="qn">${num}</span> ${esc(q.stem)}</p>${player(q,i)}${q.passage&&q.type!=='listen'?`<div class="passage">${rich(q.passage)}</div>`:''}${inputs(q,i,num)}</div>`}).join('')}</div></div>
+    <p class="row">${st.pi?'<button class="alt" id="pp">Previous part</button>':''}${st.pi<s.parts.length-1?'<button id="np">Next part</button>':''}</p><div class="dock">${palette()}</div>`);
+    wire(i=>{const b=$(`[data-go="${i}"]`);if(b)b.className=state(i)});
+    if($('#play'))$('#play').onclick=()=>{if(!window.speechSynthesis)return alert('This browser cannot play audio.');st.played[pk]=1;save();$('#play').disabled=true;$('#playing').textContent='Playing…';speak(part.script,()=>{const p=$('#playing');if(p)p.textContent='Recording finished.'})};
+    const showPart=x=>{window.speechSynthesis?.cancel();st.pi=x;save();draw();window.scrollTo(0,0)};
+    if($('#pp'))$('#pp').onclick=()=>showPart(st.pi-1);if($('#np'))$('#np').onclick=()=>showPart(st.pi+1);
+    document.querySelectorAll('[data-part]').forEach(b=>b.onclick=()=>showPart(+b.dataset.part));
+    document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const i=+b.dataset.go;if(flat[i].pi!==st.pi)showPart(flat[i].pi);$('#q'+i).scrollIntoView({block:'center'})});
+  }
+  function draw(){if(!st.end)return intro();cbt?drawCbt():drawParts()}
   function tick(){
-    if(!st.end)return;
+    if(!st.end||sent)return;
     const left=Math.max(0,Math.round((st.end-Date.now())/1000)),t=$('#t');
-    if(t){t.textContent=`⏱ ${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`;t.className=left<300?'err':''}
-    if(!left){speechSynthesis.cancel();finishSection()}
+    if(t){t.textContent=clock(left);t.className=left<300?'low':''}
+    if(!left){window.speechSynthesis?.cancel();document.querySelectorAll('dialog').forEach(d=>d.remove());nextSection()}
   }
   draw();clearInterval(timer);timer=setInterval(tick,1000);
 }
 function result(a){
-  const e=EXAMS.find(x=>x.id===a.exam),sec={};
-  let i=0;const review=a.paper.sections.map(s=>{const rows=s.parts.map(t=>`<h3>${esc(t.title)}</h3>${t.passage||t.script?`<details class="card"><summary>${t.script?'Show recording script':'Show passage'}</summary><div class="reading">${esc(t.passage||t.script)}</div></details>`:''}`+t.questions.map((q,j)=>{
-      const k=i++,v=a.answers[k],ok=a.marks[k];if(ok!==null){const x=sec[s.name]||(sec[s.name]=[0,0]);x[1]++;if(ok)x[0]++}
-      return`<div class="card"><div class="muted">${esc(s.name)}, question ${j+1}</div>${q.passage?`<div class="passage">${esc(clean(q.passage))}</div>`:''}<p class="stem">${esc(q.stem)}</p>${q.options.length?q.options.map((o,x)=>`<label class="opt ${x===q.answer?'right':v===x?'wrong':''}">${x===q.answer?'✓ ':v===x?'✗ ':''}${esc(o)}</label>`).join(''):q.type==='gap'?`<label class="opt ${ok?'right':'wrong'}">${ok?'✓':'✗'} Your answer: ${esc(v||'none')}</label>${ok?'':`<p>Correct answer: <b>${esc(q.answer[0])}</b></p>`}`:`<div class="passage">${esc(v||'Not answered')}</div>`}${q.explain?`<p class="muted">${esc(q.explain)}</p>`:''}</div>`}).join('')).join('');return`<h2>${esc(s.name)}</h2>${rows}`}).join('');
-  const v=a.max?Math.max(0,Math.round(a.score/a.max*100)):0;
-  view(`<h1>${esc(e?.name||a.exam)}, mock ${a.mock}</h1><div class="desk"><section class="panel score"><div class="ring" style="--v:${v}"><b>${v}%</b></div><div><h2>${a.score} of ${a.max}</h2><p>${v>=80?'Strong work.':v>=50?'A solid base. Read the explanations for the misses.':'Every miss below is something to learn today.'}</p>${a.cert?`<a class="btn sun" href="#/cert/${esc(a.cert)}">View certificate</a>`:'<p class="muted">Answer at least half of the questions to earn a certificate.</p>'}</div></section>
-  <section class="panel"><h2>By section</h2>${Object.entries(sec).map(([n,[r,t]])=>`<div class="meter"><span>${esc(n)}</span><b>${r}/${t}</b><i><em style="width:${Math.round(r/t*100)}%"></em></i></div>`).join('')}<p class="muted">Practice score, not an official band. Writing and speaking are for self-review.</p></section></div>${ad('result')}${review}`);
+  hall(false);
+  const e=EXAMS.find(x=>x.id===a.exam),sec={},topic={},items=[];let i=0;
+  a.paper.sections.forEach(s=>s.parts.forEach(t=>t.questions.forEach((q,j)=>{
+    const v=a.answers[i],m=a.marks[i],kind=m===null?'self':m?'right':has(v)?'wrong':'skipped';items.push({s,t,q,v,kind,j,no:j+1});
+    if(m!==null){for(const [o,k]of[[sec,s.name],[topic,q.topic||(s.parts.length>1?t.title.split(':').pop().trim():s.name)]]){const x=o[k]||(o[k]=[0,0]);x[1]++;if(m)x[0]++}}
+    i++})));
+  const count=k=>items.filter(x=>x.kind===k).length,r=count('right'),w=count('wrong'),sk=count('skipped'),v=a.max?Math.max(0,Math.round(a.score/a.max*100)):0;
+  const bars=l=>l.map(([n,[x,t]])=>`<div class="meter"><span>${esc(n)}</span><b>${x}/${t}</b><i><em style="width:${Math.round(x/t*100)}%"></em></i></div>`).join('');
+  const weak=Object.entries(topic).sort((x,y)=>x[1][0]/x[1][1]-y[1][0]/y[1][1]||y[1][1]-x[1][1]).slice(0,8);
+  const card=x=>{const{q,v:u,kind}=x;return`<article class="card sol ${kind}"><div class="qhead"><b>${esc(x.s.name)}, question ${x.no}</b><span class="tag ${kind}">${{right:'Correct',wrong:'Wrong',skipped:'Not answered',self:'Check it yourself'}[kind]}</span></div>
+    ${q.passage||x.t.passage||x.t.script||q.audio?`<details><summary>${x.t.script||q.audio||q.type==='listen'?'Show recording script':'Show passage'}</summary><div class="passage">${rich(q.audio||q.passage||x.t.passage||x.t.script)}</div></details>`:''}<p class="stem">${esc(q.stem)}</p>
+    ${q.options.length?q.options.map((o,k)=>`<div class="opt ${k===q.answer?'right':u===k?'wrong':''}"><i>${'ABCDE'[k]}</i><span>${esc(o)}</span>${k===q.answer?'<b>Correct answer</b>':u===k?'<b>Your answer</b>':''}</div>`).join(''):q.type==='gap'?`<div class="opt ${kind==='right'?'right':'wrong'}"><span>Your answer: ${esc(has(u)?u:'none')}</span></div><p>Correct answer: <b>${esc(q.answer[0])}${q.unit?' '+esc(q.unit):''}</b></p>`:`<div class="passage">${esc(u||'Not answered')}</div>`}
+    ${q.explain?`<div class="solution"><b>Solution</b>\n${esc(q.explain)}</div>`:''}</article>`};
+  view(`<h1>${esc(e?.name||a.exam)}, mock ${a.mock}</h1><div class="desk"><section class="panel score"><div class="ring" style="--v:${v}"><b>${v}%</b></div><div><h2>${a.score} of ${a.max} marks</h2><p>${v>=80?'Strong work.':v>=50?'A solid base. Start with the wrong answers below.':'Start with the wrong answers below. Each one shows you a gap to close.'}</p>${a.cert?`<a class="btn sun" href="#/cert/${esc(a.cert)}">Get my certificate</a>`:'<p class="muted">Answer at least half of the marked questions to earn a certificate.</p>'}</div></section>
+  <section class="panel"><dl class="nums"><div><dt>Correct</dt><dd class="g">${r}</dd></div><div><dt>Wrong</dt><dd class="b">${w}</dd></div><div><dt>Not answered</dt><dd>${sk}</dd></div><div><dt>Accuracy</dt><dd>${r+w?Math.round(r/(r+w)*100):0}%</dd></div><div><dt>Time taken</dt><dd>${a.time?Math.max(1,Math.round(a.time/60e3)):0} min</dd></div></dl></section></div>${ad('result')}
+  <div class="desk"><section class="panel"><h2>By section</h2>${bars(Object.entries(sec))}<p class="muted">A practice score, not an official one.${count('self')?' Writing and speaking are not marked.':''}</p></section><section class="panel"><h2>Weakest topics first</h2>${bars(weak)}</section></div>
+  <h2 id="sols">Solutions</h2><div class="chips" id="flt"><button data-f="">All ${items.length}</button><button data-f="wrong">Wrong ${w}</button><button data-f="skipped">Not answered ${sk}</button><button data-f="right">Correct ${r}</button></div><div id="list"></div>`);
+  let f=w?'wrong':'',lim=20;
+  const list=()=>{const l=items.filter(x=>!f||x.kind===f);document.querySelectorAll('#flt button').forEach(b=>b.classList.toggle('on',b.dataset.f===f));$('#list').innerHTML=l.slice(0,lim).map((x,k)=>card(x)+(k%10===9?ad('solutions'):'')).join('')+(l.length>lim?`<button class="alt" id="ml">Show more solutions (${l.length-lim} left)</button>`:'')||'<p>Nothing here.</p>';if($('#ml'))$('#ml').onclick=()=>{lim+=20;list();};fillAds()};
+  document.querySelectorAll('#flt button').forEach(b=>b.onclick=()=>{f=b.dataset.f;lim=20;list()});list();
 }
 async function certificate(code){
-  const c=await api('cert?code='+encodeURIComponent(code||''));
-  view(`<div class="cert"><p class="brand">MockExam by Dworld Technology</p><h1>Certificate of practice</h1><p>This records that</p><h2>${esc(c.name)}</h2><p>completed ${esc(c.exam)} practice mock ${c.mock_no} and scored</p><p class="pct">${c.pct}%</p><p>${c.right_n} of ${c.total} auto-marked questions correct, on ${date(c.issued)}</p><p class="fine">A practice result from an independent website. It is not an official score or qualification, and is not issued or endorsed by any exam owner. Writing and speaking are not included. The test was taken online without supervision.</p><p class="fine">Certificate code ${esc(c.code)}. Check it at ${esc(location.origin)}/#/cert/${esc(c.code)}</p></div><p class="noprint"><button id="print">Print or save as PDF</button></p>`);
+  const c=await api('cert?code='+encodeURIComponent(code||'')),d=JSON.parse(c.detail||'[]'),link=`${location.origin}/#/cert/${c.code}`;
+  view(`<div class="cert"><div class="cert-in"><header><span class="logo">MockExam</span><span>by Dworld Technology</span></header><h1>Certificate of Practice</h1><p>This certifies that</p><h2>${esc(c.name)}</h2><p>completed <b>${esc(c.exam)}</b> practice mock ${c.mock_no} on ${date(c.issued)}</p>
+  <div class="cert-row"><div class="seal"><b>${c.pct}%</b><span>score</span></div><table>${d.map(([n,[r,t]])=>`<tr><td>${esc(n)}</td><td>${r} of ${t}</td></tr>`).join('')}<tr><th>Correct answers</th><th>${c.right_n} of ${c.total}</th></tr></table></div>
+  <footer><div><b>${esc(c.code)}</b><span>Certificate code</span></div><p>Check at ${esc(link)}</p></footer><p class="fine">Result of an online practice test taken without supervision. The percentage is marks scored after any negative marking. It is not an official score or qualification, and no exam owner issues or endorses it. Writing and speaking are not included.</p></div></div>
+  <p class="row noprint center"><button id="print">Print or save as PDF</button><button class="alt" id="copy">Copy link</button></p>`);
   $('#print').onclick=()=>window.print();
+  $('#copy').onclick=async()=>{try{await navigator.clipboard.writeText(link);$('#copy').textContent='Link copied'}catch(e){prompt('Copy this link',link)}};
 }
 async function admin(tab='stats'){
   if(CFG.user.role!=='admin'){
@@ -189,7 +262,7 @@ async function admin(tab='stats'){
   if(tab==='stats'){const s=await api('admin/stats');show(`<div class="grid">${Object.entries(s).map(([k,v])=>`<div class="card"><div class="muted">${k}</div><h2>${v}</h2></div>`).join('')}</div>`)}
   if(tab==='settings'){
     const s=await api('admin/settings');
-    const F={free_per_month:'Free mocks per month',free_per_week:'Free mocks per week',price_inr:'Price of a pack (₹)',credits_per_pack:'Mocks in a pack',razorpay_key_id:'Razorpay key ID',razorpay_key_secret:'Razorpay key secret',adsense_client:'AdSense publisher ID (ca-pub-…)',ad_slot_home:'Ad slot: home',ad_slot_exam:'Ad slot: exam page',ad_slot_result:'Ad slot: result page',ai_provider:'AI provider (anthropic or openai)',ai_model:'AI model',ai_base_url:'AI base URL (optional)',ai_key:'AI API key',ai_auto_publish:'Publish AI questions without review (1 = yes)',ai_auto_fill:'Daily auto-fill by AI agent (1 = on)'};
+    const F={free_per_month:'Free mocks per month',free_per_week:'Free mocks per week',price_inr:'Price of a pack (₹)',credits_per_pack:'Mocks in a pack',razorpay_key_id:'Razorpay key ID',razorpay_key_secret:'Razorpay key secret',adsense_client:'AdSense publisher ID (ca-pub-…)',ad_slot_home:'Ad slot: home',ad_slot_exam:'Ad slot: exam page',ad_slot_result:'Ad slot: result page',ad_slot_solutions:'Ad slot: between solutions (every 10)',ad_slot_footer:'Ad slot: bottom of every page except tests',ai_provider:'AI provider (anthropic or openai)',ai_model:'AI model',ai_base_url:'AI base URL (optional)',ai_key:'AI API key',ai_auto_publish:'Publish AI questions without review (1 = yes)',ai_auto_fill:'Daily auto-fill by AI agent (1 = on)'};
     const secret=['razorpay_key_secret','ai_key'];
     show(`<form class="card" id="f">${Object.entries(F).map(([k,l])=>`<label>${l}<input name="${k}" ${secret.includes(k)?`type="password" autocomplete="new-password" placeholder="${s[k]?'Saved. Leave empty to keep':'Not set'}"`:`value="${esc(s[k])}"`}></label>`).join('')}<button>Save</button></form>`);
     $('#f').onsubmit=run(async()=>{await api('admin/settings',Object.fromEntries(new FormData($('#f'))));await boot(false);msg('Saved.')});
@@ -228,7 +301,7 @@ async function admin(tab='stats'){
     const[list,props]=await Promise.all([api('admin/op/list_exams',{}),api('admin/proposals')]);
     show(`<div class="card"><b>AI content agent</b><label>Exam<select id="e">${list.map(e=>`<option value="${esc(e.id)}">${esc(e.name)}</option>`).join('')}</select></label><label>Section<select id="s"></select></label><label>How many (max 20)<input id="n" type="number" value="10" min="1" max="20"></label><button id="gen">Generate questions</button> <button class="alt" id="chk">Check for a format change</button></div>
     <h2>Proposed format changes</h2>${props.map(p=>`<div class="card"><b>${esc(p.exam_id)}</b><p>${esc(p.note)}</p><pre class="scroll">${esc(JSON.stringify(JSON.parse(p.data).sections,null,1))}</pre><button data-p="${p.id}" data-a="1">Apply</button> <button class="alt" data-p="${p.id}" data-a="">Dismiss</button></div>`).join('')||'<p class="muted">None.</p>'}`);
-    const sec=()=>{$('#s').innerHTML=list.find(e=>e.id===$('#e').value).sections.filter(s=>!s.src.startsWith('gen:')).map(s=>`<option>${esc(s.name)}</option>`).join('')};sec();$('#e').onchange=sec;
+    const sec=()=>{$('#s').innerHTML=list.find(e=>e.id===$('#e').value).sections.filter(s=>s.src.split(',').some(x=>!x.startsWith('gen:'))).map(s=>`<option>${esc(s.name)}</option>`).join('')};sec();$('#e').onchange=sec;
     $('#gen').onclick=run(async()=>{const r=await api('admin/generate',{exam:$('#e').value,section:$('#s').value,count:+$('#n').value});msg(`${r.added} questions added${r.published?' and published.':' as drafts. Review them under Questions.'}`)});
     $('#chk').onclick=run(async()=>{const r=await api('admin/check-format',{exam:$('#e').value});if(r.changed)await admin('agent');$('#msg').textContent=r.changed?'Change proposed below.':'No change found. '+(r.note||'')});
     document.querySelectorAll('[data-p]').forEach(b=>b.onclick=run(async()=>{await api('admin/proposals',{id:+b.dataset.p,apply:!!b.dataset.a});await boot(false);await admin('agent')}));
@@ -240,18 +313,19 @@ async function admin(tab='stats'){
   }
   if(tab==='mcp'){
     const s=await api('admin/settings');
-    show(`<div class="card"><b>MCP server for admin</b><p>URL: <code>${location.origin}/mcp</code><br>Header: <code>Authorization: Bearer &lt;token&gt;</code></p><p>Token: ${s.mcp_token_hash?'one is active':'none yet'}</p><button id="t">Create new token</button><p id="out"></p><p class="muted">Tools: list_exams, upsert_exam, add_questions, list_questions, set_question_status. A new token replaces the old one.</p></div>`);
+    show(`<div class="card"><b>MCP server for admin</b><p>URL: <code>${location.origin}/mcp</code><br>Header: <code>Authorization: Bearer &lt;token&gt;</code></p><p>Token: ${s.mcp_token_hash?'one is active':'none yet'}</p><button id="t">Create new token</button><p id="out"></p><p class="muted">Tools: list_papers, save_paper, set_paper_status, list_exams, upsert_exam, add_questions, list_questions, set_question_status. A new token replaces the old one.</p></div>`);
     $('#t').onclick=run(async()=>{const r=await api('admin/mcp-token',{});$('#out').innerHTML=`Copy now, it is shown once: <code>${esc(r.token)}</code>`;msg('')});
   }
 }
 const LEGAL={privacy:`<h1>Privacy policy</h1><p>We store your name, email, a salted password hash, your test attempts, certificates and payment references. Anyone who has your certificate code can see the name, exam and score on that certificate. A login cookie keeps you signed in. Unsubmitted answers are kept in your browser. Speaking recordings are not uploaded.</p><p>Payments are processed by Razorpay; we do not see card details. If ads are enabled, Google AdSense and its partners may use cookies to show and measure ads; you can manage this in Google Ads Settings.</p><p>To see or delete your data, email support@dworld.store.</p>`,
 terms:`<h1>Terms</h1><p>MockExam offers practice tests only. Questions are original practice material and may contain mistakes; scores do not predict official results. Check the exam owner's site for the current format and rules.</p><p>Do not use medical questions as medical advice. For payment problems or refunds, email support@dworld.store.</p>`};
 async function route(){
-  clearInterval(timer);speechSynthesis?.cancel();
+  clearInterval(timer);window.speechSynthesis?.cancel();
   const[,page='',arg]=location.hash.split('/');
   try{
     if(['me','test','admin'].includes(page)&&!CFG.user){location.hash='#/login';return}
-    if(page==='exam')examPage(arg);else if(page==='login')auth(false);else if(page==='register')auth(true);
+    if(page!=='test')hall(false);$('#foot-ad').innerHTML=page==='test'||page==='login'||page==='register'||page==='admin'?'':ad('footer');
+    if(page==='exam')await examPage(arg);else if(page==='login')auth(false);else if(page==='register')auth(true);
     else if(page==='cert')await certificate(arg);else if(page==='me')await me();else if(page==='test')await test(+arg);else if(page==='admin')await admin(arg);
     else if(page==='logout'){await api('logout',{}).catch(()=>{});await boot(false);location.hash='#/'}
     else if(LEGAL[page])view(LEGAL[page]);else await home();

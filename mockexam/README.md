@@ -16,5 +16,13 @@ MCP: create a token, connect to `/mcp` with `Authorization: Bearer <token>`.
 Create `.dev.vars` with SETUP_CODE and ENC_KEY, then
 `npx wrangler dev --local-upstream 127.0.0.1:8787 --upstream-protocol http`
 
-## Full-length mocks
-`src/papers.js` holds hand-written papers (currently IELTS Academic). They seed the `papers` table once. Add more in Admin > Papers (JSON, or "AI: new mock like this", saved as a draft) or with the MCP tool `save_paper`. An exam with a live paper uses papers only; others use the question bank.
+## Content
+- `src/gens.js`: templates that compute the answer and write the solution (maths, reasoning, data sets, physics, chemistry, computer science).
+- `src/bank.js`: fact tables, grammar, vocabulary, reading passages. Private: contains answers.
+- `src/papers.js`: hand-written full papers (IELTS Academic, IELTS General Training, PTE). Private: contains answers.
+- `src/catalog.js`: exam formats. A section source such as `gen:physics*35,physfacts*10` mixes templates and bank questions.
+Raise `CONTENT` in `src/worker.js` after changing built-in content; questions added by admin, AI or MCP are kept.
+`bank.js` and `papers.js` are left out of the public repository (`content.enc` is an encrypted copy). Keep the zip safe.
+
+## Ads
+Set the AdSense publisher ID and slots in Admin > Settings. Slots: home, exam page, result, between solutions, page bottom. No ads show during a test.
