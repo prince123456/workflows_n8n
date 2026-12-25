@@ -15,3 +15,6 @@ MCP: create a token, connect to `/mcp` with `Authorization: Bearer <token>`.
 ## Local
 Create `.dev.vars` with SETUP_CODE and ENC_KEY, then
 `npx wrangler dev --local-upstream 127.0.0.1:8787 --upstream-protocol http`
+
+## Full-length mocks
+`src/papers.js` holds hand-written papers (currently IELTS Academic). They seed the `papers` table once. Add more in Admin > Papers (JSON, or "AI: new mock like this", saved as a draft) or with the MCP tool `save_paper`. An exam with a live paper uses papers only; others use the question bank.

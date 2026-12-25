@@ -52,11 +52,11 @@ async function home(){
 function examPage(id){
   const e=EXAMS.find(x=>x.id===id);if(!e)return view('<p>Exam not found.</p>');
   view(`<div class="band ${tone(e.group)}"><h1>${esc(e.name)}</h1><p>${esc(e.note)}</p></div><div class="card scroll"><b>Official format</b><table><tr><th>Section</th><th>Questions</th><th>Minutes</th></tr>${e.sections.map(s=>`<tr><td>${esc(s.name)}</td><td>${s.q}</td><td>${s.min}</td></tr>`).join('')}</table></div>
-  <p class="muted">Each mock here currently has ${e.perMock} of ${e.fullSize} questions, ${e.minutes} minutes, marking +${e.plus} / -${e.minus}. ${e.repeats?'Some sections reuse questions across mocks while the bank grows.':''}</p>
+  ${e.complete?'<p class="card"><b>Full-length mock.</b> Section by section, with its own timer and instructions, like exam day.</p>':''}${e.complete?'':`<p class="muted">Each mock here currently has ${e.perMock} of ${e.fullSize} questions, ${e.minutes} minutes, marking +${e.plus} / -${e.minus}. ${e.repeats?'Some sections reuse questions across mocks while the bank grows.':''}</p>`}
   <p id="msg" class="err"></p>${ad('exam')}<h2>Mock tests</h2><div class="pal">${Array.from({length:e.mocks},(_,i)=>`<button data-n="${i+1}">${i+1}</button>`).join('')}</div>`);
   document.querySelectorAll('.pal button').forEach(b=>b.onclick=async()=>{
     if(!CFG.user){location.hash='#/login';return}
-    if(!confirm(`Start mock ${b.dataset.n}? The timer starts now.`))return;
+    if(!confirm(`Start mock ${b.dataset.n}? Set aside ${e.minutes} minutes.`))return;
     try{const r=await api('start',{exam:id,mock:+b.dataset.n});location.hash='#/test/'+r.id}
     catch(err){$('#msg').innerHTML=esc(err.message)+(err.status===402?' <a href="#/me">Buy more mocks</a>':'')}
   });
@@ -95,63 +95,94 @@ async function me(){
     }catch(e){$('#msg').textContent=e.message}
   };
 }
-function speak(t){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-GB';u.rate=.95;speechSynthesis.speak(u)}
+// Read a script sentence by sentence (long utterances get cut off), with a different pitch per speaker.
+function speak(script,done){
+  speechSynthesis.cancel();const who=[];
+  const lines=script.split('\n').flatMap(line=>{const m=/^(\w+): (.*)$/.exec(line);if(m&&!who.includes(m[1]))who.push(m[1]);const pitch=m?[1,1.35,.75][who.indexOf(m[1])%3]:1;return((m?m[2]:line).match(/[^.?!]+[.?!]*/g)||[]).map(x=>({x,pitch}))});
+  lines.forEach((l,i)=>{const u=new SpeechSynthesisUtterance(l.x);u.lang='en-GB';u.rate=.95;u.pitch=l.pitch;if(i===lines.length-1)u.onend=done;speechSynthesis.speak(u)});
+}
+const words=t=>(String(t).trim().match(/\S+/g)||[]).length;
 async function test(id){
   const a=await api('attempt/'+id);
   if(a.submitted)return result(a);
-  const key='mx'+id;let ans=[];try{ans=JSON.parse(localStorage.getItem(key))||[]}catch(e){}
-  let i=0,sent=false;const end=Date.now()+a.left,P=a.paper;
+  const S=a.paper.sections,key='mx'+id;
+  let st={};try{st=JSON.parse(store.get(key))||{}}catch(e){}
+  if(Array.isArray(st)||!st.ans)st={ans:Array.isArray(st)?st:[],si:0,pi:0,end:0,played:{}};
+  const ans=st.ans,save=()=>store.set(key,JSON.stringify(st));
+  let sent=false,n=0;const offset=S.map(s=>{const o=n;s.parts.forEach(t=>n+=t.questions.length);return o});
   async function submit(){
-    if(sent)return;sent=true;clearInterval(timer);
-    try{await api('attempt/'+id,{answers:P.map((_,k)=>ans[k]??null)});try{localStorage.removeItem(key)}catch(e){}await test(id)}
-    catch(e){sent=false;alert('Could not submit: '+e.message+'. Press Submit again.')}
+    if(sent)return;sent=true;clearInterval(timer);speechSynthesis.cancel();
+    try{await api('attempt/'+id,{answers:Array.from({length:n},(_,k)=>ans[k]??null)});try{localStorage.removeItem(key)}catch(e){}await test(id);window.scrollTo(0,0)}
+    catch(e){sent=false;alert('Could not submit: '+e.message+'. Press the finish button again.')}
   }
-  const save=()=>{try{localStorage.setItem(key,JSON.stringify(ans))}catch(e){}};
+  const finishSection=()=>{if(st.si<S.length-1){st.si++;st.pi=0;st.end=0;save();draw();window.scrollTo(0,0)}else submit()};
+  function intro(){
+    const s=S[st.si],count=s.parts.reduce((t,p)=>t+p.questions.length,0);
+    view(`<div class="card hall"><h1>Section ${st.si+1} of ${S.length}: ${esc(s.name)}</h1><p>${esc(s.intro||'Answer every question. You cannot return to a section once you finish it.')}</p><table><tr><th>Time</th><td>${s.minutes} minutes</td></tr><tr><th>Parts</th><td>${s.parts.length}</td></tr><tr><th>Questions</th><td>${count}</td></tr></table><p class="muted">The timer starts when you press the button. You cannot return to a finished section.</p><button id="go">Start ${esc(s.name)}</button></div>`);
+    $('#go').onclick=()=>{st.end=Date.now()+s.minutes*60e3;save();draw();window.scrollTo(0,0)};
+  }
   function draw(){
-    const q=P[i],choice=q.type==='mcq'||q.type==='listen';
-    view(`<div class="bar"><b>${esc(q.section)} · ${i+1}/${P.length}</b><span id="t"></span><button id="end">Submit</button></div><div class="card">
-    ${q.type==='listen'?`<button class="alt" id="play">▶ Play audio</button>`:q.passage?`<div class="passage">${esc(clean(q.passage))}</div>`:''}
-    <p class="stem">${esc(q.stem)}</p>
-    ${choice?q.options.map((o,k)=>`<label class="opt"><input type="radio" name="o" value="${k}" ${ans[i]===k?'checked':''}>${esc(o)}</label>`).join(''):
-    q.type==='write'?`<textarea rows="12" id="w" placeholder="Write your answer…">${esc(ans[i]||'')}</textarea><div class="muted" id="wc"></div>`:
-    `<button class="alt" id="rec">● Record answer</button> <audio id="au" controls hidden></audio><p class="muted">The recording stays on your device for self-review and is not uploaded.</p>`}
-    </div><p><button class="alt" id="prev" ${i?'':'disabled'}>Previous</button> <button id="next" ${i<P.length-1?'':'disabled'}>Next</button></p><div class="pal">${P.map((_,k)=>`<button data-k="${k}" class="${ans[k]!=null&&ans[k]!==''?'done':''} ${k===i?'cur':''}">${k+1}</button>`).join('')}</div>`);
+    if(!st.end)return intro();
+    const s=S[st.si],part=s.parts[st.pi];
+    let k=offset[st.si];s.parts.slice(0,st.pi).forEach(t=>k+=t.questions.length);
+    const num=i=>i-offset[st.si]+1,listening=!!part.script||part.questions.some(q=>q.type==='listen');
+    const qhtml=part.questions.map((q,j)=>{const i=k+j,v=ans[i];return`<div class="q" id="q${i}"><p class="stem"><span class="qn">${num(i)}</span> ${esc(q.stem)}</p>
+      ${q.type==='listen'&&!part.script?`<button class="alt" data-say="${j}">▶ Play audio</button>`:q.passage&&q.type!=='listen'?`<div class="passage">${esc(clean(q.passage))}</div>`:''}
+      ${q.type==='gap'?`<input data-i="${i}" value="${esc(v??'')}" autocomplete="off" spellcheck="false" aria-label="Answer ${num(i)}">`:q.type==='write'?`<textarea rows="14" data-i="${i}">${esc(v??'')}</textarea><div class="muted" data-wc="${i}">${words(v??'')} words</div>`:q.type==='speak'?`<button class="alt" data-rec="${i}">● Record answer</button> <audio controls hidden data-au="${i}"></audio>`:q.options.map((o,x)=>`<label class="opt"><input type="radio" name="o${i}" data-i="${i}" value="${x}" ${v===x?'checked':''}>${esc(o)}</label>`).join('')}</div>`}).join('');
+    const total=s.parts.reduce((t,p)=>t+p.questions.length,0);
+    view(`<div class="bar"><b>${esc(s.name)} (${st.si+1}/${S.length})</b><span id="t" role="timer"></span><button id="end">${st.si<S.length-1?'Finish section':'Submit test'}</button></div>
+    ${s.parts.length>1?`<div class="chips">${s.parts.map((p,x)=>`<button data-part="${x}" class="${x===st.pi?'on':''}">${esc(p.title.split(':')[0])}</button>`).join('')}</div>`:''}
+    <h2>${esc(part.title)}</h2>${part.intro?`<p>${esc(part.intro)}</p>`:''}
+    ${part.script?`<p><button id="play" ${st.played[st.si+'.'+st.pi]?'disabled':''}>▶ Play recording (once)</button> <span class="muted" id="playing"></span></p>`:''}
+    <div class="${part.passage?'split':''}">${part.passage?`<div class="card reading">${esc(part.passage)}</div>`:''}<div class="card questions">${qhtml}</div></div>
+    <div class="pal">${Array.from({length:total},(_,x)=>{const i=offset[st.si]+x;return`<button data-go="${i}" class="${ans[i]!=null&&ans[i]!==''?'done':''}">${x+1}</button>`}).join('')}</div>`);
     tick();
-    document.querySelectorAll('[name=o]').forEach(r=>r.onchange=()=>{ans[i]=+r.value;save()});
-    if($('#w')){const wc=()=>$('#wc').textContent=($('#w').value.trim().match(/\S+/g)||[]).length+' words';wc();$('#w').oninput=()=>{ans[i]=$('#w').value;save();wc()}}
-    if($('#play'))$('#play').onclick=()=>speak(q.passage);
-    if($('#rec'))$('#rec').onclick=async()=>{
-      const b=$('#rec');
+    const mark=i=>{const b=$(`[data-go="${i}"]`);if(b)b.classList.toggle('done',ans[i]!=null&&ans[i]!=='')};
+    document.querySelectorAll('[data-i]').forEach(el=>el.oninput=el.onchange=()=>{const i=+el.dataset.i;ans[i]=el.type==='radio'?+el.value:el.value;save();mark(i);const wc=$(`[data-wc="${i}"]`);if(wc)wc.textContent=words(el.value)+' words'});
+    document.querySelectorAll('[data-say]').forEach(b=>b.onclick=()=>speak(part.questions[b.dataset.say].passage));
+    if($('#play'))$('#play').onclick=()=>{if(!window.speechSynthesis)return alert('This browser cannot play audio.');st.played[st.si+'.'+st.pi]=1;save();$('#play').disabled=true;$('#playing').textContent='Playing…';speak(part.script,()=>{const p=$('#playing');if(p)p.textContent='Recording finished.'})};
+    document.querySelectorAll('[data-rec]').forEach(b=>b.onclick=async()=>{
       if(b.rec){b.rec.stop();return}
       try{
-        const stream=await navigator.mediaDevices.getUserMedia({audio:true}),rec=new MediaRecorder(stream),chunks=[],k=i;
+        const stream=await navigator.mediaDevices.getUserMedia({audio:true}),rec=new MediaRecorder(stream),chunks=[],i=+b.dataset.rec;
         rec.ondataavailable=e=>chunks.push(e.data);
-        rec.onstop=()=>{stream.getTracks().forEach(t=>t.stop());const au=$('#au');if(au&&i===k){au.src=URL.createObjectURL(new Blob(chunks,{type:rec.mimeType}));au.hidden=false;b.textContent='● Record again'}b.rec=null;ans[k]='(recorded)';save()};
+        rec.onstop=()=>{stream.getTracks().forEach(t=>t.stop());const au=$(`[data-au="${i}"]`);if(au){au.src=URL.createObjectURL(new Blob(chunks,{type:rec.mimeType}));au.hidden=false;b.textContent='● Record again'}b.rec=null;ans[i]='(recorded)';save();mark(i)};
         rec.start();b.rec=rec;b.textContent='■ Stop';
       }catch(e){alert('Microphone is not available.')}
-    };
-    const go=k=>{speechSynthesis.cancel();i=k;draw()};
-    $('#prev').onclick=()=>go(i-1);$('#next').onclick=()=>go(i+1);
-    document.querySelectorAll('.pal button').forEach(b=>b.onclick=()=>go(+b.dataset.k));
-    $('#end').onclick=()=>{if(confirm('Submit your test?'))submit()};
+    });
+    const showPart=x=>{speechSynthesis.cancel();st.pi=x;save();draw()};
+    document.querySelectorAll('[data-part]').forEach(b=>b.onclick=()=>{showPart(+b.dataset.part);window.scrollTo(0,0)});
+    document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const i=+b.dataset.go;let o=offset[st.si],x=0;while(i>=o+s.parts[x].questions.length){o+=s.parts[x].questions.length;x++}if(x!==st.pi)showPart(x);$('#q'+i).scrollIntoView({block:'center'})});
+    $('#end').onclick=()=>{const left=Array.from({length:total},(_,x)=>ans[offset[st.si]+x]).filter(v=>v==null||v==='').length;if(confirm(`${left?left+' question(s) unanswered. ':''}Finish ${s.name}? You cannot come back.`))finishSection()};
   }
-  function tick(){const s=Math.max(0,Math.round((end-Date.now())/1000)),t=$('#t');if(t)t.textContent=`⏱ ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;if(!s)submit()}
+  function tick(){
+    if(!st.end)return;
+    const left=Math.max(0,Math.round((st.end-Date.now())/1000)),t=$('#t');
+    if(t){t.textContent=`⏱ ${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`;t.className=left<300?'err':''}
+    if(!left){speechSynthesis.cancel();finishSection()}
+  }
   draw();clearInterval(timer);timer=setInterval(tick,1000);
 }
 function result(a){
   const e=EXAMS.find(x=>x.id===a.exam),sec={};
-  a.paper.forEach((q,i)=>{if(!q.options.length)return;const x=sec[q.section]||(sec[q.section]=[0,0]);x[1]++;if(a.answers[i]===q.answer)x[0]++});
+  let i=0;const review=a.paper.sections.map(s=>{const rows=s.parts.map(t=>`<h3>${esc(t.title)}</h3>${t.passage||t.script?`<details class="card"><summary>${t.script?'Show recording script':'Show passage'}</summary><div class="reading">${esc(t.passage||t.script)}</div></details>`:''}`+t.questions.map((q,j)=>{
+      const k=i++,v=a.answers[k],ok=a.marks[k];if(ok!==null){const x=sec[s.name]||(sec[s.name]=[0,0]);x[1]++;if(ok)x[0]++}
+      return`<div class="card"><div class="muted">${esc(s.name)}, question ${j+1}</div>${q.passage?`<div class="passage">${esc(clean(q.passage))}</div>`:''}<p class="stem">${esc(q.stem)}</p>${q.options.length?q.options.map((o,x)=>`<label class="opt ${x===q.answer?'right':v===x?'wrong':''}">${x===q.answer?'✓ ':v===x?'✗ ':''}${esc(o)}</label>`).join(''):q.type==='gap'?`<label class="opt ${ok?'right':'wrong'}">${ok?'✓':'✗'} Your answer: ${esc(v||'none')}</label>${ok?'':`<p>Correct answer: <b>${esc(q.answer[0])}</b></p>`}`:`<div class="passage">${esc(v||'Not answered')}</div>`}${q.explain?`<p class="muted">${esc(q.explain)}</p>`:''}</div>`}).join('')).join('');return`<h2>${esc(s.name)}</h2>${rows}`}).join('');
   const v=a.max?Math.max(0,Math.round(a.score/a.max*100)):0;
-  view(`<h1>${esc(e?.name||a.exam)}, mock ${a.mock}</h1><div class="desk"><section class="panel score"><div class="ring" style="--v:${v}"><b>${v}%</b></div><div><h2>${a.score} of ${a.max}</h2><p>${v>=80?'Strong work. Try the next mock while it is fresh.':v>=50?'A solid base. Read the explanations for the misses.':'Every miss below is something to learn today.'}</p><a class="btn" href="#/exam/${esc(a.exam)}">Try another mock</a></div></section>
-  <section class="panel"><h2>By section</h2>${Object.entries(sec).map(([n,[r,t]])=>`<div class="meter"><span>${esc(n)}</span><b>${r}/${t}</b><i><em style="width:${Math.round(r/t*100)}%"></em></i></div>`).join('')}<p class="muted">Practice score, not an official band. Writing and speaking are for self-review.</p></section></div>${ad('result')}<h2>Answers and explanations</h2>`+
-  a.paper.map((q,i)=>`<div class="card"><div class="muted">${esc(q.section)} · Q${i+1}</div>${q.passage?`<div class="passage">${esc(clean(q.passage))}</div>`:''}<p class="stem">${esc(q.stem)}</p>${q.options.length?q.options.map((o,k)=>`<label class="opt ${k===q.answer?'right':a.answers[i]===k?'wrong':''}">${k===q.answer?'✓ ':a.answers[i]===k?'✗ ':''}${esc(o)}</label>`).join('')+`<p class="muted">${esc(q.explain)}</p>`:`<div class="passage">${esc(a.answers[i]||'Not answered')}</div>`}</div>`).join(''));
+  view(`<h1>${esc(e?.name||a.exam)}, mock ${a.mock}</h1><div class="desk"><section class="panel score"><div class="ring" style="--v:${v}"><b>${v}%</b></div><div><h2>${a.score} of ${a.max}</h2><p>${v>=80?'Strong work.':v>=50?'A solid base. Read the explanations for the misses.':'Every miss below is something to learn today.'}</p>${a.cert?`<a class="btn sun" href="#/cert/${esc(a.cert)}">View certificate</a>`:'<p class="muted">Answer at least half of the questions to earn a certificate.</p>'}</div></section>
+  <section class="panel"><h2>By section</h2>${Object.entries(sec).map(([n,[r,t]])=>`<div class="meter"><span>${esc(n)}</span><b>${r}/${t}</b><i><em style="width:${Math.round(r/t*100)}%"></em></i></div>`).join('')}<p class="muted">Practice score, not an official band. Writing and speaking are for self-review.</p></section></div>${ad('result')}${review}`);
+}
+async function certificate(code){
+  const c=await api('cert?code='+encodeURIComponent(code||''));
+  view(`<div class="cert"><p class="brand">MockExam by Dworld Technology</p><h1>Certificate of practice</h1><p>This records that</p><h2>${esc(c.name)}</h2><p>completed ${esc(c.exam)} practice mock ${c.mock_no} and scored</p><p class="pct">${c.pct}%</p><p>${c.right_n} of ${c.total} auto-marked questions correct, on ${date(c.issued)}</p><p class="fine">A practice result from an independent website. It is not an official score or qualification, and is not issued or endorsed by any exam owner. Writing and speaking are not included. The test was taken online without supervision.</p><p class="fine">Certificate code ${esc(c.code)}. Check it at ${esc(location.origin)}/#/cert/${esc(c.code)}</p></div><p class="noprint"><button id="print">Print or save as PDF</button></p>`);
+  $('#print').onclick=()=>window.print();
 }
 async function admin(tab='stats'){
   if(CFG.user.role!=='admin'){
     view(`<div class="card" style="max-width:420px;margin:auto"><h1>Admin setup</h1><p>Enter the one-time setup code to make this account the admin.</p><input id="code" autocomplete="off"><button id="go">Activate</button><p class="err" id="msg"></p></div>`);
     $('#go').onclick=async()=>{try{await api('admin/claim',{code:$('#code').value.trim()});await boot(false);admin()}catch(e){$('#msg').textContent=e.message}};return;
   }
-  const head=`<h1>Admin</h1><p class="tabs">${['stats','settings','exams','questions','agent','users','mcp'].map(t=>`<a href="#/admin/${t}">${t[0].toUpperCase()+t.slice(1)}</a>`).join('')}</p>`;
+  const head=`<h1>Admin</h1><p class="tabs">${['stats','settings','exams','papers','questions','agent','users','mcp'].map(t=>`<a href="#/admin/${t}">${t[0].toUpperCase()+t.slice(1)}</a>`).join('')}</p>`;
   const msg=t=>{$('#msg').textContent=t};
   const run=f=>async ev=>{ev?.preventDefault();try{msg('Working…');await f()}catch(e){msg(e.message)}};
   const show=h=>view(head+'<p id="msg" role="status"></p>'+h);
@@ -166,8 +197,21 @@ async function admin(tab='stats'){
   if(tab==='exams'){
     const list=await api('admin/op/list_exams',{});
     show(`<div class="card scroll"><table><tr><th>Exam</th><th>Mocks</th><th>Bank per section</th><th></th></tr>${list.map((e,i)=>`<tr><td>${esc(e.name)}${e.active?'':' (hidden)'}</td><td>${e.mocks}</td><td>${e.bank.join(', ')}</td><td><button class="alt" data-i="${i}">Edit</button></td></tr>`).join('')}</table></div><div class="card"><b>Edit or add an exam (JSON)</b><textarea id="j" rows="16" spellcheck="false"></textarea><label><input type="checkbox" id="on" checked>Visible to users</label><p><button id="save">Save exam</button></p></div>`);
-    document.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const{active,mocks,perMock,fullSize,minutes,repeats,bank,...e}=list[b.dataset.i];$('#j').value=JSON.stringify(e,null,2);$('#on').checked=!!active;$('#j').scrollIntoView()});
+    document.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const{active,mocks,perMock,fullSize,minutes,repeats,bank,complete,...e}=list[b.dataset.i];$('#j').value=JSON.stringify(e,null,2);$('#on').checked=!!active;$('#j').scrollIntoView()});
     $('#save').onclick=run(async()=>{await api('admin/op/upsert_exam',{exam:JSON.parse($('#j').value),active:$('#on').checked});await boot(false);msg('Saved.')});
+  }
+  if(tab==='papers'){
+    const rows=await api('admin/op/list_papers',{}),P=rows.map(r=>JSON.parse(r.data));
+    show(`<div class="card scroll"><b>Full-length mocks</b><table>${rows.map((r,i)=>`<tr><td>${esc(r.exam_id)}<br>${esc(P[i].title)}<br><span class="muted">${esc(r.status)}</span></td><td><button class="alt" data-v="${i}">View / copy</button> <button data-st="${r.status==='live'?'draft':'live'}" data-id="${r.id}">${r.status==='live'?'Unpublish':'Publish'}</button> <button class="alt" data-st="delete" data-id="${r.id}">Delete</button> <button class="alt" data-ai="${i}">AI: new mock like this</button></td></tr>`).join('')}</table></div>
+    <div class="card"><b>Add a full mock (JSON)</b><label>Exam id<input id="ex" placeholder="ielts-ac"></label><textarea id="j" rows="14" spellcheck="false"></textarea><button id="add">Save as draft</button></div>`);
+    document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{$('#ex').value=rows[b.dataset.v].exam_id;$('#j').value=JSON.stringify(P[b.dataset.v],null,1);$('#j').scrollIntoView()});
+    document.querySelectorAll('[data-st]').forEach(b=>b.onclick=run(async()=>{if(b.dataset.st==='delete'&&!confirm('Delete this mock for good?'))return msg('');await api('admin/op/set_paper_status',{id:+b.dataset.id,status:b.dataset.st});await boot(false);await admin('papers')}));
+    document.querySelectorAll('[data-ai]').forEach(b=>b.onclick=run(async()=>{
+      const i=+b.dataset.ai,copy=JSON.parse(rows[i].data);copy.title=P[i].title+' (AI draft)';
+      for(let s=0;s<copy.sections.length;s++)for(let t=0;t<copy.sections[s].parts.length;t++){msg(`Writing ${copy.sections[s].name}, part ${t+1}. Keep this page open.`);copy.sections[s].parts[t]=await api('admin/generate-part',{paper:rows[i].id,section:s,part:t})}
+      await api('admin/op/save_paper',{exam:rows[i].exam_id,paper:copy});await admin('papers');$('#msg').textContent='Draft saved. Check every answer before publishing.';
+    }));
+    $('#add').onclick=run(async()=>{await api('admin/op/save_paper',{exam:$('#ex').value.trim(),paper:JSON.parse($('#j').value)});await admin('papers')});
   }
   if(tab==='questions'){
     const load=async(status='draft',offset=0)=>{
@@ -200,7 +244,7 @@ async function admin(tab='stats'){
     $('#t').onclick=run(async()=>{const r=await api('admin/mcp-token',{});$('#out').innerHTML=`Copy now, it is shown once: <code>${esc(r.token)}</code>`;msg('')});
   }
 }
-const LEGAL={privacy:`<h1>Privacy policy</h1><p>We store your name, email, a salted password hash, your test attempts and payment references. A login cookie keeps you signed in. Unsubmitted answers are kept in your browser. Speaking recordings are not uploaded.</p><p>Payments are processed by Razorpay; we do not see card details. If ads are enabled, Google AdSense and its partners may use cookies to show and measure ads; you can manage this in Google Ads Settings.</p><p>To see or delete your data, email support@dworld.store.</p>`,
+const LEGAL={privacy:`<h1>Privacy policy</h1><p>We store your name, email, a salted password hash, your test attempts, certificates and payment references. Anyone who has your certificate code can see the name, exam and score on that certificate. A login cookie keeps you signed in. Unsubmitted answers are kept in your browser. Speaking recordings are not uploaded.</p><p>Payments are processed by Razorpay; we do not see card details. If ads are enabled, Google AdSense and its partners may use cookies to show and measure ads; you can manage this in Google Ads Settings.</p><p>To see or delete your data, email support@dworld.store.</p>`,
 terms:`<h1>Terms</h1><p>MockExam offers practice tests only. Questions are original practice material and may contain mistakes; scores do not predict official results. Check the exam owner's site for the current format and rules.</p><p>Do not use medical questions as medical advice. For payment problems or refunds, email support@dworld.store.</p>`};
 async function route(){
   clearInterval(timer);speechSynthesis?.cancel();
@@ -208,7 +252,7 @@ async function route(){
   try{
     if(['me','test','admin'].includes(page)&&!CFG.user){location.hash='#/login';return}
     if(page==='exam')examPage(arg);else if(page==='login')auth(false);else if(page==='register')auth(true);
-    else if(page==='me')await me();else if(page==='test')await test(+arg);else if(page==='admin')await admin(arg);
+    else if(page==='cert')await certificate(arg);else if(page==='me')await me();else if(page==='test')await test(+arg);else if(page==='admin')await admin(arg);
     else if(page==='logout'){await api('logout',{}).catch(()=>{});await boot(false);location.hash='#/'}
     else if(LEGAL[page])view(LEGAL[page]);else await home();
     fillAds();window.scrollTo(0,0);
