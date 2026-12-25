@@ -117,6 +117,34 @@ async function quota(env,user,cfg){
   const next=!free&&month<perM&&week.length?week[0].started+7*DAY:null;
   return{free,usedMonth:month,perMonth:perM,perWeek:perW,nextFree:next,credits:user.credits,price:Number(cfg.price_inr),pack:Number(cfg.credits_per_pack),canPay:!!(cfg.razorpay_key_id&&cfg.razorpay_key_secret)};
 }
+const today=(t=Date.now())=>Math.floor((t+19800000)/DAY); // day number in IST
+const active=(env,id)=>db(env).run('INSERT OR IGNORE INTO activity(user_id,day) VALUES(?,?)',id,today());
+// One free question a day, the same for everyone preparing for that exam.
+async function daily(env,examId){
+  const list=await db(env).all('SELECT data FROM exams WHERE active=1 ORDER BY rowid');
+  const exam=JSON.parse((list.find(r=>JSON.parse(r.data).id===examId)||list[0]).data);
+  const counts=await poolCounts(env),day=today();
+  const banks=exam.sections.filter(s=>!s.src.startsWith('gen:')&&s.type==='mcq'&&counts[s.src]);
+  let q,section;
+  if(banks.length){
+    const s=banks[day%banks.length];section=s.name;
+    q=await db(env).one("SELECT passage,stem,options,answer,explain FROM questions WHERE pool=? AND status='live' AND type='mcq' ORDER BY id LIMIT 1 OFFSET ?",s.src,day%counts[s.src]);
+    if(q)q.options=JSON.parse(q.options);
+  }
+  if(!q){section='Quick practice';q=generate('quant',`daily|${exam.id}|${day}`)}
+  const r=rng(`${exam.id}|${day}`),order=q.options.map((_,k)=>[r(),k]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+  return{exam:exam.id,name:exam.name,section,day,passage:q.passage,stem:q.stem,options:order.map(k=>q.options[k]),answer:order.indexOf(q.answer),explain:q.explain};
+}
+async function progress(env,user){
+  const q=db(env);
+  const days=(await q.all('SELECT day FROM activity WHERE user_id=? ORDER BY day DESC LIMIT 400',user.id)).map(r=>r.day);
+  const has=new Set(days);let streak=0,d=today();if(!has.has(d))d--;while(has.has(d)){streak++;d--}
+  const done=await q.all('SELECT paper,answers FROM attempts WHERE user_id=? AND submitted IS NOT NULL ORDER BY id DESC LIMIT 10',user.id);
+  const sec={};
+  for(const a of done){const ans=JSON.parse(a.answers);JSON.parse(a.paper).paper.forEach((it,i)=>{if(it.type!=='mcq'&&it.type!=='listen')return;const x=sec[it.section]||(sec[it.section]={name:it.section,right:0,total:0});x.total++;if(ans[i]===it.answer)x.right++})}
+  const total=(await q.one('SELECT COUNT(*) n FROM attempts WHERE user_id=? AND submitted IS NOT NULL',user.id)).n;
+  return{streak,today:today(),days:days.filter(x=>x>today()-28),total,sections:Object.values(sec),goal:await q.one('SELECT exam_id,exam_date FROM prefs WHERE user_id=?',user.id)};
+}
 async function currentUser(req,env){
   const t=/(?:^|; )sid=([a-f0-9]{64})/.exec(req.headers.get('cookie')||'')?.[1];
   if(!t)return null;
@@ -228,6 +256,7 @@ async function api(req,env,url){
   const user=await currentUser(req,env),cfg=await settings(env);
   if(path==='config')return json({user:pub(user),ads:{client:cfg.adsense_client,home:cfg.ad_slot_home,exam:cfg.ad_slot_exam,result:cfg.ad_slot_result},freePerMonth:+cfg.free_per_month,freePerWeek:+cfg.free_per_week,price:+cfg.price_inr,pack:+cfg.credits_per_pack});
   if(path==='exams')return json((await overview(env)).filter(e=>e.active));
+  if(path==='daily'&&method==='GET')return json(await daily(env,url.searchParams.get('exam')));
   if(method==='POST'&&(path==='register'||path==='login')){
     await throttle(env,path+':'+ip,path==='login'?10:5,15*60e3);
     const email=String(body.email||'').trim().toLowerCase(),pass=String(body.password||'');
@@ -248,7 +277,24 @@ async function api(req,env,url){
   }
   if(!user)throw new Fail('Please log in',401);
   if(path==='logout'){await q.run('DELETE FROM sessions WHERE user_id=?',user.id);return json({ok:true},200,{'set-cookie':'sid=; Path=/; HttpOnly; Secure; Max-Age=0'})}
-  if(path==='me')return json({user:pub(user),quota:await quota(env,user,cfg),attempts:await q.all('SELECT id,exam_id,mock_no,score,max,started,submitted FROM attempts WHERE user_id=? ORDER BY id DESC LIMIT 50',user.id)});
+  if(path==='daily'){await active(env,user.id);return json({ok:true})}
+  if(path==='goal'&&method==='POST'){
+    const date=/^\d{4}-\d{2}-\d{2}$/.test(body.date||'')?body.date:'';
+    if(!await q.one('SELECT 1 x FROM exams WHERE id=?',String(body.exam)))throw new Fail('Choose an exam');
+    await q.run('INSERT INTO prefs(user_id,exam_id,exam_date) VALUES(?,?,?) ON CONFLICT(user_id) DO UPDATE SET exam_id=excluded.exam_id,exam_date=excluded.exam_date',user.id,String(body.exam),date);
+    return json({ok:true});
+  }
+  if(path==='password'&&method==='POST'){
+    await throttle(env,'pw:'+user.id,5,15*60e3);
+    const next=String(body.next||'');
+    if(next.length<8||next.length>200)throw new Fail('Use at least 8 characters');
+    if(!safeEq(await pbkdf(env,String(body.current||''),user.salt),user.pass))throw new Fail('Current password is wrong');
+    const salt=rand(16);
+    await q.run('UPDATE users SET pass=?,salt=? WHERE id=?',await pbkdf(env,next,salt),salt,user.id);
+    await q.run('DELETE FROM sessions WHERE user_id=?',user.id);
+    return json({ok:true},200,await newSession(env,user.id));
+  }
+  if(path==='me')return json({progress:await progress(env,user),user:pub(user),quota:await quota(env,user,cfg),attempts:await q.all('SELECT id,exam_id,mock_no,score,max,started,submitted FROM attempts WHERE user_id=? ORDER BY id DESC LIMIT 50',user.id)});
   if(path==='admin/claim'&&method==='POST'){
     await throttle(env,'claim:'+ip,5,60*60e3);
     if(await q.one("SELECT 1 x FROM users WHERE role='admin'"))throw new Fail('An admin already exists',403);
@@ -284,6 +330,7 @@ async function api(req,env,url){
       let score=0,max=0;
       p.paper.forEach((it,i)=>{if(it.type!=='mcq'&&it.type!=='listen')return;max+=exam.plus;if(ans[i]==null)return;score+=ans[i]===it.answer?exam.plus:-exam.minus});
       await q.run('UPDATE attempts SET answers=?,score=?,max=?,submitted=? WHERE id=?',JSON.stringify(ans),Math.round(score*100)/100,max,Date.now(),a.id);
+      await active(env,user.id);
       return json({ok:true});
     }
     return json({id:a.id,exam:a.exam_id,mock:a.mock_no,minutes:p.minutes,left:Math.max(0,a.started+p.minutes*60e3-Date.now()),submitted:!!a.submitted,score:a.score,max:a.max,answers:a.answers?JSON.parse(a.answers):null,paper:a.submitted?p.paper:publicPaper(p.paper)});

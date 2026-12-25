@@ -1,5 +1,6 @@
 'use strict';
 const $=s=>document.querySelector(s);
+const clean=t=>String(t||'').replace(/^Passage: /,'');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let CFG={},EXAMS=[],timer=null;
 async function api(path,body){
@@ -13,19 +14,44 @@ const ad=slot=>CFG.ads?.client&&CFG.ads[slot]?`<div class="ad"><ins class="adsby
 const fillAds=()=>document.querySelectorAll('ins.adsbygoogle:not([data-adsbygoogle-status])').forEach(()=>{try{(window.adsbygoogle=window.adsbygoogle||[]).push({})}catch(e){}});
 function nav(){
   const u=CFG.user;
-  $('#nav').innerHTML=`<a href="#/">Exams</a>`+(u?`<a href="#/me">My tests</a><a href="#/admin">${u.role==='admin'?'Admin':''}</a><a href="#/logout">Log out</a>`:`<a href="#/login">Log in</a><a class="btn" href="#/register" style="margin-left:14px">Register</a>`);
+  $('#nav').innerHTML=`<a href="#/">Exams</a>`+(u?`<a href="#/me">My study desk</a><a href="#/admin">${u.role==='admin'?'Admin':''}</a><a href="#/logout">Log out</a>`:`<a href="#/login">Log in</a><a class="btn" href="#/register" style="margin-left:14px">Register</a>`);
 }
 const date=t=>new Date(t).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
 
+const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+const TONE={'English':'t1','Study abroad':'t2','Medical':'t3','Entrance':'t4','Government':'t5'};
+const tone=g=>TONE[g]||'t1';
+const bubbles=(days,today)=>`<div class="sheet-days" role="img" aria-label="Practice days in the last 4 weeks">${Array.from({length:28},(_,i)=>`<i class="${days.includes(today-27+i)?'on':''} ${i===27?'now':''}"></i>`).join('')}</div>`;
+const daysLeft=d=>d?Math.ceil((new Date(d+'T00:00:00')-new Date().setHours(0,0,0,0))/864e5):null;
+async function dailyCard(examId){
+  const d=await api('daily?exam='+encodeURIComponent(examId||''));
+  const key=`dq-${d.day}-${d.exam}`,saved=store.get(key),picked=saved===null?null:+saved;
+  const el=$('#daily');if(!el)return;
+  el.innerHTML=`<div class="sheet-head"><h2>Today’s question</h2><select id="dx" aria-label="Exam for the daily question">${EXAMS.map(e=>`<option value="${esc(e.id)}" ${e.id===d.exam?'selected':''}>${esc(e.name)}</option>`).join('')}</select></div>
+  ${d.passage?`<div class="passage">${esc(clean(d.passage))}</div>`:''}<p class="stem">${esc(d.stem)}</p>
+  <div class="omr">${d.options.map((o,k)=>`<button data-k="${k}" ${picked!==null?'disabled':''} class="${picked===null?'':k===d.answer?'right':k===picked?'wrong':''}"><i>${'ABCD'[k]||k+1}</i><span>${esc(o)}</span></button>`).join('')}</div>
+  <p class="verdict" role="status">${picked===null?'Pick an answer. It’s free and does not use a mock.':`<b>${picked===d.answer?'Correct.':'Not this time.'}</b> ${esc(d.explain)}<br>A new question arrives tomorrow. ${CFG.user?'':'<a href="#/register">Register to keep your streak</a>'}`}</p>`;
+  $('#dx').onchange=ev=>{store.set('myexam',ev.target.value);dailyCard(ev.target.value)};
+  el.querySelectorAll('.omr button').forEach(b=>b.onclick=async()=>{store.set(key,b.dataset.k);if(CFG.user)await api('daily',{}).catch(()=>{});await dailyCard(d.exam)});
+}
 async function home(){
   const groups=[...new Set(EXAMS.map(e=>e.group))];
-  view(`<h1>Timed mock tests for ${EXAMS.length} exams</h1><p class="muted">${CFG.freePerMonth} free mocks every month (${CFG.freePerWeek} a week). Need more? ${CFG.pack} extra mocks for ₹${CFG.price}.</p><input id="find" placeholder="Search an exam…">${ad('home')}`+
-  groups.map(g=>`<section><h2>${esc(g)}</h2><div class="grid">${EXAMS.filter(e=>e.group===g).map(e=>`<a class="card" data-n="${esc(e.name.toLowerCase())}" href="#/exam/${esc(e.id)}"><b>${esc(e.name)}</b><div class="muted">${e.mocks} mock${e.mocks===1?'':'s'} ready · ${e.perMock} questions${e.repeats?' · some repeat':''}</div></a>`).join('')}</div></section>`).join(''));
-  $('#find').oninput=ev=>{const v=ev.target.value.toLowerCase();document.querySelectorAll('a.card').forEach(c=>c.hidden=!c.dataset.n.includes(v));document.querySelectorAll('section').forEach(s=>s.hidden=!s.querySelector('a.card:not([hidden])'))};
+  const m=CFG.user?await api('me'):null,goal=m?.progress.goal,mine=store.get('myexam')||goal?.exam_id||'pte';
+  view(`<div class="hero"><div><h1>One question today. Your exam, sorted by practice.</h1><p>Timed mocks for ${EXAMS.length} exams, instant answers with explanations, and a record of where you are getting better.</p>
+  ${m?`<div class="streak"><b>${m.progress.streak}</b><span>day streak</span></div>${bubbles(m.progress.days,m.progress.today)}<p><a class="btn" href="#/me">Open my study desk</a></p>`:`<p><a class="btn" href="#/register">Start practising free</a></p><p class="muted">${CFG.freePerMonth} free mocks a month, ${CFG.freePerWeek} a week. ${CFG.pack} extra for ₹${CFG.price}.</p>`}</div>
+  <div class="sheet" id="daily">Loading today’s question…</div></div>${ad('home')}
+  <h2 id="exams">Choose your exam</h2><input id="find" placeholder="Search, for example IELTS or NEET" aria-label="Search exams">
+  <div class="chips"><button class="on" data-g="">All</button>${groups.map(g=>`<button data-g="${esc(g)}">${esc(g)}</button>`).join('')}</div>
+  <div class="grid">${EXAMS.map(e=>`<a class="exam ${tone(e.group)}" data-g="${esc(e.group)}" data-n="${esc(e.name.toLowerCase())}" href="#/exam/${esc(e.id)}"><b>${esc(e.name)}</b><span>${e.mocks} mock${e.mocks===1?'':'s'}</span><span>${e.perMock} questions, ${e.minutes} min${e.repeats?', some repeat':''}</span></a>`).join('')}</div><p id="none" hidden>No exam matches that search.</p>`);
+  let g='';
+  const filter=()=>{const v=$('#find').value.toLowerCase();let n=0;document.querySelectorAll('.exam').forEach(c=>{c.hidden=!c.dataset.n.includes(v)||(g&&c.dataset.g!==g);if(!c.hidden)n++});$('#none').hidden=n>0};
+  $('#find').oninput=filter;
+  document.querySelectorAll('.chips button').forEach(b=>b.onclick=()=>{g=b.dataset.g;document.querySelectorAll('.chips button').forEach(x=>x.classList.toggle('on',x===b));filter()});
+  await dailyCard(mine);
 }
 function examPage(id){
   const e=EXAMS.find(x=>x.id===id);if(!e)return view('<p>Exam not found.</p>');
-  view(`<h1>${esc(e.name)}</h1><p>${esc(e.note)}</p><div class="card scroll"><b>Official format</b><table><tr><th>Section</th><th>Questions</th><th>Minutes</th></tr>${e.sections.map(s=>`<tr><td>${esc(s.name)}</td><td>${s.q}</td><td>${s.min}</td></tr>`).join('')}</table></div>
+  view(`<div class="band ${tone(e.group)}"><h1>${esc(e.name)}</h1><p>${esc(e.note)}</p></div><div class="card scroll"><b>Official format</b><table><tr><th>Section</th><th>Questions</th><th>Minutes</th></tr>${e.sections.map(s=>`<tr><td>${esc(s.name)}</td><td>${s.q}</td><td>${s.min}</td></tr>`).join('')}</table></div>
   <p class="muted">Each mock here currently has ${e.perMock} of ${e.fullSize} questions, ${e.minutes} minutes, marking +${e.plus} / -${e.minus}. ${e.repeats?'Some sections reuse questions across mocks while the bank grows.':''}</p>
   <p id="msg" class="err"></p>${ad('exam')}<h2>Mock tests</h2><div class="pal">${Array.from({length:e.mocks},(_,i)=>`<button data-n="${i+1}">${i+1}</button>`).join('')}</div>`);
   document.querySelectorAll('.pal button').forEach(b=>b.onclick=async()=>{
@@ -40,10 +66,27 @@ function auth(reg){
   $('#f').onsubmit=async ev=>{ev.preventDefault();try{await api(reg?'register':'login',Object.fromEntries(new FormData(ev.target)));await boot(false);location.hash='#/me'}catch(e){$('#msg').textContent=e.message}};
 }
 async function me(){
-  const d=await api('me'),q=d.quota,name=id=>EXAMS.find(e=>e.id===id)?.name||id;
-  view(`<h1>Hello, ${esc(d.user.name)}</h1><div class="card"><b>Your mocks</b><p>Free used this month: ${q.usedMonth} of ${q.perMonth} (limit ${q.perWeek} a week).<br>${q.free?'A free mock is available now.':q.nextFree?'Next free mock: '+date(q.nextFree)+'.':'Free mocks for this month are used.'}<br>Paid mocks left: <b>${q.credits}</b></p>
-  <button id="buy" ${q.canPay?'':'disabled'}>Buy ${q.pack} mocks for ₹${q.price}</button>${q.canPay?'':'<p class="muted">Online payment is not set up yet.</p>'}<p class="err" id="msg"></p></div>
-  <div class="card scroll"><b>History</b><table><tr><th>Exam</th><th>Mock</th><th>Date</th><th>Score</th></tr>${d.attempts.map(a=>`<tr><td>${esc(name(a.exam_id))}</td><td>${a.mock_no}</td><td>${date(a.started)}</td><td><a href="#/test/${a.id}">${a.submitted?`${a.score} / ${a.max}`:'Resume'}</a></td></tr>`).join('')||'<tr><td colspan="4">No tests yet.</td></tr>'}</table></div>`);
+  const d=await api('me'),q=d.quota,p=d.progress,name=id=>EXAMS.find(e=>e.id===id)?.name||id;
+  const goal=p.goal,left=daysLeft(goal?.exam_date);
+  const done=d.attempts.filter(a=>a.submitted&&a.max>0),pct=a=>Math.max(0,Math.round(a.score/a.max*100));
+  const best=done.length?Math.max(...done.map(pct)):null,trend=done.slice(0,10).reverse();
+  const weak=[...p.sections].sort((a,b)=>a.right/a.total-b.right/b.total);
+  const open_=d.attempts.find(a=>!a.submitted);
+  const badges=[['First mock',p.total>=1],['5 mocks',p.total>=5],['3-day streak',p.streak>=3],['7-day streak',p.streak>=7],['Scored 80%',best>=80]];
+  view(`<h1>Hello, ${esc(d.user.name)}</h1>
+  <div class="desk"><section class="panel night"><div class="streak"><b>${p.streak}</b><span>day streak</span></div>${bubbles(p.days,p.today)}<p>${p.days.includes(p.today)?'Today is filled in. Come back tomorrow.':'Answer today’s question or finish a mock to fill today.'}</p><a class="btn sun" href="#/">Today’s question</a></section>
+  <section class="panel">${goal&&left!==null&&left>=0?`<div class="streak"><b>${left}</b><span>days to ${esc(name(goal.exam_id))}</span></div>`:'<h2>Set your exam date</h2>'}
+  <form id="goal"><label>My exam<select name="exam">${EXAMS.map(e=>`<option value="${esc(e.id)}" ${e.id===goal?.exam_id?'selected':''}>${esc(e.name)}</option>`).join('')}</select></label><label>Exam date<input type="date" name="date" value="${esc(goal?.exam_date||'')}"></label><button>Save exam date</button></form></section></div>
+  ${open_?`<section class="panel resume"><span>You have an unfinished ${esc(name(open_.exam_id))} mock ${open_.mock_no}.</span><a class="btn" href="#/test/${open_.id}">Resume test</a></section>`:goal?`<section class="panel resume"><span>Ready for your next ${esc(name(goal.exam_id))} mock?</span><a class="btn" href="#/exam/${esc(goal.exam_id)}">Pick a mock</a></section>`:''}
+  <div class="desk"><section class="panel"><h2>Your last scores</h2>${trend.length?`<div class="trend">${trend.map(a=>`<a href="#/test/${a.id}" title="${esc(name(a.exam_id))}: ${pct(a)}%"><i style="height:${Math.max(4,pct(a))}%"></i><span>${pct(a)}</span></a>`).join('')}</div><p class="muted">Percent, oldest to newest. Best so far: ${best}%.</p>`:'<p>Finish one mock and your score chart starts here.</p>'}</section>
+  <section class="panel"><h2>Work on these next</h2>${weak.length?weak.slice(0,4).map(x=>{const v=Math.round(x.right/x.total*100);return`<div class="meter"><span>${esc(x.name)}</span><b>${v}%</b><i><em style="width:${v}%"></em></i></div>`}).join(''):'<p>Your weakest sections show here after your first mock.</p>'}</section></div>
+  <section class="panel"><h2>Badges</h2><div class="badges">${badges.map(([t,on])=>`<span class="${on?'on':''}">${esc(t)}${on?'':' (locked)'}</span>`).join('')}</div></section>
+  <section class="panel"><h2>Your mocks</h2><p>Free used this month: ${q.usedMonth} of ${q.perMonth}, at most ${q.perWeek} a week. ${q.free?'A free mock is ready now.':q.nextFree?'Next free mock on '+date(q.nextFree)+'.':'Free mocks for this month are used.'} Paid mocks left: <b>${q.credits}</b>.</p>
+  <button id="buy" ${q.canPay?'':'disabled'}>Buy ${q.pack} mocks for ₹${q.price}</button>${q.canPay?'':'<p class="muted">Online payment is not set up yet.</p>'}<p class="err" id="msg"></p></section>
+  <section class="panel scroll"><h2>History</h2><table><tr><th>Exam</th><th>Mock</th><th>Date</th><th>Score</th></tr>${d.attempts.map(a=>`<tr><td>${esc(name(a.exam_id))}</td><td>${a.mock_no}</td><td>${date(a.started)}</td><td><a href="#/test/${a.id}">${a.submitted?`${a.score} / ${a.max}`:'Resume'}</a></td></tr>`).join('')||'<tr><td colspan="4">No tests yet.</td></tr>'}</table></section>
+  <section class="panel"><h2>Change password</h2><form id="pw" class="narrow"><label>Current password<input type="password" name="current" required autocomplete="current-password"></label><label>New password<input type="password" name="next" required minlength="8" autocomplete="new-password"></label><button>Change password</button><p id="pwmsg" role="status"></p></form></section>`);
+  $('#goal').onsubmit=async ev=>{ev.preventDefault();const f=Object.fromEntries(new FormData(ev.target));await api('goal',f);store.set('myexam',f.exam);await me()};
+  $('#pw').onsubmit=async ev=>{ev.preventDefault();try{await api('password',Object.fromEntries(new FormData(ev.target)));ev.target.reset();$('#pwmsg').textContent='Password changed.'}catch(e){$('#pwmsg').textContent=e.message}};
   $('#buy').onclick=async()=>{
     try{
       const o=await api('order',{});
@@ -67,7 +110,7 @@ async function test(id){
   function draw(){
     const q=P[i],choice=q.type==='mcq'||q.type==='listen';
     view(`<div class="bar"><b>${esc(q.section)} · ${i+1}/${P.length}</b><span id="t"></span><button id="end">Submit</button></div><div class="card">
-    ${q.type==='listen'?`<button class="alt" id="play">▶ Play audio</button>`:q.passage?`<div class="passage">${esc(q.passage)}</div>`:''}
+    ${q.type==='listen'?`<button class="alt" id="play">▶ Play audio</button>`:q.passage?`<div class="passage">${esc(clean(q.passage))}</div>`:''}
     <p class="stem">${esc(q.stem)}</p>
     ${choice?q.options.map((o,k)=>`<label class="opt"><input type="radio" name="o" value="${k}" ${ans[i]===k?'checked':''}>${esc(o)}</label>`).join(''):
     q.type==='write'?`<textarea rows="12" id="w" placeholder="Write your answer…">${esc(ans[i]||'')}</textarea><div class="muted" id="wc"></div>`:
@@ -96,9 +139,12 @@ async function test(id){
   draw();clearInterval(timer);timer=setInterval(tick,1000);
 }
 function result(a){
-  const e=EXAMS.find(x=>x.id===a.exam);
-  view(`<h1>${esc(e?.name||a.exam)} · Mock ${a.mock}</h1><div class="card"><h2>Score: ${a.score} / ${a.max}</h2><p class="muted">Raw practice score, not an official band or scaled score. Writing and speaking are for self-review.</p></div>${ad('result')}`+
-  a.paper.map((q,i)=>`<div class="card"><div class="muted">${esc(q.section)} · Q${i+1}</div>${q.passage?`<div class="passage">${esc(q.passage)}</div>`:''}<p class="stem">${esc(q.stem)}</p>${q.options.length?q.options.map((o,k)=>`<label class="opt ${k===q.answer?'right':a.answers[i]===k?'wrong':''}">${k===q.answer?'✓ ':a.answers[i]===k?'✗ ':''}${esc(o)}</label>`).join('')+`<p class="muted">${esc(q.explain)}</p>`:`<div class="passage">${esc(a.answers[i]||'Not answered')}</div>`}</div>`).join(''));
+  const e=EXAMS.find(x=>x.id===a.exam),sec={};
+  a.paper.forEach((q,i)=>{if(!q.options.length)return;const x=sec[q.section]||(sec[q.section]=[0,0]);x[1]++;if(a.answers[i]===q.answer)x[0]++});
+  const v=a.max?Math.max(0,Math.round(a.score/a.max*100)):0;
+  view(`<h1>${esc(e?.name||a.exam)}, mock ${a.mock}</h1><div class="desk"><section class="panel score"><div class="ring" style="--v:${v}"><b>${v}%</b></div><div><h2>${a.score} of ${a.max}</h2><p>${v>=80?'Strong work. Try the next mock while it is fresh.':v>=50?'A solid base. Read the explanations for the misses.':'Every miss below is something to learn today.'}</p><a class="btn" href="#/exam/${esc(a.exam)}">Try another mock</a></div></section>
+  <section class="panel"><h2>By section</h2>${Object.entries(sec).map(([n,[r,t]])=>`<div class="meter"><span>${esc(n)}</span><b>${r}/${t}</b><i><em style="width:${Math.round(r/t*100)}%"></em></i></div>`).join('')}<p class="muted">Practice score, not an official band. Writing and speaking are for self-review.</p></section></div>${ad('result')}<h2>Answers and explanations</h2>`+
+  a.paper.map((q,i)=>`<div class="card"><div class="muted">${esc(q.section)} · Q${i+1}</div>${q.passage?`<div class="passage">${esc(clean(q.passage))}</div>`:''}<p class="stem">${esc(q.stem)}</p>${q.options.length?q.options.map((o,k)=>`<label class="opt ${k===q.answer?'right':a.answers[i]===k?'wrong':''}">${k===q.answer?'✓ ':a.answers[i]===k?'✗ ':''}${esc(o)}</label>`).join('')+`<p class="muted">${esc(q.explain)}</p>`:`<div class="passage">${esc(a.answers[i]||'Not answered')}</div>`}</div>`).join(''));
 }
 async function admin(tab='stats'){
   if(CFG.user.role!=='admin'){
