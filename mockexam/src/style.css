@@ -1,6 +1,6 @@
 :root{--ink:#101d3f;--paper:#f4f6fb;--card:#fff;--pen:#1d4ed8;--sun:#ffc72c;--ok:#0a7a4b;--bad:#c62f38;--rev:#7a3fc4;--mut:#55608a;--line:#d8deee;--head:"Bricolage Grotesque",system-ui,sans-serif}
 *{box-sizing:border-box}[hidden]{display:none!important}
-body{margin:0;font:17px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif;background:var(--paper);color:var(--ink)}
+html,body{overflow-x:clip}body{margin:0;font:17px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif;background:var(--paper);color:var(--ink)}
 h1,h2,h3,.logo,.streak b,.ring b,dd,.seal b{font-family:var(--head);line-height:1.12;letter-spacing:-.01em}
 h1{font-size:clamp(30px,4.2vw,44px);font-weight:800;margin:.1em 0 .4em}h2{font-size:23px;margin:0 0 12px}h3{font-size:20px;margin:26px 0 10px}main>h2{margin:34px 0 12px;font-size:28px}
 a{color:var(--pen)}.muted{color:var(--mut)}.err{color:var(--bad)}.pre{white-space:pre-wrap}.center{justify-content:center}
