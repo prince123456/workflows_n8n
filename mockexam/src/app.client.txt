@@ -1,0 +1,175 @@
+'use strict';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let CFG={},EXAMS=[],timer=null;
+async function api(path,body){
+  const r=await fetch('/api/'+path,body===undefined?{}:{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
+  const d=await r.json().catch(()=>({error:'Network error'}));
+  if(!r.ok){const e=new Error(d.error||'Error');e.status=r.status;throw e}
+  return d;
+}
+const view=h=>{$('#main').innerHTML=h};
+const ad=slot=>CFG.ads?.client&&CFG.ads[slot]?`<div class="ad"><ins class="adsbygoogle" style="display:block" data-ad-client="${esc(CFG.ads.client)}" data-ad-slot="${esc(CFG.ads[slot])}" data-ad-format="auto" data-full-width-responsive="true"></ins></div>`:'';
+const fillAds=()=>document.querySelectorAll('ins.adsbygoogle:not([data-adsbygoogle-status])').forEach(()=>{try{(window.adsbygoogle=window.adsbygoogle||[]).push({})}catch(e){}});
+function nav(){
+  const u=CFG.user;
+  $('#nav').innerHTML=`<a href="#/">Exams</a>`+(u?`<a href="#/me">My tests</a><a href="#/admin">${u.role==='admin'?'Admin':''}</a><a href="#/logout">Log out</a>`:`<a href="#/login">Log in</a><a class="btn" href="#/register" style="margin-left:14px">Register</a>`);
+}
+const date=t=>new Date(t).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
+
+async function home(){
+  const groups=[...new Set(EXAMS.map(e=>e.group))];
+  view(`<h1>Timed mock tests for ${EXAMS.length} exams</h1><p class="muted">${CFG.freePerMonth} free mocks every month (${CFG.freePerWeek} a week). Need more? ${CFG.pack} extra mocks for ₹${CFG.price}.</p><input id="find" placeholder="Search an exam…">${ad('home')}`+
+  groups.map(g=>`<section><h2>${esc(g)}</h2><div class="grid">${EXAMS.filter(e=>e.group===g).map(e=>`<a class="card" data-n="${esc(e.name.toLowerCase())}" href="#/exam/${esc(e.id)}"><b>${esc(e.name)}</b><div class="muted">${e.mocks} mock${e.mocks===1?'':'s'} ready · ${e.perMock} questions${e.repeats?' · some repeat':''}</div></a>`).join('')}</div></section>`).join(''));
+  $('#find').oninput=ev=>{const v=ev.target.value.toLowerCase();document.querySelectorAll('a.card').forEach(c=>c.hidden=!c.dataset.n.includes(v));document.querySelectorAll('section').forEach(s=>s.hidden=!s.querySelector('a.card:not([hidden])'))};
+}
+function examPage(id){
+  const e=EXAMS.find(x=>x.id===id);if(!e)return view('<p>Exam not found.</p>');
+  view(`<h1>${esc(e.name)}</h1><p>${esc(e.note)}</p><div class="card scroll"><b>Official format</b><table><tr><th>Section</th><th>Questions</th><th>Minutes</th></tr>${e.sections.map(s=>`<tr><td>${esc(s.name)}</td><td>${s.q}</td><td>${s.min}</td></tr>`).join('')}</table></div>
+  <p class="muted">Each mock here currently has ${e.perMock} of ${e.fullSize} questions, ${e.minutes} minutes, marking +${e.plus} / -${e.minus}. ${e.repeats?'Some sections reuse questions across mocks while the bank grows.':''}</p>
+  <p id="msg" class="err"></p>${ad('exam')}<h2>Mock tests</h2><div class="pal">${Array.from({length:e.mocks},(_,i)=>`<button data-n="${i+1}">${i+1}</button>`).join('')}</div>`);
+  document.querySelectorAll('.pal button').forEach(b=>b.onclick=async()=>{
+    if(!CFG.user){location.hash='#/login';return}
+    if(!confirm(`Start mock ${b.dataset.n}? The timer starts now.`))return;
+    try{const r=await api('start',{exam:id,mock:+b.dataset.n});location.hash='#/test/'+r.id}
+    catch(err){$('#msg').innerHTML=esc(err.message)+(err.status===402?' <a href="#/me">Buy more mocks</a>':'')}
+  });
+}
+function auth(reg){
+  view(`<div class="card" style="max-width:420px;margin:auto"><h1>${reg?'Create account':'Log in'}</h1><form id="f">${reg?'<label>Name<input name="name" required maxlength="60" autocomplete="name"></label>':''}<label>Email<input name="email" type="email" required autocomplete="email"></label><label>Password<input name="password" type="password" required minlength="8" autocomplete="${reg?'new-password':'current-password'}"></label><p class="err" id="msg"></p><button>${reg?'Register':'Log in'}</button></form><p><a href="#/${reg?'login':'register'}">${reg?'Already registered? Log in':'New here? Register'}</a></p></div>`);
+  $('#f').onsubmit=async ev=>{ev.preventDefault();try{await api(reg?'register':'login',Object.fromEntries(new FormData(ev.target)));await boot(false);location.hash='#/me'}catch(e){$('#msg').textContent=e.message}};
+}
+async function me(){
+  const d=await api('me'),q=d.quota,name=id=>EXAMS.find(e=>e.id===id)?.name||id;
+  view(`<h1>Hello, ${esc(d.user.name)}</h1><div class="card"><b>Your mocks</b><p>Free used this month: ${q.usedMonth} of ${q.perMonth} (limit ${q.perWeek} a week).<br>${q.free?'A free mock is available now.':q.nextFree?'Next free mock: '+date(q.nextFree)+'.':'Free mocks for this month are used.'}<br>Paid mocks left: <b>${q.credits}</b></p>
+  <button id="buy" ${q.canPay?'':'disabled'}>Buy ${q.pack} mocks for ₹${q.price}</button>${q.canPay?'':'<p class="muted">Online payment is not set up yet.</p>'}<p class="err" id="msg"></p></div>
+  <div class="card scroll"><b>History</b><table><tr><th>Exam</th><th>Mock</th><th>Date</th><th>Score</th></tr>${d.attempts.map(a=>`<tr><td>${esc(name(a.exam_id))}</td><td>${a.mock_no}</td><td>${date(a.started)}</td><td><a href="#/test/${a.id}">${a.submitted?`${a.score} / ${a.max}`:'Resume'}</a></td></tr>`).join('')||'<tr><td colspan="4">No tests yet.</td></tr>'}</table></div>`);
+  $('#buy').onclick=async()=>{
+    try{
+      const o=await api('order',{});
+      if(!window.Razorpay)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://checkout.razorpay.com/v1/checkout.js';s.onload=ok;s.onerror=()=>no(new Error('Could not load checkout'));document.body.appendChild(s)});
+      new window.Razorpay({key:o.key,order_id:o.order,amount:o.amount,currency:'INR',name:'MockExam',prefill:{name:o.name,email:o.email},handler:async r=>{try{await api('verify',r);await me()}catch(e){$('#msg').textContent=e.message}}}).open();
+    }catch(e){$('#msg').textContent=e.message}
+  };
+}
+function speak(t){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-GB';u.rate=.95;speechSynthesis.speak(u)}
+async function test(id){
+  const a=await api('attempt/'+id);
+  if(a.submitted)return result(a);
+  const key='mx'+id;let ans=[];try{ans=JSON.parse(localStorage.getItem(key))||[]}catch(e){}
+  let i=0,sent=false;const end=Date.now()+a.left,P=a.paper;
+  async function submit(){
+    if(sent)return;sent=true;clearInterval(timer);
+    try{await api('attempt/'+id,{answers:P.map((_,k)=>ans[k]??null)});try{localStorage.removeItem(key)}catch(e){}await test(id)}
+    catch(e){sent=false;alert('Could not submit: '+e.message+'. Press Submit again.')}
+  }
+  const save=()=>{try{localStorage.setItem(key,JSON.stringify(ans))}catch(e){}};
+  function draw(){
+    const q=P[i],choice=q.type==='mcq'||q.type==='listen';
+    view(`<div class="bar"><b>${esc(q.section)} · ${i+1}/${P.length}</b><span id="t"></span><button id="end">Submit</button></div><div class="card">
+    ${q.type==='listen'?`<button class="alt" id="play">▶ Play audio</button>`:q.passage?`<div class="passage">${esc(q.passage)}</div>`:''}
+    <p class="stem">${esc(q.stem)}</p>
+    ${choice?q.options.map((o,k)=>`<label class="opt"><input type="radio" name="o" value="${k}" ${ans[i]===k?'checked':''}>${esc(o)}</label>`).join(''):
+    q.type==='write'?`<textarea rows="12" id="w" placeholder="Write your answer…">${esc(ans[i]||'')}</textarea><div class="muted" id="wc"></div>`:
+    `<button class="alt" id="rec">● Record answer</button> <audio id="au" controls hidden></audio><p class="muted">The recording stays on your device for self-review and is not uploaded.</p>`}
+    </div><p><button class="alt" id="prev" ${i?'':'disabled'}>Previous</button> <button id="next" ${i<P.length-1?'':'disabled'}>Next</button></p><div class="pal">${P.map((_,k)=>`<button data-k="${k}" class="${ans[k]!=null&&ans[k]!==''?'done':''} ${k===i?'cur':''}">${k+1}</button>`).join('')}</div>`);
+    tick();
+    document.querySelectorAll('[name=o]').forEach(r=>r.onchange=()=>{ans[i]=+r.value;save()});
+    if($('#w')){const wc=()=>$('#wc').textContent=($('#w').value.trim().match(/\S+/g)||[]).length+' words';wc();$('#w').oninput=()=>{ans[i]=$('#w').value;save();wc()}}
+    if($('#play'))$('#play').onclick=()=>speak(q.passage);
+    if($('#rec'))$('#rec').onclick=async()=>{
+      const b=$('#rec');
+      if(b.rec){b.rec.stop();return}
+      try{
+        const stream=await navigator.mediaDevices.getUserMedia({audio:true}),rec=new MediaRecorder(stream),chunks=[],k=i;
+        rec.ondataavailable=e=>chunks.push(e.data);
+        rec.onstop=()=>{stream.getTracks().forEach(t=>t.stop());const au=$('#au');if(au&&i===k){au.src=URL.createObjectURL(new Blob(chunks,{type:rec.mimeType}));au.hidden=false;b.textContent='● Record again'}b.rec=null;ans[k]='(recorded)';save()};
+        rec.start();b.rec=rec;b.textContent='■ Stop';
+      }catch(e){alert('Microphone is not available.')}
+    };
+    const go=k=>{speechSynthesis.cancel();i=k;draw()};
+    $('#prev').onclick=()=>go(i-1);$('#next').onclick=()=>go(i+1);
+    document.querySelectorAll('.pal button').forEach(b=>b.onclick=()=>go(+b.dataset.k));
+    $('#end').onclick=()=>{if(confirm('Submit your test?'))submit()};
+  }
+  function tick(){const s=Math.max(0,Math.round((end-Date.now())/1000)),t=$('#t');if(t)t.textContent=`⏱ ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;if(!s)submit()}
+  draw();clearInterval(timer);timer=setInterval(tick,1000);
+}
+function result(a){
+  const e=EXAMS.find(x=>x.id===a.exam);
+  view(`<h1>${esc(e?.name||a.exam)} · Mock ${a.mock}</h1><div class="card"><h2>Score: ${a.score} / ${a.max}</h2><p class="muted">Raw practice score, not an official band or scaled score. Writing and speaking are for self-review.</p></div>${ad('result')}`+
+  a.paper.map((q,i)=>`<div class="card"><div class="muted">${esc(q.section)} · Q${i+1}</div>${q.passage?`<div class="passage">${esc(q.passage)}</div>`:''}<p class="stem">${esc(q.stem)}</p>${q.options.length?q.options.map((o,k)=>`<label class="opt ${k===q.answer?'right':a.answers[i]===k?'wrong':''}">${k===q.answer?'✓ ':a.answers[i]===k?'✗ ':''}${esc(o)}</label>`).join('')+`<p class="muted">${esc(q.explain)}</p>`:`<div class="passage">${esc(a.answers[i]||'Not answered')}</div>`}</div>`).join(''));
+}
+async function admin(tab='stats'){
+  if(CFG.user.role!=='admin'){
+    view(`<div class="card" style="max-width:420px;margin:auto"><h1>Admin setup</h1><p>Enter the one-time setup code to make this account the admin.</p><input id="code" autocomplete="off"><button id="go">Activate</button><p class="err" id="msg"></p></div>`);
+    $('#go').onclick=async()=>{try{await api('admin/claim',{code:$('#code').value.trim()});await boot(false);admin()}catch(e){$('#msg').textContent=e.message}};return;
+  }
+  const head=`<h1>Admin</h1><p class="tabs">${['stats','settings','exams','questions','agent','users','mcp'].map(t=>`<a href="#/admin/${t}">${t[0].toUpperCase()+t.slice(1)}</a>`).join('')}</p>`;
+  const msg=t=>{$('#msg').textContent=t};
+  const run=f=>async ev=>{ev?.preventDefault();try{msg('Working…');await f()}catch(e){msg(e.message)}};
+  const show=h=>view(head+'<p id="msg" role="status"></p>'+h);
+  if(tab==='stats'){const s=await api('admin/stats');show(`<div class="grid">${Object.entries(s).map(([k,v])=>`<div class="card"><div class="muted">${k}</div><h2>${v}</h2></div>`).join('')}</div>`)}
+  if(tab==='settings'){
+    const s=await api('admin/settings');
+    const F={free_per_month:'Free mocks per month',free_per_week:'Free mocks per week',price_inr:'Price of a pack (₹)',credits_per_pack:'Mocks in a pack',razorpay_key_id:'Razorpay key ID',razorpay_key_secret:'Razorpay key secret',adsense_client:'AdSense publisher ID (ca-pub-…)',ad_slot_home:'Ad slot: home',ad_slot_exam:'Ad slot: exam page',ad_slot_result:'Ad slot: result page',ai_provider:'AI provider (anthropic or openai)',ai_model:'AI model',ai_base_url:'AI base URL (optional)',ai_key:'AI API key',ai_auto_publish:'Publish AI questions without review (1 = yes)',ai_auto_fill:'Daily auto-fill by AI agent (1 = on)'};
+    const secret=['razorpay_key_secret','ai_key'];
+    show(`<form class="card" id="f">${Object.entries(F).map(([k,l])=>`<label>${l}<input name="${k}" ${secret.includes(k)?`type="password" autocomplete="new-password" placeholder="${s[k]?'Saved. Leave empty to keep':'Not set'}"`:`value="${esc(s[k])}"`}></label>`).join('')}<button>Save</button></form>`);
+    $('#f').onsubmit=run(async()=>{await api('admin/settings',Object.fromEntries(new FormData($('#f'))));await boot(false);msg('Saved.')});
+  }
+  if(tab==='exams'){
+    const list=await api('admin/op/list_exams',{});
+    show(`<div class="card scroll"><table><tr><th>Exam</th><th>Mocks</th><th>Bank per section</th><th></th></tr>${list.map((e,i)=>`<tr><td>${esc(e.name)}${e.active?'':' (hidden)'}</td><td>${e.mocks}</td><td>${e.bank.join(', ')}</td><td><button class="alt" data-i="${i}">Edit</button></td></tr>`).join('')}</table></div><div class="card"><b>Edit or add an exam (JSON)</b><textarea id="j" rows="16" spellcheck="false"></textarea><label><input type="checkbox" id="on" checked>Visible to users</label><p><button id="save">Save exam</button></p></div>`);
+    document.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const{active,mocks,perMock,fullSize,minutes,repeats,bank,...e}=list[b.dataset.i];$('#j').value=JSON.stringify(e,null,2);$('#on').checked=!!active;$('#j').scrollIntoView()});
+    $('#save').onclick=run(async()=>{await api('admin/op/upsert_exam',{exam:JSON.parse($('#j').value),active:$('#on').checked});await boot(false);msg('Saved.')});
+  }
+  if(tab==='questions'){
+    const load=async(status='draft',offset=0)=>{
+      const rows=await api('admin/op/list_questions',{status,offset});
+      show(`<p><button class="alt" id="d">Drafts</button> <button class="alt" id="l">Live</button></p><div class="card"><b>Add questions (JSON array)</b><textarea id="j" rows="5" placeholder='[{"pool":"gk","type":"mcq","stem":"…","options":["a","b","c","d"],"answer":0,"explain":"…"}]'></textarea><button id="add">Add as drafts</button></div>
+      <div class="card scroll"><b>${status==='draft'?'Waiting for review':'Live questions'}</b><table>${rows.map(r=>`<tr><td><input type="checkbox" value="${r.id}"></td><td><span class="muted">${esc(r.pool)} · ${esc(r.source)}</span><br>${r.passage?esc(r.passage)+'<br>':''}${esc(r.stem)}<br>${JSON.parse(r.options).map((o,k)=>k===r.answer?`<b>✓ ${esc(o)}</b>`:esc(o)).join(' | ')}<br><span class="muted">${esc(r.explain)}</span></td></tr>`).join('')||'<tr><td>Nothing here.</td></tr>'}</table><p><button data-s="live">Publish</button> <button class="alt" data-s="draft">Unpublish</button> <button class="alt" data-s="delete">Delete</button> <button class="alt" id="more">Next 50</button></p></div>`);
+      $('#d').onclick=()=>load('draft');$('#l').onclick=()=>load('live');$('#more').onclick=()=>load(status,offset+50);
+      $('#add').onclick=run(async()=>{const r=await api('admin/op/add_questions',{questions:JSON.parse($('#j').value)});await load('draft');msg(r.added+' added.')});
+      document.querySelectorAll('[data-s]').forEach(b=>b.onclick=run(async()=>{const ids=[...document.querySelectorAll('td input:checked')].map(c=>+c.value);if(!ids.length)return msg('Select questions first.');if(b.dataset.s==='delete'&&!confirm(`Delete ${ids.length} question(s) for good?`))return msg('');await api('admin/op/set_question_status',{ids,status:b.dataset.s});await load(status,offset)}));
+    };
+    await load();
+  }
+  if(tab==='agent'){
+    const[list,props]=await Promise.all([api('admin/op/list_exams',{}),api('admin/proposals')]);
+    show(`<div class="card"><b>AI content agent</b><label>Exam<select id="e">${list.map(e=>`<option value="${esc(e.id)}">${esc(e.name)}</option>`).join('')}</select></label><label>Section<select id="s"></select></label><label>How many (max 20)<input id="n" type="number" value="10" min="1" max="20"></label><button id="gen">Generate questions</button> <button class="alt" id="chk">Check for a format change</button></div>
+    <h2>Proposed format changes</h2>${props.map(p=>`<div class="card"><b>${esc(p.exam_id)}</b><p>${esc(p.note)}</p><pre class="scroll">${esc(JSON.stringify(JSON.parse(p.data).sections,null,1))}</pre><button data-p="${p.id}" data-a="1">Apply</button> <button class="alt" data-p="${p.id}" data-a="">Dismiss</button></div>`).join('')||'<p class="muted">None.</p>'}`);
+    const sec=()=>{$('#s').innerHTML=list.find(e=>e.id===$('#e').value).sections.filter(s=>!s.src.startsWith('gen:')).map(s=>`<option>${esc(s.name)}</option>`).join('')};sec();$('#e').onchange=sec;
+    $('#gen').onclick=run(async()=>{const r=await api('admin/generate',{exam:$('#e').value,section:$('#s').value,count:+$('#n').value});msg(`${r.added} questions added${r.published?' and published.':' as drafts. Review them under Questions.'}`)});
+    $('#chk').onclick=run(async()=>{const r=await api('admin/check-format',{exam:$('#e').value});if(r.changed)await admin('agent');$('#msg').textContent=r.changed?'Change proposed below.':'No change found. '+(r.note||'')});
+    document.querySelectorAll('[data-p]').forEach(b=>b.onclick=run(async()=>{await api('admin/proposals',{id:+b.dataset.p,apply:!!b.dataset.a});await boot(false);await admin('agent')}));
+  }
+  if(tab==='users'){
+    const u=await api('admin/users');
+    show(`<div class="card scroll"><table><tr><th>User</th><th>Tests</th><th>Credits</th><th></th></tr>${u.map(x=>`<tr><td>${esc(x.name)}<br><span class="muted">${esc(x.email)} ${x.role==='admin'?'(admin)':''}${x.blocked?' (blocked)':''}</span></td><td>${x.attempts}</td><td>${x.credits}</td><td><button class="alt" data-u="${x.id}" data-add="5" data-b="${x.blocked}">+5</button> ${x.role==='admin'?'':`<button class="alt" data-u="${x.id}" data-add="0" data-b="${x.blocked?0:1}">${x.blocked?'Unblock':'Block'}</button>`}</td></tr>`).join('')}</table></div>`);
+    document.querySelectorAll('[data-u]').forEach(b=>b.onclick=run(async()=>{await api('admin/users',{id:+b.dataset.u,add:+b.dataset.add,blocked:+b.dataset.b});await admin('users')}));
+  }
+  if(tab==='mcp'){
+    const s=await api('admin/settings');
+    show(`<div class="card"><b>MCP server for admin</b><p>URL: <code>${location.origin}/mcp</code><br>Header: <code>Authorization: Bearer &lt;token&gt;</code></p><p>Token: ${s.mcp_token_hash?'one is active':'none yet'}</p><button id="t">Create new token</button><p id="out"></p><p class="muted">Tools: list_exams, upsert_exam, add_questions, list_questions, set_question_status. A new token replaces the old one.</p></div>`);
+    $('#t').onclick=run(async()=>{const r=await api('admin/mcp-token',{});$('#out').innerHTML=`Copy now, it is shown once: <code>${esc(r.token)}</code>`;msg('')});
+  }
+}
+const LEGAL={privacy:`<h1>Privacy policy</h1><p>We store your name, email, a salted password hash, your test attempts and payment references. A login cookie keeps you signed in. Unsubmitted answers are kept in your browser. Speaking recordings are not uploaded.</p><p>Payments are processed by Razorpay; we do not see card details. If ads are enabled, Google AdSense and its partners may use cookies to show and measure ads; you can manage this in Google Ads Settings.</p><p>To see or delete your data, email support@dworld.store.</p>`,
+terms:`<h1>Terms</h1><p>MockExam offers practice tests only. Questions are original practice material and may contain mistakes; scores do not predict official results. Check the exam owner's site for the current format and rules.</p><p>Do not use medical questions as medical advice. For payment problems or refunds, email support@dworld.store.</p>`};
+async function route(){
+  clearInterval(timer);speechSynthesis?.cancel();
+  const[,page='',arg]=location.hash.split('/');
+  try{
+    if(['me','test','admin'].includes(page)&&!CFG.user){location.hash='#/login';return}
+    if(page==='exam')examPage(arg);else if(page==='login')auth(false);else if(page==='register')auth(true);
+    else if(page==='me')await me();else if(page==='test')await test(+arg);else if(page==='admin')await admin(arg);
+    else if(page==='logout'){await api('logout',{}).catch(()=>{});await boot(false);location.hash='#/'}
+    else if(LEGAL[page])view(LEGAL[page]);else await home();
+    fillAds();window.scrollTo(0,0);
+  }catch(e){view(`<p class="err">${esc(e.message)}</p>`)}
+}
+async function boot(first=true){
+  [CFG,EXAMS]=[await api('config'),await api('exams')];nav();
+  if(first){window.addEventListener('hashchange',route);route()}
+}
+boot().catch(e=>view(`<p class="err">${esc(e.message)}</p>`));

@@ -1,0 +1,11 @@
+{
+  "name": "dworld-mockexam",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+  "rules": [{ "type": "Text", "globs": ["**/*.html", "**/*.txt", "**/*.css", "**/*.sql"], "fallthrough": true }],
+  "durable_objects": { "bindings": [{ "name": "STORE", "class_name": "Store" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Store"] }],
+  "routes": [{ "pattern": "mockexam.dworld.store", "custom_domain": true }],
+  "triggers": { "crons": ["17 21 * * *"] },
+  "observability": { "enabled": true }
+}
