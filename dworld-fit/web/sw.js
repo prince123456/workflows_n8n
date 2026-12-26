@@ -1,5 +1,5 @@
 // Offline shell and reminders. Pages come from the network first, big tracking files from the cache first.
-const V='fit-3', SHELL=['/','/app.css','/app.js','/core.js','/shared.js','/stage.js','/pointer.js','/fonts/anybody.woff2','/fonts/instrument.woff2','/icon.svg'];
+const V='fit-4', SHELL=['/','/app.css','/app.js','/core.js','/shared.js','/stage.js','/pointer.js','/fonts/anybody.woff2','/fonts/instrument.woff2','/icon.svg'];
 addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)).then(()=>skipWaiting())));
 addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V&&x!=='fit-pose').map(x=>caches.delete(x)))).then(()=>clients.claim())));
 addEventListener('fetch',e=>{ const u=new URL(e.request.url); if(e.request.method!=='GET'||u.origin!==location.origin||u.pathname.startsWith('/api/'))return;

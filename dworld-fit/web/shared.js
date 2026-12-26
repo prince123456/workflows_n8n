@@ -171,6 +171,7 @@ export const SLOTS = [['b','Breakfast',.25],['l','Lunch',.35],['s','Snack',.12],
 export const eats = (f,p) => DIETS[p.diet||'veg'].includes(f.diet) && (p.diet!=='jain'||f.jain) && !f.has.some(h=>(p.avoid||[]).includes(h));
 // Daily estimate (Mifflin-St Jeor). Returns {plan:false, why} when a calorie target is not a good idea.
 export function needs(p) {
+  if (!p.age) return {plan:false, why:'body'};
   if (!(p.age>=18)) return {plan:false, why:'age'};
   if (p.medical) return {plan:false, why:'medical'};
   if (!(p.kg>=30&&p.kg<=250&&p.cm>=120&&p.cm<=230)) return {plan:false, why:'body'};

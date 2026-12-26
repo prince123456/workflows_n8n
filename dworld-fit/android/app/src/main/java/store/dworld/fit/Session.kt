@@ -122,7 +122,7 @@ class Shot(val picture: Bitmap, val tip: String, val exercise: String)
     fun go() { if (i == items.size - 1) round++; i = nextI; rest = 0; step = null; count = "" }
     suspend fun setOver() { line = keep(); if (lastOne) { end(); return }; val n = items[nextI]; rest = Engine.call(c, "rest").toInt(); voice.say("Set done. $line Rest. Next, ${n.getString("name")}.", true) }
 
-    DisposableEffect(Unit) { val w = (c as ComponentActivity).window; w.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); onDispose { w.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); voice.close() } }
+    DisposableEffect(Unit) { val w = (c as ComponentActivity).window; w.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); val bars = androidx.core.view.WindowCompat.getInsetsController(w, w.decorView); val before = bars.isAppearanceLightStatusBars; bars.isAppearanceLightStatusBars = false; onDispose { bars.isAppearanceLightStatusBars = before; w.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); voice.close() } }
     LaunchedEffect(Unit) { if (!allowed) ask.launch(Manifest.permission.CAMERA) }
     if (allowed && !over) CameraFeed(front, frames) { say = it; tone = "bad" }
     LaunchedEffect(i, round) { start = Engine.obj(c, "begin", it.getString("id"), it.getInt("goal"), SystemClock.uptimeMillis()) }
