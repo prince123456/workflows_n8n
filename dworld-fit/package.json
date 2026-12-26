@@ -1,0 +1,1 @@
+{"name":"dworld-fit","private":true,"type":"module","scripts":{"build":"esbuild server/worker.js --bundle --format=esm --outfile=web/_worker.js","test":"node test/form.test.mjs && node test/rules.test.mjs && node test/api.test.mjs"},"devDependencies":{"esbuild":"^0.25.0"}}
