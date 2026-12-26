@@ -1,4 +1,5 @@
-const native = !!window.Capacitor?.isNativePlatform?.(), BASE = native ? 'https://date.dworld.store' : '', SITE = BASE || location.origin;
+const native = !!window.Capacitor?.isNativePlatform?.(), HOSTS = ['https://date.dworld.store', 'https://dworld-date.onrender.com'];
+let BASE = native ? HOSTS[0] : '', SITE = BASE || location.origin;
 const $ = (s, r = document) => r.querySelector(s), view = $('#view');
 const e = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const store = { get: k => { try { return localStorage[k]; } catch {} }, set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage[k] = v; } catch {} } };
@@ -282,5 +283,5 @@ async function route() {
 act.again = () => route(); addEventListener('hashchange', route);
 const q = new URLSearchParams(location.search); for (const [k, v] of [['ref', q.get('ref')], ['src', q.get('utm_source')]]) if (v) store.set(k, v.slice(0, 40));
 view.innerHTML = '<p style="padding:3rem 0;text-align:center" class="logo">Chitthi</p>';
-async function boot(n = 0) { try { cfg = await api('/config'); if (token) { try { me = await api('/me'); } catch (x) { if (token) throw x; } } } catch (x) { if (n < 8) { view.innerHTML = '<p style="padding:3rem 0;text-align:center"><span class="logo">Chitthi</span><br>Waking up. This can take up to a minute.</p>'; return setTimeout(() => boot(n + 1), 4000); } return void (view.innerHTML = `<div class="empty"><h2>No connection</h2><p>${e(x.message)}</p><button class="btn" onclick="location.reload()">Try again</button></div>`); } if (me) { connect(); badge(); } route(); }
+async function boot(n = 0) { if (native) for (const h of HOSTS) { try { if ((await fetch(h + '/api/config', { signal: AbortSignal.timeout(h === HOSTS[0] ? 6000 : 60000) })).ok) { BASE = SITE = h; break; } } catch {} } try { cfg = await api('/config'); if (token) { try { me = await api('/me'); } catch (x) { if (token) throw x; } } } catch (x) { if (n < 8) { view.innerHTML = '<p style="padding:3rem 0;text-align:center"><span class="logo">Chitthi</span><br>Waking up. This can take up to a minute.</p>'; return setTimeout(() => boot(n + 1), 4000); } return void (view.innerHTML = `<div class="empty"><h2>No connection</h2><p>${e(x.message)}</p><button class="btn" onclick="location.reload()">Try again</button></div>`); } if (me) { connect(); badge(); } route(); }
 boot(); if (!native && 'serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
