@@ -83,7 +83,8 @@ private val cache = mutableMapOf<String, Moves>()
         body(p, z, bg) { q, w -> Offset(size.width / 2 + (q - (b[0] + b[2]) / 2) * z, size.height - (b[3] - w) * z) } }
 }
 fun DrawScope.body(p: FloatArray, u: Float, bg: Color, f: (Float, Float) -> Offset) {
-    fun at(i: Int) = f(p[i * 3], p[i * 3 + 1]); fun line(w: Float, c: Color, vararg ids: Int) { if (ids.any { p[it * 3 + 2] < .4f }) return; val path = Path(); ids.forEachIndexed { n, i -> at(i).let { if (n == 0) path.moveTo(it.x, it.y) else path.lineTo(it.x, it.y) } }; drawPath(path, c, style = Stroke(w * u, cap = StrokeCap.Round, join = StrokeJoin.Round)) }
+    fun at(i: Int) = f(p[i * 3], p[i * 3 + 1])
+    fun line(w: Float, c: Color, vararg ids: Int) { if (ids.any { p[it * 3 + 2] < .4f }) return; val path = Path(); ids.forEachIndexed { n, i -> at(i).let { if (n == 0) path.moveTo(it.x, it.y) else path.lineTo(it.x, it.y) } }; drawPath(path, c, style = Stroke(w * u, cap = StrokeCap.Round, join = StrokeJoin.Round)) }
     val front = abs(p[33] - p[36]) > .08f; val far = if (front) Plum else Color(0xFF7A5A78)
     line(.052f, far, 23, 25, 27, 31); line(.042f, far, 11, 13, 15); line(.075f, Plum, 11, 12, 24, 23, 11)
     if (front) drawPath(Path().apply { listOf(11, 12, 24, 23).forEachIndexed { n, i -> at(i).let { if (n == 0) moveTo(it.x, it.y) else lineTo(it.x, it.y) } }; close() }, Plum)

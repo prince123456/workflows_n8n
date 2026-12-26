@@ -188,7 +188,9 @@ private val BONES = listOf(11 to 12, 11 to 23, 12 to 24, 23 to 24, 11 to 13, 13 
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawSeen(s: Seen, r: JSONObject?, front: Boolean, beat: Float) {
     val asp = s.bitmap.width.toFloat() / s.bitmap.height; val h = min(size.height, size.width / asp); val w = h * asp; val ox = (size.width - w) / 2; val oy = (size.height - h) / 2; val u = density
     withTransform({ if (front) scale(-1f, 1f) }) { drawImage(s.bitmap.asImageBitmap(), dstOffset = IntOffset(ox.toInt(), oy.toInt()), dstSize = IntSize(w.toInt(), h.toInt())) }
-    val p = s.points; if (p.isEmpty() || r == null) return; fun f(x: Float, y: Float) = Offset(ox + (if (front) asp - x else x) * h, oy + y * h); fun at(i: Int) = f(p[i * 3], p[i * 3 + 1])
+    val p = s.points; if (p.isEmpty() || r == null) return
+    fun f(x: Float, y: Float) = Offset(ox + (if (front) asp - x else x) * h, oy + y * h)
+    fun at(i: Int) = f(p[i * 3], p[i * 3 + 1])
     val ids = r.getJSONArray("ids").let { a -> (0 until a.length()).map { a.getJSONArray(it).ints() } }; val on = r.getBoolean("on"); val green = Color(0xFF3DF08A); val red = Color(0xFFFF2F4B)
     for (pass in 0..1) for ((a, b) in BONES) { if (p[a * 3 + 2] < .5f || p[b * 3 + 2] < .5f) continue; val bad = ids.any { a in it && b in it }; drawLine(if (pass == 0) Plum else if (bad) red else if (on) green else Color.White, at(a), at(b), ((if (bad) 10 else 5) + (if (pass == 0) 4 else 0)) * u, StrokeCap.Round) }
     for (i in BONES.flatMap { listOf(it.first, it.second) }.toSet()) { if (p[i * 3 + 2] < .5f) continue; val bad = ids.any { i in it }; drawCircle(Plum, (if (bad) 13 else 7) * u, at(i)); drawCircle(if (bad) red else if (on) green else Color.White, (if (bad) 10 else 5) * u, at(i)) }
