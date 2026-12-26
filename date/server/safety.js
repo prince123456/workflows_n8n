@@ -12,3 +12,5 @@ export function scan(text) {
   if (CONTACT.test(text)) return 'contact';
   return null;
 }
+// Public posts stay suggestive, never explicit: app stores do not allow sexual content in feeds.
+export const explicit = t => /\b(sex|sexy|nude|naked|porn|xxx|fuck\w*|cock|dick|pussy|boobs?|tits|blow ?job|cum|horny|orgasm|threesome|bdsm|escort|paid (fun|meet)|chod\w*|lund|chut|gaand)\b/i.test(t);

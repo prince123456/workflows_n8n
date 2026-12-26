@@ -1,5 +1,5 @@
-# Chitthi (date.dworld.store)
-Dating app: blind dates by text or voice, matching with reasons, nearby people, travel dates and plans, chat, voice notes, audio and video calls.
+# Raaz (date.dworld.store)
+Dating app: blind dates by text or voice, matching with reasons, a nightly question, anonymous 24-hour secrets, cards for two, nearby people, travel dates and plans, chat, voice notes, audio and video calls.
 
 | Folder | What it is |
 |---|---|
@@ -29,5 +29,5 @@ Live connections and the blind date line are kept in memory, so run one instance
 Photos and voice notes are in Postgres. Move them to object storage before about 5,000 members.
 
 ## Play Store build
-Create a key once and keep it safe: `keytool -genkeypair -v -keystore chitthi.jks -alias chitthi -keyalg RSA -keysize 2048 -validity 10000`.
-Add repository secrets `CHITTHI_KEYSTORE_B64` (`base64 -w0 chitthi.jks`) and `CHITTHI_KEYSTORE_PASSWORD`. The workflow then also produces `chitthi-play.aab`.
+Create a key once and keep it safe: `keytool -genkeypair -v -keystore raaz.jks -alias raaz -keyalg RSA -keysize 2048 -validity 10000`.
+Add repository secrets `RAAZ_KEYSTORE_B64` (`base64 -w0 raaz.jks`) and `RAAZ_KEYSTORE_PASSWORD`. The workflow then also produces `raaz-play.aab`.

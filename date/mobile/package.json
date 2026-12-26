@@ -1,5 +1,5 @@
 {
-  "name": "chitthi-mobile",
+  "name": "raaz-mobile",
   "version": "1.0.0",
   "private": true,
   "scripts": { "web": "node build-web.mjs", "sync": "node build-web.mjs && cap sync" },

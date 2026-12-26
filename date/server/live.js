@@ -30,7 +30,7 @@ export async function makeMatch(x, y, origin) {
 }
 export const blocked = (a, b) => one('SELECT 1 x FROM blocks WHERE (a=$1 AND b=$2) OR (a=$2 AND b=$1)', [a, b]);
 export const fits = (x, y) => x.seeks.includes(y.gender) && y.seeks.includes(x.gender) && age(y.dob) >= x.age_min && age(y.dob) <= x.age_max && age(x.dob) >= y.age_min && age(x.dob) <= y.age_max;
-const face = (u, o) => ({ name: o.name, age: age(o.dob), city: o.city, verified: o.verified, ...(({ pct, why }) => ({ pct, why }))(score(u, o)) });
+const face = (u, o) => ({ name: o.name, age: age(o.dob), city: o.city, verified: o.verified, silk: o.silk, ...(({ pct, why }) => ({ pct, why }))(score(u, o)) });
 async function tryPair(u, mode) {
   let best;
   for (const [id, w] of queue) {
@@ -123,3 +123,6 @@ export function attach(server) {
   });
   setInterval(() => { for (const w of wss.clients) { if (!w.alive) { w.terminate(); continue; } w.alive = false; w.ping(); } }, 30000).unref();
 }
+// Ten minutes before nine, remind the people who said they would come.
+setInterval(() => q("DELETE FROM secrets WHERE created<now()-interval '24 hours'").catch(() => {}), 1800000).unref();
+let told = ''; setInterval(async () => { const n = new Date(Date.now() + 5.5 * 36e5), d = n.toISOString().slice(0, 10); if (told === d || n.getUTCHours() !== 20 || n.getUTCMinutes() < 50) return; told = d; try { for (const u of await q('SELECT uid FROM nights WHERE day=$1 AND coming', [d])) push(u.uid, 'Ten minutes', 'The lights go down at nine.', '/app#/tonight'); } catch (e) { console.error('remind', e.message); } }, 60000).unref();

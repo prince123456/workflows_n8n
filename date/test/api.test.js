@@ -39,6 +39,20 @@ test('blind date: private votes, match only on two yeses', async () => {
   assert.deepEqual((await call(a.t, `/blind/${r.id}/vote`, { yes: true })).j, { waiting: true }); const no = (await call(b.t, `/blind/${r.id}/vote`, { yes: false })).j; assert.deepEqual(no, { waiting: false }); assert.ok(!wa.log.some(d => d.t === 'match'));
   assert.equal((await call(a.t, '/matches')).j.length, 0); wa.close(); wb.close();
 });
+test('secrets stay anonymous until both want each other', async () => {
+  const a = await add({ gender: 'woman', seeks: ['man'], city: 'Goa', name: 'Zoya' }), b = await add({ city: 'Goa' });
+  assert.equal((await call(a.t, '/secrets', { body: 'call me on 98765 43210' })).s, 400); assert.equal((await call(a.t, '/secrets', { body: 'show me your nude photo' })).s, 400); assert.equal((await call(a.t, '/secrets', { body: 'I like slow dances in the kitchen.' })).s, 200);
+  const t = (await call(b.t, '/tonight')).j; assert.equal(t.secrets.length, 1); assert.deepEqual(Object.keys(t.secrets[0]).sort(), ['body', 'id']); assert.ok(!JSON.stringify(t).includes('Zoya'));
+  const w = (await call(b.t, `/secrets/${t.secrets[0].id}/want`, { note: 'Which song?' })).j; assert.deepEqual(w, { ok: 1 }); const l = (await call(a.t, '/likes')).j; assert.equal(l[0].note, 'About your secret: Which song?'); assert.ok((await call(a.t, '/like', { to: b.id, kind: 'like' })).j.match);
+});
+test('nightly answers and cards open only after you answer too', async () => {
+  const a = await add({ gender: 'woman', seeks: ['man'], city: 'Pune' }), b = await add({ city: 'Pune' }); await call(a.t, '/tonight/answer', { body: 'Rain on a tin roof.' });
+  assert.equal((await call(b.t, '/tonight')).j.said.length, 0); await call(b.t, '/tonight/answer', { body: 'Old songs.' }); assert.equal((await call(b.t, '/tonight')).j.said[0].body, 'Rain on a tin roof.');
+  await call(a.t, '/like', { to: b.id, kind: 'like' }); const m = (await call(b.t, '/like', { to: a.id, kind: 'like' })).j.match;
+  const d = (await call(a.t, `/matches/${m}/play`, { level: 2 })).j; assert.equal(d.level, 0); assert.ok(d.card.q); await call(a.t, `/matches/${m}/play`, { body: 'hidden words' });
+  const v = (await call(b.t, '/matches/' + m)).j; assert.equal(v.play.card.theirs, true); assert.ok(!JSON.stringify(v).includes('hidden words')); const r = (await call(b.t, `/matches/${m}/play`, { body: 'mine' })).j; assert.equal(r.msg.body.them, 'hidden words'); assert.equal(r.card, null);
+  const c = await add({ city: 'Pune' }); assert.equal((await call(c.t, `/matches/${m}/play`, {})).s, 404);
+});
 test('deleting an account removes it', async () => { const a = await add(); assert.equal((await call(a.t, '/me/delete', { pw: 'bad' })).s, 403); assert.equal((await call(a.t, '/me/delete', { pw: 'password1' })).s, 200); assert.equal((await call(a.t, '/me')).s, 401); });
 test('message checks', () => {
   for (const [t, w] of [['send me money on gpay', 'money'], ['pay ravi@okaxis', 'money'], ['call 98765 43210', 'contact'], ['see https://x.y', 'link'], ["i'm 16", 'minor'], ['I am 17 btw', 'minor'], ['I am 5 min away', null], ["I'm 27", null], ["i'm 10 minutes late", null], ['class was at 10', null], ['chai at 5?', null]]) assert.equal(scan(t), w, t);

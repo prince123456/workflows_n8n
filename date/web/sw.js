@@ -1,7 +1,7 @@
-const C = 'chitthi-1', SHELL = ['/app', '/app.css', '/base.css', '/app.js', '/fonts/yatra-one-latin-400-normal.woff2', '/fonts/mukta-latin-400-normal.woff2', '/fonts/mukta-latin-700-normal.woff2'];
+const C = 'raaz-1', SHELL = ['/app', '/app.css', '/base.css', '/app.js', '/silk.js', '/fonts/rozha-one-latin-400-normal.woff2', '/fonts/mukta-latin-400-normal.woff2', '/fonts/mukta-latin-700-normal.woff2'];
 self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== C).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 // Network first, so updates arrive at once. The saved copy is only for when there is no connection.
 self.addEventListener('fetch', e => { const p = new URL(e.request.url).pathname; if (e.request.method !== 'GET' || !SHELL.includes(p)) return; e.respondWith(fetch(e.request).then(r => { if (r.ok) { const k = r.clone(); caches.open(C).then(c => c.put(p, k)); } return r; }).catch(() => caches.match(p))); });
-self.addEventListener('push', e => { const d = e.data?.json() || {}; e.waitUntil(self.registration.showNotification(d.title || 'Chitthi', { body: d.body, icon: '/icons/192.png', data: d.url || '/app' })); });
+self.addEventListener('push', e => { const d = e.data?.json() || {}; e.waitUntil(self.registration.showNotification(d.title || 'Raaz', { body: d.body, icon: '/icons/192.png', data: d.url || '/app' })); });
 self.addEventListener('notificationclick', e => { e.notification.close(); e.waitUntil(self.clients.matchAll({ type: 'window' }).then(w => { const x = w.find(c => c.url.includes('/app')); return x ? x.focus().then(() => x.navigate(e.notification.data)) : self.clients.openWindow(e.notification.data); })); });

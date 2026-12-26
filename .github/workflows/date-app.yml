@@ -1,11 +1,11 @@
-name: Chitthi app
+name: Raaz app
 on:
   push:
     branches: [date-app, main]
     paths: ["date/**", ".github/workflows/date-app.yml"]
   workflow_dispatch:
 permissions: { contents: write }
-concurrency: { group: "chitthi-${{ github.ref }}", cancel-in-progress: true }
+concurrency: { group: "raaz-${{ github.ref }}", cancel-in-progress: true }
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -21,9 +21,9 @@ jobs:
     defaults: { run: { working-directory: date/mobile } }
     env:
       BUILD_NUMBER: ${{ github.run_number }}
-      KEYSTORE_B64: ${{ secrets.CHITTHI_KEYSTORE_B64 }}
-      KEYSTORE_PASSWORD: ${{ secrets.CHITTHI_KEYSTORE_PASSWORD }}
-      KEY_ALIAS: chitthi
+      KEYSTORE_B64: ${{ secrets.RAAZ_KEYSTORE_B64 }}
+      KEYSTORE_PASSWORD: ${{ secrets.RAAZ_KEYSTORE_PASSWORD }}
+      KEY_ALIAS: raaz
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -31,16 +31,16 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
       - uses: actions/cache@v4
-        with: { path: ~/.android/debug.keystore, key: chitthi-test-key }
+        with: { path: ~/.android/debug.keystore, key: raaz-test-key }
       - run: npm ci && npm run web && npx cap sync android
       - run: cd android && ./gradlew assembleDebug --no-daemon
-      - run: cp android/app/build/outputs/apk/debug/app-debug.apk chitthi-test.apk
+      - run: cp android/app/build/outputs/apk/debug/app-debug.apk raaz-test.apk
       # The Play Store bundle is built only once the signing key has been added as repository secrets.
       - if: env.KEYSTORE_B64 != ''
         run: |
           echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/k.jks"
           cd android && KEYSTORE_FILE="$RUNNER_TEMP/k.jks" ./gradlew bundleRelease --no-daemon
-          cp app/build/outputs/bundle/release/app-release.aab ../chitthi-play.aab
+          cp app/build/outputs/bundle/release/app-release.aab ../raaz-play.aab
       - name: Allow hardware speed-up for the virtual phone
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -55,11 +55,11 @@ jobs:
           script: sh smoke.sh
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: chitthi-android, path: "date/mobile/chitthi-*" }
+        with: { name: raaz-android, path: "date/mobile/raaz-*" }
       - env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          gh release view chitthi-test >/dev/null 2>&1 || gh release create chitthi-test --prerelease --target "$GITHUB_SHA" --title "Chitthi Android test build" --notes "Test build. Uninstall the old one first if Android refuses to update it."
-          gh release upload chitthi-test chitthi-test.apk chitthi-screen.png --clobber
+          gh release view raaz-test >/dev/null 2>&1 || gh release create raaz-test --prerelease --target "$GITHUB_SHA" --title "Raaz Android test build" --notes "Test build. Uninstall the old one first if Android refuses to update it."
+          gh release upload raaz-test raaz-test.apk raaz-screen.png --clobber
   ios:
     runs-on: macos-15
     defaults: { run: { working-directory: date/mobile } }

@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-        <string>Chitthi</string>
+        <string>Raaz</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -44,13 +44,13 @@
     </dict>
 	</dict>
 	<key>NSCameraUsageDescription</key>
-	<string>Chitthi uses the camera for video calls and for photos you choose to add.</string>
+	<string>Raaz uses the camera for video calls and for photos you choose to add.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Chitthi uses the microphone for voice notes, voice blind dates and calls.</string>
+	<string>Raaz uses the microphone for voice notes, voice blind dates and calls.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Chitthi uses the photos you choose for your profile.</string>
+	<string>Raaz uses the photos you choose for your profile.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Chitthi uses your approximate location to show people nearby. Others only see a distance range.</string>
+	<string>Raaz uses your approximate location to show people nearby. Others only see a distance range.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>UILaunchStoryboardName</key>

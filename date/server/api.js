@@ -1,7 +1,7 @@
 import { q, one, count } from './db.js';
 import { hash, check, token, readToken, media, limit, code, same } from './auth.js';
 import { age, km, band, score, learn, quizScore } from './match.js';
-import { scan } from './safety.js';
+import { scan, explicit } from './safety.js';
 import * as D from './data.js';
 import * as ai from './ai.js';
 import { send, push, online, queueSize, makeMatch, blocked, fits, blindVote, blindPeer, kick, BLIND_MS } from './live.js';
@@ -33,14 +33,14 @@ async function photosFor(ids) {
 // What one member may see of another. Clear photos only after a match, or if the owner chose open photos, and only once approved.
 function view(me, o, ph, { matched } = {}) {
   const s = score(me, o), open = matched || !o.sealed;
-  return { id: o.id, name: o.name, age: age(o.dob), gender: D.GENDERS[o.gender], city: o.city, bio: o.bio, intent: D.INTENTS[o.intent], interests: o.interests, langs: o.langs, verified: o.verified, near: band(km(me, o)), pct: s.pct, why: s.why, shared: s.shared, sealed: !open, online: online(o.id),
+  return { id: o.id, name: o.name, age: age(o.dob), gender: D.GENDERS[o.gender], city: o.city, bio: o.bio, intent: D.INTENTS[o.intent], interests: o.interests, langs: o.langs, verified: o.verified, silk: o.silk, near: band(km(me, o)), pct: s.pct, why: s.why, shared: s.shared, sealed: !open, online: online(o.id),
     photos: ph.filter(p => open ? p.status === 'ok' : true).map(p => media(open ? 'c' : 'b', p.id)), answers: matched ? o.answers : undefined };
 }
 async function mine(me) {
   const ph = await q("SELECT id,status FROM photos WHERE uid=$1 AND kind='photo' ORDER BY id", [me.id]), refs = await one('SELECT count(*)::int n FROM users WHERE referred_by=$1', [me.id]);
   const selfie = await one("SELECT status FROM photos WHERE uid=$1 AND kind='selfie' ORDER BY id DESC LIMIT 1", [me.id]);
   const steps = { photo: ph.length > 0, bio: me.bio.length >= 40, interests: me.interests.length >= 4, quiz: Object.keys(me.answers).length >= 6 };
-  return { id: me.id, email: me.email, name: me.name, dob: me.dob, age: age(me.dob), gender: me.gender, seeks: me.seeks, bio: me.bio, city: me.city, intent: me.intent, interests: me.interests, langs: me.langs, answers: me.answers, age_min: me.age_min, age_max: me.age_max, km: me.km, sealed: me.sealed, nearby: me.nearby, paused: me.paused, verified: me.verified, selfie: selfie?.status, role: me.role, ref: me.ref_code, refs: refs.n, boost: me.boost_until && new Date(me.boost_until) > new Date() ? me.boost_until : null, learned: me.taste?._n || 0,
+  return { id: me.id, email: me.email, name: me.name, dob: me.dob, age: age(me.dob), gender: me.gender, seeks: me.seeks, bio: me.bio, city: me.city, intent: me.intent, interests: me.interests, langs: me.langs, answers: me.answers, age_min: me.age_min, age_max: me.age_max, km: me.km, sealed: me.sealed, silk: me.silk, nearby: me.nearby, paused: me.paused, verified: me.verified, selfie: selfie?.status, role: me.role, ref: me.ref_code, refs: refs.n, boost: me.boost_until && new Date(me.boost_until) > new Date() ? me.boost_until : null, learned: me.taste?._n || 0,
     steps, done: Math.round(Object.values(steps).filter(Boolean).length / 4 * 100), photos: ph.map(p => ({ id: p.id, url: media('c', p.id), status: p.status })) };
 }
 async function pool(me, extra = '', params = [], lim = 400) {
@@ -74,9 +74,29 @@ async function say(me, m, kind, body, data, mime) {
   send(o, { t: 'msg', match: m.id, m: { ...out, mine: false, warn } }); push(o, me.name, kind === 'voice' ? 'Sent a voice note' : 'Sent you a message', '/app#/chat/' + m.id);
   return { ...out, mine: true };
 }
+async function like(me, o, kind, note, about) {
+  need(limit('lk' + me.id, 120, 86400), 'That is a lot of choices for one day. Come back tomorrow.', 429); need(fits(me, o), 'That profile is no longer available.', 404);
+  if (note) need(!['money', 'link', 'abuse', 'contact'].includes(scan(note)), 'Leave links, numbers and payment details out of a first note.');
+  note = [about, note].filter(Boolean).join(' ') || null;
+  await q('INSERT INTO likes(a,b,kind,note) VALUES($1,$2,$3,$4) ON CONFLICT(a,b) DO UPDATE SET kind=$3,note=coalesce($4,likes.note)', [me.id, o.id, kind, note]);
+  await q('UPDATE users SET taste=$2 WHERE id=$1', [me.id, JSON.stringify(learn(me, o, kind === 'like'))]); await ev(me.id, kind, null, o.id);
+  if (kind === 'pass') return { ok: 1 };
+  if (await one("SELECT 1 x FROM likes WHERE a=$1 AND b=$2 AND kind='like'", [o.id, me.id])) return { match: await makeMatch(me.id, o.id, about ? 'secret' : 'like') };
+  send(o.id, { t: 'liked' }); push(o.id, about ? 'Someone wants your secret' : 'Someone wants you', about ? 'Your secret got a reply.' : 'You have a new like waiting.', '/app#/chats'); return { ok: 1 };
+}
+async function clean(me, v, n, min, what) {
+  const t = txt(v, n); need(t.length >= min, 'Write a little more.'); const w = scan(t);
+  if (w === 'minor') await q("INSERT INTO reports(target,reason,detail,evidence) VALUES($1,'minor',$2,$3)", [me.id, 'Automatic: ' + what, JSON.stringify([t])]);
+  need(!w, 'Leave numbers, links, payment details, ages and insults out of this.'); return t;
+}
+const nightQ = () => D.NIGHTLY[Math.floor((Date.now() + 5.5 * 36e5) / 864e5) % D.NIGHTLY.length];
+const tease = t => need(!explicit(t), 'Keep it suggestive, not explicit. Leave something to imagine.');
+const warmth = async m => { const r = await q('SELECT sender,count(*)::int n FROM messages WHERE match_id=$1 GROUP BY 1', [m.id]); return r.length < 2 ? 0 : Math.min(...r.map(x => x.n)); };
+async function playState(me, m) { const p = await one('SELECT * FROM plays WHERE match_id=$1', [m.id]), w = await warmth(m); return { warmth: w, level: D.DECKS.filter(d => w >= d[1]).length - 1, card: p && p.card >= 0 ? { q: D.CARDS[p.card][1], mine: p.ans[me.id] ?? null, theirs: p.ans[other(m, me)] != null } : null }; }
+const playBody = (me, b) => { const x = JSON.parse(b), o = Object.keys(x.a).find(k => +k !== me.id); return { q: x.q, me: x.a[me.id], them: x.a[o] }; };
 // [method, path, access, handler]; access: 0 public, 1 member, 2 admin
 export const routes = [
-  ['GET', '/config', 0, async () => ({ brand: D.BRAND.name, genders: D.GENDERS, intents: D.INTENTS, interests: D.INTERESTS, langs: D.LANGS, cats: D.CATS, quiz: D.QUIZ, cities: Object.keys(D.CITIES), reasons: D.REASONS, vapid: process.env.VAPID_PUBLIC || null, reset: mailOn(), blindMs: BLIND_MS, today: today() })],
+  ['GET', '/config', 0, async () => ({ brand: D.BRAND.name, genders: D.GENDERS, intents: D.INTENTS, interests: D.INTERESTS, langs: D.LANGS, cats: D.CATS, silks: D.SILKS, decks: D.DECKS, quiz: D.QUIZ, cities: Object.keys(D.CITIES), reasons: D.REASONS, vapid: process.env.VAPID_PUBLIC || null, reset: mailOn(), blindMs: BLIND_MS, today: today() })],
   ['POST', '/signup', 0, async ({ b, ip }) => {
     need(limit('su' + ip, 80, 3600), 'Too many new accounts from this network. Try again in an hour.', 429);
     const email = txt(b.email, 120).toLowerCase(), name = txt(b.name, 24);
@@ -128,6 +148,7 @@ export const routes = [
     if ('bio' in b) { s.bio = txt(b.bio, 300); need(!['contact', 'link', 'money', 'abuse'].includes(scan(s.bio)), 'Leave phone numbers, links and payment details out of your bio.'); }
     if ('seeks' in b) { s.seeks = pickAll(b.seeks, Object.keys(D.GENDERS)); need(s.seeks.length, 'Choose who you want to meet.'); }
     if ('intent' in b) s.intent = need(D.INTENTS[b.intent] && b.intent, 'Choose what you are looking for.');
+    if ('silk' in b) s.silk = need(D.SILKS[b.silk] && b.silk, 'Choose a silk.');
     if ('interests' in b) s.interests = pickAll(b.interests, D.INTERESTS, 10);
     if ('langs' in b) s.langs = pickAll(b.langs, D.LANGS, 6);
     if ('answers' in b) s.answers = JSON.stringify({ ...me.answers, ...quizIn(b.answers) });
@@ -141,7 +162,7 @@ export const routes = [
   }],
   ['POST', '/me/delete', 1, async ({ me, b }) => { need(await check(String(b.pw || ''), me.pw), 'Password is wrong.', 403); kick(me.id); await q('DELETE FROM users WHERE id=$1', [me.id]); return { ok: 1 }; }],
   ['POST', '/me/signout-all', 1, async ({ me }) => { await q('UPDATE users SET token_v=token_v+1 WHERE id=$1', [me.id]); kick(me.id); return { ok: 1 }; }],
-  ['GET', '/me/export', 1, async ({ me }) => { const { pw, reset_code, token_v, ...u } = me; return { profile: u, likes: await q('SELECT b,kind,note,created FROM likes WHERE a=$1', [me.id]), matches: await q('SELECT id,created FROM matches WHERE a=$1 OR b=$1', [me.id]), messages: await q('SELECT match_id,kind,body,created FROM messages WHERE sender=$1', [me.id]), plans: await q('SELECT * FROM plans WHERE uid=$1', [me.id]) }; }],
+  ['GET', '/me/export', 1, async ({ me }) => { const { pw, reset_code, token_v, ...u } = me; return { profile: u, likes: await q('SELECT b,kind,note,created FROM likes WHERE a=$1', [me.id]), matches: await q('SELECT id,created FROM matches WHERE a=$1 OR b=$1', [me.id]), messages: await q('SELECT match_id,kind,body,created FROM messages WHERE sender=$1', [me.id]), plans: await q('SELECT * FROM plans WHERE uid=$1', [me.id]), secrets: await q('SELECT body,created FROM secrets WHERE uid=$1', [me.id]), nightly: await q('SELECT day,body FROM replies WHERE uid=$1', [me.id]) }; }],
   ['POST', '/photos', 1, async ({ me, b }) => {
     const kind = b.kind === 'selfie' ? 'selfie' : 'photo'; need(limit('ph' + me.id, 20, 3600), 'Too many uploads. Try again in an hour.', 429);
     if (kind === 'photo') need((await one("SELECT count(*)::int n FROM photos WHERE uid=$1 AND kind='photo'", [me.id])).n < 4, 'You can add up to 4 photos. Remove one first.');
@@ -162,16 +183,7 @@ export const routes = [
   }],
   ['GET', '/nearby', 1, async ({ me }) => { need(me.nearby, 'Turn on Nearby in your settings to see who is close.', 403); const c = (await pool(me, 'AND u.nearby')).map(o => ({ o, d: km(me, o) })).sort((x, y) => x.d - y.d).slice(0, 60), ph = await photosFor(c.map(x => x.o.id)); return c.map(x => view(me, x.o, ph.get(x.o.id))); }],
   ['GET', '/people/:id', 1, async ({ me, p }) => { const o = await canSee(me, p.id), m = await one('SELECT id FROM matches WHERE a=$1 AND b=$2', pair(me.id, o.id)); need(m || fits(me, o) || await one("SELECT 1 x FROM joins j JOIN plans p ON p.id=j.plan_id WHERE p.uid=$1 AND j.uid=$2", [me.id, o.id]), 'That profile is no longer available.', 404); if (limit(`vw${me.id}.${o.id}`, 1, 3600)) await ev(me.id, 'view', null, o.id); return { ...view(me, o, (await photosFor([o.id])).get(o.id), { matched: !!m }), match: m?.id }; }],
-  ['POST', '/like', 1, async ({ me, b }) => {
-    need(limit('lk' + me.id, 120, 86400), 'That is a lot of choices for one day. Come back tomorrow.', 429);
-    const o = await canSee(me, b.to), kind = b.kind === 'like' ? 'like' : 'pass', note = txt(b.note, 200) || null; need(fits(me, o), 'That profile is no longer available.', 404);
-    if (note) need(!['money', 'link', 'abuse', 'contact'].includes(scan(note)), 'Leave links, numbers and payment details out of a first note.');
-    const isNew = await count('INSERT INTO likes(a,b,kind,note) VALUES($1,$2,$3,$4) ON CONFLICT(a,b) DO UPDATE SET kind=$3,note=coalesce($4,likes.note)', [me.id, o.id, kind, note]);
-    if (isNew) { await q('UPDATE users SET taste=$2 WHERE id=$1', [me.id, JSON.stringify(learn(me, o, kind === 'like'))]); await ev(me.id, kind, null, o.id); }
-    if (kind === 'pass') return { ok: 1 };
-    if (await one("SELECT 1 x FROM likes WHERE a=$1 AND b=$2 AND kind='like'", [o.id, me.id])) return { match: await makeMatch(me.id, o.id, 'like') };
-    send(o.id, { t: 'liked' }); push(o.id, 'Someone wrote to you', 'You have a new like waiting.', '/app#/chats'); return { ok: 1 };
-  }],
+  ['POST', '/like', 1, async ({ me, b }) => like(me, await canSee(me, b.to), b.kind === 'like' ? 'like' : 'pass', txt(b.note, 200))],
   ['POST', '/undo', 1, async ({ me, b }) => { await q("DELETE FROM likes WHERE a=$1 AND b=$2 AND kind='pass'", [me.id, +b.to || 0]); return { ok: 1 }; }],
   ['GET', '/likes', 1, async ({ me }) => {
     const r = await q(`SELECT u.*,l.note FROM likes l JOIN users u ON u.id=l.a WHERE l.b=$1 AND l.kind='like' AND u.status='active' AND NOT EXISTS(SELECT 1 FROM likes x WHERE x.a=$1 AND x.b=l.a)
@@ -182,14 +194,14 @@ export const routes = [
     const r = await q(`SELECT u.*,m.id mid,m.origin,m.last_at,l.body lbody,l.kind lkind,l.sender lsender,(SELECT count(*)::int FROM messages x WHERE x.match_id=m.id AND x.sender<>$1 AND x.read_at IS NULL) unread
       FROM matches m JOIN users u ON u.id=CASE WHEN m.a=$1 THEN m.b ELSE m.a END LEFT JOIN LATERAL(SELECT body,kind,sender FROM messages WHERE match_id=m.id ORDER BY id DESC LIMIT 1) l ON TRUE
       WHERE (m.a=$1 OR m.b=$1) AND u.status='active' ORDER BY m.last_at DESC LIMIT 200`, [me.id]), ph = await photosFor(r.map(x => x.id));
-    return r.map(o => ({ id: o.mid, origin: o.origin, at: o.last_at, unread: o.unread, last: o.lkind ? (o.lsender === me.id ? 'You: ' : '') + (o.lkind === 'voice' ? 'Voice note' : o.lbody) : null, them: { id: o.id, name: o.name, online: online(o.id), verified: o.verified, photo: ph.get(o.id).filter(p => p.status === 'ok').map(p => media('c', p.id))[0] } }));
+    return r.map(o => ({ id: o.mid, origin: o.origin, at: o.last_at, unread: o.unread, last: o.lkind ? (o.lsender === me.id && o.lkind !== 'play' ? 'You: ' : '') + (o.lkind === 'voice' ? 'Voice note' : o.lkind === 'play' ? 'You both answered a card' : o.lbody) : null, them: { id: o.id, name: o.name, silk: o.silk, online: online(o.id), verified: o.verified, photo: ph.get(o.id).filter(p => p.status === 'ok').map(p => media('c', p.id))[0] } }));
   }],
   ['GET', '/matches/:id', 1, async ({ me, p, s }) => {
     const m = await getMatch(me, p.id), o = need(await one("SELECT * FROM users WHERE id=$1 AND status='active'", [other(m, me)]), 'That chat is no longer available.', 404), before = +s.get('before') || 2147483647;
     const r = (await q('SELECT id,sender,kind,body,warn,read_at,created FROM messages WHERE match_id=$1 AND id<$2 ORDER BY id DESC LIMIT 60', [m.id, before])).reverse();
     if (await count('UPDATE messages SET read_at=now() WHERE match_id=$1 AND sender<>$2 AND read_at IS NULL', [m.id, me.id])) send(o.id, { t: 'read', match: m.id });
     return { id: m.id, origin: m.origin, them: view(me, o, (await photosFor([o.id])).get(o.id), { matched: true }), calls: { me: m.a === me.id ? m.call_a : m.call_b, them: m.a === me.id ? m.call_b : m.call_a },
-      messages: r.map(x => ({ id: x.id, kind: x.kind, body: x.body, created: x.created, mine: x.sender === me.id, read: !!x.read_at, warn: x.sender === me.id ? null : x.warn, url: x.kind === 'voice' ? media('v', x.id) : undefined })) };
+      play: await playState(me, m), messages: r.map(x => ({ id: x.id, kind: x.kind, body: x.kind === 'play' ? playBody(me, x.body) : x.body, created: x.created, mine: x.sender === me.id, read: !!x.read_at, warn: x.sender === me.id ? null : x.warn, url: x.kind === 'voice' ? media('v', x.id) : undefined })) };
   }],
   ['POST', '/matches/:id/read', 1, async ({ me, p }) => { const m = await getMatch(me, p.id); if (await count('UPDATE messages SET read_at=now() WHERE match_id=$1 AND sender<>$2 AND read_at IS NULL', [m.id, me.id])) send(other(m, me), { t: 'read', match: m.id }); return { ok: 1 }; }],
   ['POST', '/matches/:id/text', 1, async ({ me, p, b }) => { need(limit('tx' + me.id, 60, 60), 'Slow down a little.', 429); const body = txt(b.body, 2000); need(body, 'Write something first.'); return say(me, await getMatch(me, p.id), 'text', body); }],
@@ -198,6 +210,40 @@ export const routes = [
   ['DELETE', '/matches/:id', 1, async ({ me, p }) => { const m = await getMatch(me, p.id), o = other(m, me); await q('DELETE FROM matches WHERE id=$1', [m.id]); await q("INSERT INTO likes(a,b,kind) VALUES($1,$2,'pass') ON CONFLICT(a,b) DO UPDATE SET kind='pass'", [me.id, o]); send(o, { t: 'gone', match: m.id }); return { ok: 1 }; }],
   ['POST', '/matches/:id/ideas', 1, async ({ me, p, b }) => { need(limit('ai' + me.id, 30, 3600), 'That is enough ideas for now. Try again later.', 429); const m = await getMatch(me, p.id), o = await one('SELECT * FROM users WHERE id=$1', [other(m, me)]); return { ideas: await (b.kind === 'date' ? ai.datePlan : ai.icebreakers)(me, o) }; }],
   ['POST', '/bio-ideas', 1, async ({ me }) => { need(limit('ai' + me.id, 30, 3600), 'That is enough ideas for now. Try again later.', 429); return { ideas: await ai.bioHelp(me) }; }],
+
+  ['GET', '/tonight', 1, async ({ me }) => {
+    const d = today(), isNew = await count('INSERT INTO nights(uid,day) VALUES($1,$2) ON CONFLICT DO NOTHING', [me.id, d]);
+    const nights = (await one("SELECT count(*)::int n FROM nights WHERE uid=$1 AND day>$2::date-7", [me.id, d])).n; let boosted = false;
+    if (isNew && nights === 3) { await q("UPDATE users SET boost_until=greatest(coalesce(boost_until,now()),now()+interval '12 hours') WHERE id=$1", [me.id]); boosted = true; }
+    const mine = await one('SELECT body FROM replies WHERE uid=$1 AND day=$2', [me.id, d]), near = await pool(me), ids = near.map(o => o.id), by = new Map(near.map(o => [o.id, o]));
+    const said = mine && ids.length ? await q('SELECT uid,body FROM replies WHERE day=$1 AND uid=ANY($2) ORDER BY created DESC LIMIT 20', [d, ids]) : [], ph = await photosFor(said.map(x => x.uid));
+    const sec = ids.length ? await q("SELECT s.id,s.uid,s.body FROM secrets s WHERE s.uid=ANY($1) AND s.created>now()-interval '24 hours' AND NOT EXISTS(SELECT 1 FROM likes l WHERE l.a=$2 AND l.b=s.uid) AND NOT EXISTS(SELECT 1 FROM matches m WHERE (m.a=$2 AND m.b=s.uid) OR (m.b=$2 AND m.a=s.uid)) ORDER BY s.created DESC LIMIT 20", [ids, me.id]) : [];
+    return { waiting: queueSize(), coming: (await one('SELECT count(*)::int n FROM nights WHERE day=$1 AND coming', [d])).n, going: (await one('SELECT coming FROM nights WHERE uid=$1 AND day=$2', [me.id, d])).coming, nights, boosted, q: nightQ(), mine: mine?.body ?? null, said: said.map(x => ({ body: x.body, who: view(me, by.get(x.uid), ph.get(x.uid)) })),
+      // Secrets carry no name, age or profile link. The writer is known only after a match.
+      secrets: sec.map(x => ({ id: x.id, body: x.body })), secret: (await one("SELECT body FROM secrets WHERE uid=$1 AND created>now()-interval '24 hours'", [me.id]))?.body ?? null };
+  }],
+  ['POST', '/tonight/coming', 1, async ({ me, b }) => { await q('INSERT INTO nights(uid,day,coming) VALUES($1,$2,$3) ON CONFLICT(uid,day) DO UPDATE SET coming=$3', [me.id, today(), !!b.on]); return { ok: 1 }; }],
+  ['POST', '/tonight/answer', 1, async ({ me, b }) => { const t = await clean(me, b.body, 200, 3, 'nightly answer'); tease(t); await q('INSERT INTO replies(uid,day,body) VALUES($1,$2,$3) ON CONFLICT(uid,day) DO UPDATE SET body=$3', [me.id, today(), t]); return { ok: 1 }; }],
+  ['POST', '/secrets', 1, async ({ me, b }) => { need(limit('sc' + me.id, 5, 86400), 'Enough secrets for one day.', 429); const t = await clean(me, b.body, 180, 10, 'secret'); tease(t); await q('DELETE FROM secrets WHERE uid=$1', [me.id]); await q('INSERT INTO secrets(uid,body) VALUES($1,$2)', [me.id, t]); return { ok: 1 }; }],
+  ['DELETE', '/secrets', 1, async ({ me }) => { await q('DELETE FROM secrets WHERE uid=$1', [me.id]); return { ok: 1 }; }],
+  ['POST', '/secrets/:id/want', 1, async ({ me, p, b }) => { const s = need(await one("SELECT * FROM secrets WHERE id=$1 AND created>now()-interval '24 hours'", [+p.id || 0]), 'That secret has faded.', 404); return like(me, await canSee(me, s.uid), 'like', txt(b.note, 160), 'About your secret:' + (txt(b.note, 160) ? '' : ' tell me more.')); }],
+  ['POST', '/matches/:id/play', 1, async ({ me, p, b }) => {
+    const m = await getMatch(me, p.id), st = await playState(me, m), o = other(m, me); need(!(await blocked(me.id, o)), 'That chat is no longer available.', 404);
+    if (b.body == null) {
+      if (st.card) return st; const r = await one('SELECT used FROM plays WHERE match_id=$1', [m.id]), used = r?.used || [], lvl = Math.max(0, Math.min(st.level, +b.level || 0));
+      let c = D.CARDS.map((x, i) => i).filter(i => D.CARDS[i][0] === lvl && !used.includes(i)); if (!c.length) c = D.CARDS.map((x, i) => i).filter(i => D.CARDS[i][0] === lvl); const i = c[Math.floor(Math.random() * c.length)];
+      await q("INSERT INTO plays(match_id,card,used) VALUES($1,$2,ARRAY[$2]::int[]) ON CONFLICT(match_id) DO UPDATE SET card=$2,ans='{}',used=array_append(plays.used,$2)", [m.id, i]);
+      send(o, { t: 'play', match: m.id }); push(o, me.name, 'Drew a card for the two of you.', '/app#/chat/' + m.id); return playState(me, m);
+    }
+    need(st.card, 'Draw a card first.'); const t = await clean(me, b.body, 300, 1, 'card answer');
+    const r = await one('UPDATE plays SET ans=ans||$2::jsonb WHERE match_id=$1 RETURNING *', [m.id, JSON.stringify({ [me.id]: t })]);
+    if (Object.keys(r.ans).length < 2) { send(o, { t: 'play', match: m.id }); push(o, me.name, 'Answered. Answer too, to see it.', '/app#/chat/' + m.id); return playState(me, m); }
+    // Both answers open at the same moment.
+    const body = JSON.stringify({ q: D.CARDS[r.card][1], a: r.ans }), x = await one("INSERT INTO messages(match_id,sender,kind,body) VALUES($1,$2,'play',$3) RETURNING id,created", [m.id, me.id, body]);
+    await q("UPDATE plays SET card=-1,ans='{}' WHERE match_id=$1", [m.id]); await q('UPDATE matches SET last_at=now() WHERE id=$1', [m.id]);
+    send(o, { t: 'msg', match: m.id, m: { id: x.id, kind: 'play', body: playBody({ id: o }, body), created: x.created, mine: false } });
+    return { ...await playState(me, m), msg: { id: x.id, kind: 'play', body: playBody(me, body), created: x.created, mine: true } };
+  }],
 
   ['GET', '/blind', 1, async () => ({ waiting: queueSize() })],
   ['POST', '/blind/:id/vote', 1, async ({ me, p, b }) => blindVote(me.id, +p.id, b.yes)],
@@ -236,8 +282,9 @@ export const routes = [
   }],
   ['POST', '/report', 1, async ({ me, b }) => {
     need(D.REASONS[b.reason], 'Choose what happened.'); need(limit('rp' + me.id, 20, 86400), 'Too many reports today. Write to ' + D.BRAND.mail, 429);
-    const id = b.blind ? need(blindPeer(me.id, +b.blind), 'That blind date is over.', 404) : +b.to; need(id !== me.id && await one('SELECT 1 x FROM users WHERE id=$1', [id || 0]), 'That profile is no longer available.', 404);
-    const m = await one('SELECT id FROM matches WHERE a=$1 AND b=$2', pair(me.id, id)), log = m ? (await q("SELECT body FROM messages WHERE match_id=$1 AND sender=$2 AND kind='text' ORDER BY id DESC LIMIT 20", [m.id, id])).map(x => x.body) : [];
+    const sec = b.secret && need(await one('SELECT uid,body FROM secrets WHERE id=$1', [+b.secret || 0]), 'That secret has faded.', 404); const id = sec ? sec.uid : b.blind ? need(blindPeer(me.id, +b.blind), 'That blind date is over.', 404) : +b.to; need(id !== me.id && await one('SELECT 1 x FROM users WHERE id=$1', [id || 0]), 'That profile is no longer available.', 404);
+    if (sec) await q('DELETE FROM secrets WHERE id=$1', [+b.secret]);
+    const m = await one('SELECT id FROM matches WHERE a=$1 AND b=$2', pair(me.id, id)), log = sec ? [sec.body] : m ? (await q("SELECT body FROM messages WHERE match_id=$1 AND sender=$2 AND kind='text' ORDER BY id DESC LIMIT 20", [m.id, id])).map(x => x.body) : [];
     await q('INSERT INTO reports(by_id,target,reason,detail,evidence) VALUES($1,$2,$3,$4,$5)', [me.id, id, b.reason, txt(b.detail, 1000), JSON.stringify(log)]);
     await block(me, id);
     // Under-18 reports hide the account until a person has looked at it, as do reports from three different members.
