@@ -35,7 +35,7 @@ class AppTest {
     @Test fun walkThroughTheApp() {
         val d = UiDevice.getInstance(ins); val dir = File(c.getExternalFilesDir(null), "shots").apply { mkdirs() }
     fun shot(n: String) { SystemClock.sleep(900); d.takeScreenshot(File(dir, "$n.png")) }
-        fun tap(t: String) { val o = d.wait(Until.findObject(By.text(t)), 20000) ?: run { shot("missing"); fail("Could not find: $t"); return }; o.click(); SystemClock.sleep(500) }
+        fun tap(t: String) { val o = d.wait(Until.findObject(By.text(t)), 20000) ?: run { shot("missing"); fail("Could not find: $t"); return }; try { o.click() } catch (e: androidx.test.uiautomator.StaleObjectException) { SystemClock.sleep(600); d.wait(Until.findObject(By.text(t)), 5000)?.click() }; SystemClock.sleep(700) }
         ins.uiAutomation.grantRuntimePermission(c.packageName, "android.permission.CAMERA")
         c.startActivity(c.packageManager.getLaunchIntentForPackage(c.packageName)!!.addFlags(android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK or android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
         d.wait(Until.hasObject(By.text("Build my plan")), 30000); shot("1-welcome"); tap("Build my plan"); tap("Get stronger"); shot("2-goal"); tap("Continue"); for (x in listOf("Tue", "Thu", "Sat", "Sun")) tap(x); shot("3-days"); tap("Continue"); tap("Continue"); tap("Show my plan")
