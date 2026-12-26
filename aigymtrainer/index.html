@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AI Gym Trainer: live form check with your camera</title>
+<meta name="description" content="Train with your camera. See mistakes in red, the right position in green, and hear how to fix each rep. 20 exercises, free, and your video never leaves your device.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1d43c9">
+<meta property="og:title" content="AI Gym Trainer"><meta property="og:description" content="Live form check for 20 exercises. Red shows the mistake, green shows the fix."><meta property="og:url" content="https://aigymtrainer.dworld.store/"><meta property="og:type" content="website">
+<link rel="canonical" href="https://aigymtrainer.dworld.store/">
+<link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="nav"><a class="logo" href="#home"><img src="icon.svg" alt="" width="34" height="34">AI Gym Trainer</a>
+  <nav aria-label="Main"><a href="#exercises">Exercises</a><a href="#progress">Progress</a></nav></header>
+
+<main id="home">
+  <section class="hero"><div class="in">
+    <div class="words"><h1>A trainer that watches every rep</h1>
+      <p>Turn on your camera and start moving. A mistake turns red and you hear how to fix it. Good form turns green and counts.</p>
+      <div class="row"><a class="btn y" href="#squat">Start training</a><a class="btn o" href="#exercises">See 20 exercises</a></div></div>
+    <div class="pic"><canvas id="heroc" role="img" aria-label="Coach figure squatting, with its back turning red when it leans too far"></canvas><div class="bubble" id="herosay" aria-hidden="true">✓ Good form</div></div>
+  </div></section>
+
+  <section class="in sec"><h2>Pick a workout</h2><p class="lead">Each one moves you on by itself, with a voice, rest timers and a score.</p><div id="plans"></div></section>
+
+  <section class="lib" id="exercises"><div class="in sec">
+    <h2>All exercises</h2>
+    <div class="tools"><input id="q" type="search" placeholder="Search name or muscle" aria-label="Search exercises"><div id="groups" role="group" aria-label="Filter by group"></div></div>
+    <div id="cards"></div><p id="none" hidden>No exercise matches. Try “legs” or “shoulders”.</p>
+  </div></section>
+
+  <section class="in sec"><h2>Set up in one minute</h2>
+    <ol class="how"><li><b>Prop up your phone</b>Lean it on something at knee to waist height, 2 to 3 metres away.</li><li><b>Get your whole body in view</b>The trainer tells you to move back or turn if it cannot see you.</li><li><b>Follow the colours</b>The dashed green line shows where the red body part should go.</li></ol>
+  </section>
+
+  <section class="teach"><div class="in sec two">
+    <div><h2>Teach it your own pose</h2><p>Do any still pose once, such as a yoga or dance position. The trainer saves your joint angles and checks everyone who copies it.</p>
+      <form id="teach"><input id="pname" maxlength="30" placeholder="Name your pose" aria-label="Pose name" autocomplete="off"><button class="btn b">Open camera and save</button></form></div>
+    <div><h3>Your saved poses</h3><ul id="mine"></ul><p id="nomine">Nothing saved yet. Your first pose will show here.</p></div>
+  </div></section>
+</main>
+
+<main id="train" hidden>
+  <div class="tin">
+    <div class="tbar"><a class="btn t" href="#exercises">Back</a><h1 id="tname"></h1><p id="tset"></p></div>
+    <div class="tgrid">
+      <div class="stagewrap">
+        <div class="view" id="view">
+          <canvas id="cv" role="img" aria-label="Your body with green and red joints"></canvas>
+          <div id="say" role="status"></div>
+          <div id="count"><div id="num">0</div><p id="numl"></p></div>
+          <div id="prog" aria-hidden="true"><i></i></div>
+          <div id="tag">Demo</div>
+          <div id="over" hidden><p id="ot"></p><div id="on"></div><p id="os"></p><div class="row"><button class="btn y" id="skip"></button><button class="btn o" id="endnow">Finish</button></div></div>
+        </div>
+        <div class="bar"><button class="btn y" id="cam">Start camera</button><label class="btn t"><input type="file" id="file" accept="video/*"><span>Check a video</span></label><button class="btn t" id="flip" hidden>Flip camera</button><button class="btn t" id="voice"></button><button class="btn t" id="full">Full screen</button><button class="btn t" id="reset">Restart</button></div>
+        <p id="note" role="alert" hidden></p>
+        <dl id="stats"><div><dt>Form score</dt><dd id="s1">–</dd></div><div><dt>Last rep speed</dt><dd id="s2">–</dd></div><div><dt>Range of motion</dt><dd id="s3">–</dd></div><div><dt>Time</dt><dd id="s4">0:00</dd></div></dl>
+      </div>
+      <aside>
+        <h2>Checking live</h2><ul id="checks"></ul>
+        <h2>Your target</h2>
+        <div class="target"><label>Sets<span class="step"><button data-t="sets" data-d="-1" aria-label="Fewer sets">−</button><output id="osets"></output><button data-t="sets" data-d="1" aria-label="More sets">+</button></span></label>
+        <label><span id="goall">Reps</span><span class="step"><button data-t="goal" data-d="-1" aria-label="Lower target">−</button><output id="ogoal"></output><button data-t="goal" data-d="1" aria-label="Higher target">+</button></span></label></div>
+      </aside>
+    </div>
+  </div>
+  <video id="vid" playsinline muted></video>
+  <section class="in sec two">
+    <div><h2>How to do it</h2><div class="demo"><canvas id="mini" role="img" aria-label="Coach showing the correct movement"></canvas><ol id="steps"></ol></div></div>
+    <div><h2>Good to know</h2><dl id="facts"></dl></div>
+  </section>
+  <section class="in sec" id="redsec"><h2>Red moments</h2><p class="lead" id="rlead">Each mistake is saved here as a picture. The dashed line shows where your body should be.</p><div id="shots"></div></section>
+</main>
+
+<main id="progress" hidden><section class="in sec">
+  <h1>Your progress</h1>
+  <div id="empty"><p class="lead">No workouts yet. Finish one set with your camera and your score will show here.</p><a class="btn b" href="#squat">Start with squats</a></div>
+  <div id="stat" hidden><dl class="big3"><div><dt>Day streak</dt><dd id="p1"></dd></div><div><dt>Good reps</dt><dd id="p2"></dd></div><div><dt>Average form</dt><dd id="p3"></dd></div></dl>
+    <h2>Good reps, last 7 days</h2><div id="week"></div><h2>Fix this next</h2><p id="fixnext" class="lead"></p><h2>Recent sets</h2><ul id="hist"></ul><button class="btn w" id="wipe">Delete my history</button></div>
+</section></main>
+
+<footer><div class="in"><p>Your camera video stays on your device. Nothing is recorded or uploaded, and your history is saved only in this browser.</p><p>This is general form coaching, not medical advice. Stop if anything hurts, and ask a doctor or trainer about an injury. The camera cannot see everything, such as a rounded back.</p><p>Made by <a href="https://ai.dworld.store">Dworld Technology</a> · <a href="mailto:info@dworld.store">info@dworld.store</a></p></div></footer>
+<script src="core.js"></script><script src="data.js"></script><script src="app.js"></script>
+</body>
+</html>
