@@ -1,5 +1,7 @@
 // The training stage: camera, body tracking, live form feedback, voice, sets and rests.
 import {Core} from './core.js';
+import {pointer} from './pointer.js';
+export {pointer};
 import * as R from './shared.js';
 const $=i=>document.getElementById(i), now=()=>performance.now(), GREEN='#3DF08A', RED='#FF2F4B', PLUM='#2A1238';
 export const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -60,12 +62,6 @@ function arm(o,t){const s=$('say'),dt=Math.min(250,t-armT);armT=t;for(const li o
 // one hand held above the head for a second starts the next exercise without touching the phone
 function gesture(p,t){const up=(w,s)=>p[w].v>.5&&p[s].v>.5&&p[w].y<p[0].y-.06,one=up(15,11)!==up(16,12);if(!one){handAt=0;return}handAt||=t;if(t-handAt>1000){handAt=0;next?.()}}
 // moving arrow from each wrong joint to where it should be
-// {from,q}: the part that has to move and where it should go
-export function pointer(ids,fix,p,key=''){const d=(i,q)=>Math.hypot(p[i].x-q.x,p[i].y-q.y),line=(from,q)=>Math.hypot(from.x-q.x,from.y-q.y)>.03?{from,q}:null,near=(a,q)=>p[[...a].sort((x,y)=>d(x,q)-d(y,q))[0]];
-  if(ids.join()==='11,12,23,24')return line({x:(p[11].x+p[12].x)/2,y:(p[11].y+p[12].y)/2},fix[1]);
-  if(key==='press.even')return line(fix[0],fix[1]);if(key==='dog.hips')return line(near([23,24],fix[1]),fix[1]);if(key==='goddess.arms')return line(near([15,16],fix[0]),fix[0]);
-  const fixed=ids.filter(i=>fix.some(q=>d(i,q)<.012)),free=ids.filter(i=>!fixed.includes(i)),turn=fixed[0];let best=null;
-  for(const q of fix){if(ids.some(i=>d(i,q)<.012))continue;const cost=i=>turn==null?d(i,q):Math.abs(d(turn,p[i])-d(turn,q))+d(i,q)*.2,i=[...free].sort((x,y)=>cost(x)-cost(y))[0];if(i!=null&&(!best||d(i,q)>best.d))best={i,q,d:d(i,q)}}return best?line(p[best.i],best.q):null}
 function arrows(g,o,p,f,t){for(let k=0;k<o.bad.length&&k<2;k++){const best=pointer(o.ids[k].filter(i=>p[i].v>.4),o.bad[k].fix,p,ex.id+'.'+o.bad[k].id);
   if(!best)continue;const a=f(best.from),b=f(best.q),L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<14)continue;const u=[(b[0]-a[0])/L,(b[1]-a[1])/L],m=calm?1:.45+.55*((t%900)/900),e=[a[0]+u[0]*L*m,a[1]+u[1]*L*m],z=Math.min(22,12+L*.08);
   for(const[c,w]of[[PLUM,15],['#FFE14D',8]]){g.strokeStyle=g.fillStyle=c;g.lineWidth=w;g.lineCap=g.lineJoin='round';g.beginPath();g.moveTo(...a);g.lineTo(...e);g.moveTo(e[0]-u[0]*z-u[1]*z,e[1]-u[1]*z+u[0]*z);g.lineTo(...e);g.lineTo(e[0]-u[0]*z+u[1]*z,e[1]-u[1]*z-u[0]*z);g.stroke()}}}

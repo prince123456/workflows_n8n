@@ -1,0 +1,4 @@
+<resources>
+    <color name="marigold">#FFB21A</color><color name="plum">#2A1238</color>
+    <style name="Fit" parent="android:Theme.Material.Light.NoActionBar"><item name="android:windowBackground">@color/marigold</item></style>
+</resources>

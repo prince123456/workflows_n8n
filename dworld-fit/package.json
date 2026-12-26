@@ -1,1 +1,13 @@
-{"name":"dworld-fit","private":true,"type":"module","scripts":{"build":"esbuild server/worker.js --bundle --format=esm --outfile=web/_worker.js","test":"node test/form.test.mjs && node test/rules.test.mjs && node test/api.test.mjs"},"devDependencies":{"esbuild":"^0.25.0"}}
+{
+  "name": "dworld-fit",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild server/worker.js --bundle --format=esm --outfile=web/_worker.js",
+    "test": "node test/form.test.mjs && node test/rules.test.mjs && node test/api.test.mjs && npm run -s mobile && node test/mobile.test.mjs",
+    "mobile": "esbuild mobile/bridge.js --bundle --minify-whitespace --target=es2020 --format=iife --global-name=Fit --outfile=android/app/src/main/assets/fit.js"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  }
+}
