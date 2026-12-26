@@ -129,6 +129,8 @@ async function cron(env) {
 // ---- routes ----
 const open_ = {
   'GET config': async ({env}) => { const s=await settings(env); return {month:+s.price_month,year:+s.price_year,pay:!!(s.rzp_id&&s.rzp_secret),vapid:env.VAPID_PUBLIC||'',freeCoach:+s.free_coach}; },
+  // proves the database, password hashing and AI link work on the live server; returns no personal data
+  'GET health': async ({env,ip}) => { if (!await under(env.DB,'health:'+ip,new Date().toISOString().slice(0,16),10)) throw new Fail(429,'Try again in a minute.'); return {db:(await env.DB.prepare('SELECT 1 n').first()).n===1,hash:(await hashPass('check','check')).length===64,ai:typeof env.AI?.run==='function',push:!!env.VAPID_PRIVATE}; },
   'POST register': async ({env,b,ip}) => {
     const email=str(b.email,120,5).toLowerCase(), name=str(b.name,40,1), pass=typeof b.pass==='string'?b.pass:''; if (!/^\S+@\S+\.\S+$/.test(email)) throw new Fail(400,'That email address does not look right.'); if (pass.length<8||pass.length>200) throw new Fail(400,'Use a password with at least 8 characters.');
     if (!await under(env.DB,'reg:'+ip,new Date().toISOString().slice(0,13),10)) throw new Fail(429,'Too many new accounts from this network. Try again in an hour.');
