@@ -8,7 +8,7 @@ extension Color {
     static func group(_ g: String) -> Color { switch g { case "Yoga": Color(hex: 0xF7A8C4); case "Core": Color(hex: 0xFF9478); case "Cardio": Color(hex: 0x6CCBFF); default: .marigold } }
 }
 
-enum Type {
+enum Face {
     private static var files: [String: CTFontDescriptor] = [:]
     static func file(_ n: String, _ size: CGFloat, _ axes: [Int: Double] = [:]) -> CTFont {
         if files[n] == nil, let u = Bundle.main.url(forResource: n, withExtension: "ttf") { files[n] = (CTFontManagerCreateFontDescriptorsFromURL(u as CFURL) as? [CTFontDescriptor])?.first }
@@ -21,25 +21,25 @@ enum Type {
     static func show(_ s: CGFloat, _ width: Double = 112) -> Font { Font(file("anybody", s, [0x77676874: 800, 0x77647468: width])) }
 }
 
-struct H1: View { let t: String; init(_ t: String) { self.t = t }; var body: some View { Text(t).font(Type.show(35)).lineSpacing(-4).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader) } }
-struct H2: View { let t: String; init(_ t: String) { self.t = t }; var body: some View { Text(t).font(Type.show(22)).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader) } }
-struct H3: View { let t: String; init(_ t: String) { self.t = t }; var body: some View { Text(t).font(Type.body(17, 600)).fixedSize(horizontal: false, vertical: true) } }
-struct Soft: View { let t: String; init(_ t: String) { self.t = t }; var body: some View { Text(t).font(Type.body(14.5)).foregroundStyle(Color.soft).fixedSize(horizontal: false, vertical: true) } }
+struct H1: View { let t: String; init(_ t: String) { self.t = t }; var body: some View { Text(t).font(Face.show(35)).lineSpacing(-4).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader) } }
+struct H2: View { let t: String; init(_ t: String) { self.t = t }; var body: some View { Text(t).font(Face.show(22)).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader) } }
+struct H3: View { let t: String; init(_ t: String) { self.t = t }; var body: some View { Text(t).font(Face.body(17, 600)).fixedSize(horizontal: false, vertical: true) } }
+struct Soft: View { let t: String; init(_ t: String) { self.t = t }; var body: some View { Text(t).font(Face.body(14.5)).foregroundStyle(Color.soft).fixedSize(horizontal: false, vertical: true) } }
 
 struct Btn: View {
     let t: String; var alt = false, small = false, on = true, wide = false; var fill = Color.btn, ink = Color.onBtn, line = Color.ink; let act: () -> Void
     init(_ t: String, alt: Bool = false, small: Bool = false, on: Bool = true, wide: Bool = false, fill: Color = .btn, ink: Color = .onBtn, line: Color = .ink, act: @escaping () -> Void) { self.t = t; self.alt = alt; self.small = small; self.on = on; self.wide = wide; self.fill = fill; self.ink = ink; self.line = line; self.act = act }
     var body: some View {
-        Button(action: act) { Text(t).font(Type.body(16, 600)).multilineTextAlignment(.center).foregroundStyle(alt ? line : ink).frame(maxWidth: wide ? .infinity : nil).padding(.horizontal, small ? 18 : 24).frame(minHeight: small ? 46 : 54)
+        Button(action: act) { Text(t).font(Face.body(16, 600)).multilineTextAlignment(.center).foregroundStyle(alt ? line : ink).frame(maxWidth: wide ? .infinity : nil).padding(.horizontal, small ? 18 : 24).frame(minHeight: small ? 46 : 54)
             .background { if alt { Capsule().strokeBorder(line, lineWidth: 2) } else { Capsule().fill(fill) } }.contentShape(Capsule()) }
             .buttonStyle(Press()).disabled(!on).opacity(on ? 1 : 0.45)
     }
 }
 struct Press: ButtonStyle { func makeBody(configuration c: Configuration) -> some View { c.label.scaleEffect(c.isPressed ? 0.97 : 1).animation(.easeOut(duration: 0.12), value: c.isPressed) } }
 struct Link2: View { let t: String; var color = Color.ink; let act: () -> Void; init(_ t: String, color: Color = .ink, act: @escaping () -> Void) { self.t = t; self.color = color; self.act = act }
-    var body: some View { Button(action: act) { Text(t).font(Type.body(16, 600)).foregroundStyle(color).frame(minHeight: 44).contentShape(Rectangle()) }.buttonStyle(Press()) } }
+    var body: some View { Button(action: act) { Text(t).font(Face.body(16, 600)).foregroundStyle(color).frame(minHeight: 44).contentShape(Rectangle()) }.buttonStyle(Press()) } }
 struct Chip: View { let t: String; let on: Bool; let act: () -> Void; init(_ t: String, _ on: Bool, act: @escaping () -> Void) { self.t = t; self.on = on; self.act = act }
-    var body: some View { Button(action: act) { Text(t).font(Type.body(15, 600)).foregroundStyle(on ? Color.onBtn : .ink).padding(.horizontal, 17).frame(minHeight: 46).background(on ? Color.btn : .tint, in: Capsule()) }.buttonStyle(Press()).accessibilityAddTraits(on ? .isSelected : []) } }
+    var body: some View { Button(action: act) { Text(t).font(Face.body(15, 600)).foregroundStyle(on ? Color.onBtn : .ink).padding(.horizontal, 17).frame(minHeight: 46).background(on ? Color.btn : .tint, in: Capsule()) }.buttonStyle(Press()).accessibilityAddTraits(on ? .isSelected : []) } }
 struct Panel<C: View>: View { var warn = false, fill = Color.card; @ViewBuilder let c: () -> C
     var body: some View { VStack(alignment: .leading, spacing: 12, content: c).padding(20).frame(maxWidth: .infinity, alignment: .leading).background { let r = RoundedRectangle(cornerRadius: 20); if warn { r.strokeBorder(Color.bad, lineWidth: 2) } else { r.fill(fill) } } } }
 struct Meter: View { let v: Double; init(_ v: Double) { self.v = v }
@@ -47,12 +47,12 @@ struct Meter: View { let v: Double; init(_ v: Double) { self.v = v }
 struct Row2<L: View>: View {
     let title: String, sub: String; var end = "›"; var act: (() -> Void)?; let lead: L
     init(_ title: String, _ sub: String, end: String = "›", act: (() -> Void)? = nil, @ViewBuilder lead: () -> L = { EmptyView() }) { self.title = title; self.sub = sub; self.end = end; self.act = act; self.lead = lead() }
-    private var inside: some View { VStack(spacing: 0) { HStack(spacing: 14) { lead; VStack(alignment: .leading, spacing: 2) { H3(title); if !sub.isEmpty { Soft(sub) } }.frame(maxWidth: .infinity, alignment: .leading).multilineTextAlignment(.leading); if !end.isEmpty { Text(end).font(Type.body(16, 700)) } }.padding(.vertical, 12).frame(minHeight: 58); Rectangle().fill(Color.line).frame(height: 1) }.contentShape(Rectangle()) }
+    private var inside: some View { VStack(spacing: 0) { HStack(spacing: 14) { lead; VStack(alignment: .leading, spacing: 2) { H3(title); if !sub.isEmpty { Soft(sub) } }.frame(maxWidth: .infinity, alignment: .leading).multilineTextAlignment(.leading); if !end.isEmpty { Text(end).font(Face.body(16, 700)) } }.padding(.vertical, 12).frame(minHeight: 58); Rectangle().fill(Color.line).frame(height: 1) }.contentShape(Rectangle()) }
     var body: some View { if let act { Button(action: act) { inside }.buttonStyle(Press()) } else { inside } }
 }
 struct Inp: View { let label: String; @Binding var v: String; var kind = UIKeyboardType.default, secret = false, content: UITextContentType?; @FocusState private var on
-    var body: some View { VStack(alignment: .leading, spacing: 5) { Text(label).font(Type.body(14, 600)).foregroundStyle(Color.soft).accessibilityHidden(true)
-        Group { if secret { SecureField("", text: $v) } else { TextField("", text: $v) } }.focused($on).font(Type.body(17)).keyboardType(kind).textContentType(content).autocorrectionDisabled(kind == .emailAddress).textInputAutocapitalization(kind == .emailAddress ? .never : .sentences).accessibilityLabel(label)
+    var body: some View { VStack(alignment: .leading, spacing: 5) { Text(label).font(Face.body(14, 600)).foregroundStyle(Color.soft).accessibilityHidden(true)
+        Group { if secret { SecureField("", text: $v) } else { TextField("", text: $v) } }.focused($on).font(Face.body(17)).keyboardType(kind).textContentType(content).autocorrectionDisabled(kind == .emailAddress).textInputAutocapitalization(kind == .emailAddress ? .never : .sentences).accessibilityLabel(label)
             .padding(.horizontal, 14).frame(minHeight: 50).background { RoundedRectangle(cornerRadius: 12).fill(Color.card); RoundedRectangle(cornerRadius: 12).strokeBorder(on ? Color.ink : .line, lineWidth: 2) } } } }
 
 /// Lays out buttons and chips in lines, like words.
@@ -102,4 +102,4 @@ struct Thumb: View { let id: String, group: String; var size: CGFloat = 64
 /// The four moments of a movement, coloured as they happen.
 struct Steps: View { let names: [String], states: [String]
     var body: some View { HStack(alignment: .top, spacing: 6) { ForEach(names.indices, id: \.self) { i in let s = i < states.count ? states[i] : "todo"
-        VStack(alignment: .leading, spacing: 6) { Capsule().fill(s == "now" ? Color.marigold : s == "done" ? Color(hex: 0x3DF08A) : s == "miss" ? Color(hex: 0xFF2F4B) : Color(hex: 0x6A5080)).frame(height: 7); Text(names[i]).font(Type.body(12.5, 600)).foregroundStyle(s == "now" ? .white : s == "miss" ? Color(hex: 0xFFC3CB) : Color(hex: 0xDCCBE6)).fixedSize(horizontal: false, vertical: true) }.frame(maxWidth: .infinity, alignment: .leading) } } } }
+        VStack(alignment: .leading, spacing: 6) { Capsule().fill(s == "now" ? Color.marigold : s == "done" ? Color(hex: 0x3DF08A) : s == "miss" ? Color(hex: 0xFF2F4B) : Color(hex: 0x6A5080)).frame(height: 7); Text(names[i]).font(Face.body(12.5, 600)).foregroundStyle(s == "now" ? .white : s == "miss" ? Color(hex: 0xFFC3CB) : Color(hex: 0xDCCBE6)).fixedSize(horizontal: false, vertical: true) }.frame(maxWidth: .infinity, alignment: .leading) } } } }

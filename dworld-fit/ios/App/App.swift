@@ -1,6 +1,6 @@
 import SwiftUI
 
-@main struct FitApp: App { var body: some Scene { WindowGroup { Root().font(Type.body(16)).foregroundStyle(Color.ink).tint(.ink) } } }
+@main struct FitApp: App { var body: some Scene { WindowGroup { Root().font(Face.body(16)).foregroundStyle(Color.ink).tint(.ink) } } }
 
 /// Where the person is, and what is about to start.
 @Observable final class Nav {
@@ -32,10 +32,10 @@ struct Root: View {
         }
         .task { await store.start() }
         .onChange(of: phase) { if phase == .active { store.refresh() } }
-        .sheet(isPresented: $nav.account) { NavigationStack { Account(done: { nav.account = false }).background(Color.page) }.font(Type.body(16)).foregroundStyle(Color.ink) }
-        .sheet(isPresented: Binding { nav.brief != nil } set: { if !$0 { nav.brief = nil } }) { Brief { let s = nav.brief; store.state["briefed"] = true; store.save(sync: false); nav.brief = nil; Task { try? await Task.sleep(for: .seconds(0.6)); nav.plan = s } }.font(Type.body(16)).foregroundStyle(Color.ink) }
-        .fullScreenCover(isPresented: Binding { nav.plan != nil } set: { if !$0 { nav.plan = nil } }) { if let p = nav.plan { SessionScreen(p) { nav.plan = nil; store.refresh() }.font(Type.body(16)) } }
-        .overlay(alignment: .bottom) { if !store.toast.isEmpty { Text(store.toast).font(Type.body(15, 600)).foregroundStyle(Color.onBtn).padding(.horizontal, 18).padding(.vertical, 13).background(Color.btn, in: RoundedRectangle(cornerRadius: 16)).padding(.horizontal, 20).padding(.bottom, 96).transition(.move(edge: .bottom).combined(with: .opacity)) } }
+        .sheet(isPresented: $nav.account) { NavigationStack { Account(done: { nav.account = false }).background(Color.page) }.font(Face.body(16)).foregroundStyle(Color.ink) }
+        .sheet(isPresented: Binding { nav.brief != nil } set: { if !$0 { nav.brief = nil } }) { Brief { let s = nav.brief; store.state["briefed"] = true; store.save(sync: false); nav.brief = nil; Task { try? await Task.sleep(for: .seconds(0.6)); nav.plan = s } }.font(Face.body(16)).foregroundStyle(Color.ink) }
+        .fullScreenCover(isPresented: Binding { nav.plan != nil } set: { if !$0 { nav.plan = nil } }) { if let p = nav.plan { SessionScreen(p) { nav.plan = nil; store.refresh() }.font(Face.body(16)) } }
+        .overlay(alignment: .bottom) { if !store.toast.isEmpty { Text(store.toast).font(Face.body(15, 600)).foregroundStyle(Color.onBtn).padding(.horizontal, 18).padding(.vertical, 13).background(Color.btn, in: RoundedRectangle(cornerRadius: 16)).padding(.horizontal, 20).padding(.bottom, 96).transition(.move(edge: .bottom).combined(with: .opacity)) } }
         .animation(.snappy, value: store.toast)
         .onChange(of: store.toast) { if !store.toast.isEmpty { AccessibilityNotification.Announcement(store.toast).post() } }
     }
