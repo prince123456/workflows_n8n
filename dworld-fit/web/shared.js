@@ -33,6 +33,18 @@ export const MOVES = {
 };
 export const move = id => { const m = Object.hasOwn(MOVES,id)?MOVES[id]:null; return m && {id, name:m[0], group:m[1], level:m[2], gear:m[3], muscles:m[4], sets:m[5], goal:m[6], hold:!!m[7], loads:m[8].split(' ').filter(Boolean), sans:m[9]||''}; };
 
+// the four moments of one repetition, in order. Holds use HOLD_STEPS.
+export const SEQ = {
+  squat:'Stand tall|Sit your hips back|Thighs level|Drive back up', lunge:'Long split stance|Lower straight down|Back knee near the floor|Push back up',
+  deadlift:'Stand tall|Push your hips back|Full hinge|Squeeze and stand', bridge:'Hips down|Lift your hips|Hips in line|Lower slowly',
+  pushup:'Arms straight|Lower your chest|Elbows at 90 degrees|Push back up', curl:'Arms long|Curl up|Weight at your shoulder|Lower slowly',
+  press:'Hands at your shoulders|Press up|Arms straight|Lower slowly', row:'Arms long|Pull your elbows back|Hands at your ribs|Lower slowly',
+  lateral:'Arms down|Lift to the sides|Hands at shoulder height|Lower slowly', frontraise:'Arms down|Lift forward|Hands at shoulder height|Lower slowly',
+  triceps:'Arms straight up|Lower behind your head|Elbows fully bent|Straighten your arms', situp:'Lie back|Curl up|Chest near your knees|Roll down slowly',
+  legraise:'Legs down|Lift both legs|Feet to the ceiling|Lower slowly', jack:'Feet together|Jump wide|Hands above your head|Jump back in', kneeraise:'Stand tall|Drive one knee up|Knee at hip height|Foot down'
+};
+export const seq = id => SEQ[id]?SEQ[id].split('|'):['Get into the pose','Fix your line','Hold steady','Breathe'];
+
 export const FLOWS = [
   {id:'morning', name:'Morning wake-up', text:'Open your back and shoulders before the day starts', items:[['mountain',30],['chair',20],['dog',30],['cobra',20],['mountain',30]], rounds:1},
   {id:'hips', name:'Open hips', text:'For people who sit all day', items:[['goddess',25],['warrior',30],['triangle',30],['setu',30]], rounds:1},
@@ -70,9 +82,12 @@ export function session(p,day,log) {
   const list=FOCUS[p.goal]||FOCUS.fit, week=Math.floor(gap('2026-01-04',day)/7), [name,ids]=list[(i+week*(days.length%list.length||0))%list.length];
   const used=[]; for (const id of ids.split(' ')) { const L=[id,...SPARE[move(id).group],'bridge','setu','mountain','tree','triangle'].filter(x=>!used.includes(x)&&allowed(x,p)), twin={bridge:'setu',setu:'bridge'}, pick=L.find(x=>!used.includes(twin[x]))||L[0]; if (pick) used.push(pick); }
   if (p.minutes>=30) used.push(...['curl','tree','triangle','warrior','bridge','mountain'].filter(x=>!used.includes(x)&&allowed(x,p)).slice(0,2));
-  const items=used.slice(0,p.minutes<=12?4:7).map(id=>{const t=target(id,p,log);return [id,t.goal,t.why]}), rounds=Math.max(1,Math.min(5,Math.round((p.minutes||20)/minutes(items,1))));
-  return {id:'day-'+day, day, name, items, rounds, minutes:minutes(items,rounds)};
+  const items=used.slice(0,p.minutes<=12?4:7).map(id=>{const t=target(id,p,log);return [id,t.goal,t.why]}), rounds=Math.max(1,Math.min((p.level||1)>1?4:3,Math.round((p.minutes||20)/minutes(items,1))));
+  return {id:'day-'+day, day, name, items, rounds, sets:true, minutes:minutes(items,rounds)};
 }
+// the order to train in: all sets of one exercise and then the next, or round by round for yoga flows
+export const queue = s => s.sets ? s.items.flatMap(([id,g])=>Array.from({length:s.rounds},(_,i)=>[id,g,i+1,s.rounds])) : Array.from({length:s.rounds},(_,i)=>s.items.map(([id,g])=>[id,g,i+1,s.rounds])).flat();
+export const dayNumber = (log,today) => new Set(log.map(r=>r.day).filter(d=>d<today)).size+1;
 export const minutes = (items,rounds) => Math.max(3,Math.round(rounds*items.reduce((a,[id,n])=>a+(move(id).hold?n+8:n*3)+25,0)/60));
 export const shorter = s => ({...s, id:s.id+'-short', name:s.name+', short', items:s.items.slice(0,3), rounds:1, minutes:minutes(s.items.slice(0,3),1)});
 
@@ -108,6 +123,8 @@ export function progress(c,rows,start,today) {
   if (c.kind==='clean') n=R.filter(r=>r.score>=90&&r.good>=(r.hold?10:5)).length;
   return {n:Math.min(n,c.target), done:n>=c.target, over:n<c.target&&today>end, left:Math.max(0,gap(today,end)+1), end};
 }
+// training days in total, bonus points for reaching them
+export const MILESTONES = [[1,20],[3,40],[7,80],[14,150],[30,300],[60,500],[90,800]];
 export const REWARDS = [
   {id:'saver', name:'Streak saver', text:'Covers one planned day you missed', cost:200},
   {id:'pro3', name:'3 days of Pro', text:'Everything unlocked. Once every 30 days', cost:600}
@@ -169,13 +186,28 @@ export const FOODS = F.split('\n').map(l=>{const [id,name,serving,k,p,slots,diet
 const DIETS = {vegan:'v',veg:'vd',jain:'vd',egg:'vde',nonveg:'vden'};
 export const SLOTS = [['b','Breakfast',.25],['l','Lunch',.35],['s','Snack',.12],['d','Dinner',.28]];
 export const eats = (f,p) => DIETS[p.diet||'veg'].includes(f.diet) && (p.diet!=='jain'||f.jain) && !f.has.some(h=>(p.avoid||[]).includes(h));
+// BMI bands for adults in India: overweight from 23, obesity from 25 (2009 Indian consensus guidelines). WHO uses 25 and 30.
+const BANDS=[[0,18.5,'Underweight'],[18.5,23,'Healthy range'],[23,25,'Above the healthy range'],[25,99,'High']];
+export function bodyFacts(p) {
+  if (!(p.kg>=30&&p.kg<=250&&p.cm>=120&&p.cm<=230)) return null; const h=(p.cm/100)**2, bmi=Math.round(p.kg/h*10)/10, one=x=>Math.round(x*10)/10;
+  return {bmi, adult:p.age>=18, band:p.age>=18?BANDS.find(b=>bmi>=b[0]&&bmi<b[1])[2]:'', low:Math.ceil(18.5*h), high:Math.floor(22.9*h), kg:one(p.kg), cm:p.cm};
+}
+// What a safe target looks like. Returns {ok, why, min, max, suggest, kg, weekly, weeks}.
+export function goalPlan(p) {
+  const b=bodyFacts(p); if (!b||!b.adult||p.medical||!['lose','gain'].includes(p.aim)) return {ok:false, why:!b?'body':!b.adult?'age':p.medical?'medical':'keep'};
+  const h=(p.cm/100)**2, lose=p.aim==='lose'; if (lose&&b.bmi<21) return {ok:false, why:'nolose'}; if (!lose&&(b.bmi<17||b.bmi>=27)) return {ok:false, why:b.bmi<17?'low':'nogain'};
+  const min=lose?Math.ceil(Math.max(19*h,p.kg*.75)):Math.ceil(p.kg+.5), max=lose?Math.floor(p.kg-.5):Math.floor(Math.min(Math.max(24.9*h,p.kg+3),p.kg*1.2)); if (max<min) return {ok:false, why:'near'};
+  const first=lose?p.kg*.95:p.kg*1.04, suggest=Math.max(min,Math.min(max,Math.round(first))), kg=Math.max(min,Math.min(max,Math.round((p.target||suggest)*2)/2)), n=needs(p), weekly=Math.round(Math.min(p.kg*.0075,Math.max(.15,Math.abs(n.upkeep-n.k)*7/7700))*20)/20||.15;
+  return {ok:true, lose, min, max, suggest, kg, weekly, weeks:Math.max(1,Math.ceil(Math.abs(p.kg-kg)/weekly)), diff:Math.round(Math.abs(p.kg-kg)*10)/10};
+}
+export const WHYGOAL = {body:'Add your height and weight to set a target.', age:'Weight targets are for adults. Train for strength and energy, and ask a doctor about weight.', medical:'Because you ticked a medical condition or pregnancy, your doctor should set any weight target.', nolose:'Your weight is already in a good range, so we do not set a target to lose more. Your plan builds strength instead.', low:'Your weight is low for your height. Please see a doctor or dietitian, who can help you gain safely. Your training stays gentle.', nogain:'We do not set a target to gain more weight here. Your plan builds strength at your current weight.', near:'You are already very close to a good target. Your plan keeps you there.', keep:''};
 // Daily estimate (Mifflin-St Jeor). Returns {plan:false, why} when a calorie target is not a good idea.
 export function needs(p) {
   if (!p.age) return {plan:false, why:'body'};
   if (!(p.age>=18)) return {plan:false, why:'age'};
   if (p.medical) return {plan:false, why:'medical'};
   if (!(p.kg>=30&&p.kg<=250&&p.cm>=120&&p.cm<=230)) return {plan:false, why:'body'};
-  const bmi=p.kg/(p.cm/100)**2; if (bmi<18.5) return {plan:false, why:'low'};
+  const bmi=p.kg/(p.cm/100)**2; if (bmi<18.5&&!(p.aim==='gain'&&bmi>=17)) return {plan:false, why:'low'};
   const bmr=10*p.kg+6.25*p.cm-5*p.age+({m:5,f:-161}[p.sex]??-78), upkeep=bmr*(1.35+.035*(p.days?.length||3));
   const cut=p.aim==='lose'&&bmi>=21, k=Math.max(cut?upkeep*.85:p.aim==='gain'?upkeep*1.08:upkeep, bmr*1.1, {m:1600,f:1400}[p.sex]??1500);
   const ref=Math.min(p.kg,25*(p.cm/100)**2); // protein from a healthy reference weight
