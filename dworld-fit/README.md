@@ -12,3 +12,9 @@ Deploy: Cloudflare Pages, build `npm run build`, output `web`. Bindings: `STORE`
 
 ## Android app
 `android/` is a native Kotlin app (Jetpack Compose, CameraX, MediaPipe). It runs the same rules as the website through `mobile/bridge.js`. GitHub Actions builds the test APK and the Play Store bundle and tests them on an Android emulator. The bundle must be signed with your own upload key before it goes to Google Play.
+
+### Direct download
+Every push that passes the emulator tests replaces `dworld-fit.apk` on the `dworld-fit-android` release, linked from https://fit.dworld.store/android. It is signed with a test key kept in the build cache. Google Play needs your own upload key and the `.aab` file.
+
+## iPhone app (paused)
+`ios/` holds the SwiftUI app. It uses the same rules script. It has not been compiled yet, because that needs a Mac. On a Mac, run `ios/setup.sh`, then open `DworldFit.xcodeproj` in Xcode.

@@ -1,7 +1,7 @@
 name: Dworld Fit iPhone
+# Off for now: starts only by hand from the Actions page, when the iPhone app is picked up again.
 on:
-  push:
-    paths: ["dworld-fit/ios/**", "dworld-fit/mobile/**", ".github/workflows/dworld-fit-ios.yml"]
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency: { group: dworld-fit-ios, cancel-in-progress: true }
