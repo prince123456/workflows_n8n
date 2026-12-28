@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sabarmati Nights</title>
+<meta name="claude:search" content="Sabarmati Nights is an original 3D open-road action game set in Gujarat and Rajasthan. The player drives and walks from old Ahmedabad along the riverfront and highway to an Udaipur lakeside, through six story chapters with races, police chases, a dhaba stop and a robot warehouse, or in free roam. Night city lights, kite-pink and indigo interface. Also: driving game, crime story, India open world, browser game.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+Bhai+2:wght@500;700;800&family=Mukta:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#fbf4ea;--pink:#ff3d8b;--gold:#ffbf47;--deep:#150f33;--glass:rgba(21,15,51,.78)}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--deep);color:var(--ink);font:17px/1.45 Mukta,system-ui,sans-serif}
+h1,h2,b,button{font-family:"Baloo Bhai 2",Mukta,sans-serif}h1,h2,p{margin:0}
+button{font-size:18px;font-weight:700;color:var(--ink);background:none;border:0;cursor:pointer;min-height:44px;padding:8px 16px;text-align:left;border-radius:4px;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}button:disabled{opacity:.42;cursor:default}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.go{background:var(--pink);color:#230416}.go:hover{background:#ff62a2}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<canvas id="view" aria-label="Game view"></canvas>
+<style>
+#menu{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:clamp(18px,4vw,56px);overflow:auto;background:linear-gradient(75deg,rgba(21,15,51,.93) 0,rgba(21,15,51,.66) 38%,transparent 68%)}
+#menu>*{max-width:480px}#menu h1{font-size:clamp(46px,8.4vw,92px);line-height:.88;font-weight:800;margin-top:auto}#menu .gu{font:700 clamp(22px,3vw,32px)/1.2 "Baloo Bhai 2",sans-serif;color:var(--gold);margin:14px 0 6px}#menu>p:not(.gu){margin-bottom:18px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.row button{padding-inline:22px}.ghost{box-shadow:inset 0 0 0 2px var(--ink)}.ghost:hover{background:rgba(251,244,234,.16)}
+details{margin-top:14px}summary{cursor:pointer;font:700 18px "Baloo Bhai 2",sans-serif;padding:8px 0}#chs{display:grid;gap:2px;max-height:34vh;overflow:auto}#chs button{display:flex;justify-content:space-between;gap:14px;align-items:baseline;padding:6px 10px;background:rgba(251,244,234,.07)}#chs button:not(:disabled):hover{background:var(--pink);color:#230416}#chs span{font:15px Mukta,sans-serif;text-align:right}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:2px 16px;font-size:16px}.keys b{color:var(--gold)}
+#load{position:fixed;inset:0;display:grid;place-content:center;background:var(--deep);z-index:9;font:700 24px "Baloo Bhai 2",sans-serif;text-align:center;padding:20px}
+</style>
+<div id="load"><p id="lt">Building the road to Udaipur…</p></div>
+<main id="menu" hidden><h1>Sabarmati Nights</h1><p class="gu" lang="gu">સાબરમતી નાઇટ્સ</p><p>An AI took Veer’s job, then his father’s shop. He can drive. Meera can break anything with a chip in it.</p>
+<div class="row"><button class="go" id="play">Start the story</button><button class="ghost" id="roam">Free roam</button></div>
+<details><summary>Chapters</summary><div id="chs"></div></details>
+<details><summary>Controls</summary><div class="keys"><b>W A S D</b><span>Drive or walk (arrow keys too)</span><b>Space</b><span>Handbrake</span><b>E</b><span>Get in, get out, order food</span><b>Shift</b><span>Run</span><b>Drag</b><span>Look around. C looks behind</span><b>Q</b><span>Meera’s hack</span><b>H, R, J</b><span>Horn, radio, delivery job in free roam</span><b>Enter, P</b><span>Skip a line, pause</span></div></details></main>
+<style>
+#hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 1px 3px rgba(10,5,30,.95),0 0 12px rgba(10,5,30,.55)}#hud>*{position:absolute}
+#obj{left:24px;top:20px;max-width:min(400px,58vw);font:700 21px/1.2 "Baloo Bhai 2",sans-serif}#cash{right:76px;top:22px;font:700 21px/1.2 "Baloo Bhai 2",sans-serif;color:var(--gold)}#pbtn{right:16px;top:12px;pointer-events:auto;width:46px;padding:0;text-align:center}
+#nav{left:50%;bottom:14px;transform:translateX(-50%);width:min(420px,60vw);text-align:center;font-size:15px}#nav svg{width:100%;display:block;overflow:visible}#rpath{stroke:rgba(251,244,234,.4);stroke-width:3;fill:none}#rdone{stroke:var(--pink);stroke-width:4;fill:none}#rplace circle{fill:var(--gold)}#rplace path{stroke:var(--ink);stroke-width:1.5}#rcop circle{fill:#5d8bff}
+#nav div{display:flex;justify-content:space-between;gap:12px}#dist{color:var(--gold);font-weight:600}
+#hp{left:24px;bottom:26px;width:min(170px,17vw)}#hp span{font-size:15px}#hp i{display:block;height:4px;background:rgba(251,244,234,.28)}#hp em{display:block;height:4px;background:var(--ink)}#hp.low em{background:#ff4b3e}
+#dial{right:18px;bottom:12px;width:138px;height:138px}#dial svg{width:100%}#ticks path{stroke:var(--ink);stroke-width:2}#dial text{fill:var(--ink);text-anchor:middle;font-family:"Baloo Bhai 2",sans-serif}
+#kite{right:22px;top:66px;width:120px;text-align:center;font-weight:600}#kite svg{width:74px}#pos{left:24px;top:84px;font:700 24px/1 "Baloo Bhai 2",sans-serif}#pos b{font-size:64px;color:var(--gold)}
+#prompt{left:50%;bottom:104px;transform:translateX(-50%);pointer-events:auto;background:var(--ink);color:var(--deep);text-shadow:none;display:flex;gap:10px;align-items:center;white-space:nowrap}#prompt kbd{font:800 18px "Baloo Bhai 2",sans-serif;background:var(--pink);padding:0 9px;border-radius:3px}
+#note{left:50%;top:16%;transform:translateX(-50%);font:700 22px/1.25 "Baloo Bhai 2",sans-serif;text-align:center;width:max-content;max-width:80vw}#meter{left:50%;top:62px;transform:translateX(-50%);width:min(300px,56vw);text-align:center;font-weight:600}#meter i{display:block;height:7px;background:rgba(251,244,234,.28)}#mfill{display:block;height:7px;background:var(--pink)}
+#dlg{left:50%;bottom:100px;transform:translateX(-50%);width:min(700px,90vw);text-align:center;font-size:clamp(18px,2.1vw,23px);line-height:1.35;pointer-events:auto}#dlg b{display:block;font-size:19px}
+#choice{left:50%;bottom:104px;transform:translateX(-50%);display:grid;gap:8px;width:min(540px,92vw);pointer-events:auto}#choice button{background:var(--glass);text-shadow:none;counter-increment:c}#choice button::before{content:counter(c) "  ";color:var(--gold)}#choice button:hover,#choice button:focus-visible{background:var(--pink);color:#230416}
+#big{left:50%;top:30%;transform:translate(-50%,-50%);font:800 min(26vw,210px)/1 "Baloo Bhai 2",sans-serif;animation:pop .85s both}@keyframes pop{0%{opacity:0;scale:1.5}20%{opacity:1;scale:1}100%{opacity:0;scale:.94}}
+#titlecard{left:24px;top:24%;animation:tc 3.6s both}#titlecard b{font-size:clamp(40px,7vw,78px);line-height:.95;font-weight:800;display:block}#titlecard span{font-size:20px}@keyframes tc{0%{opacity:0;translate:-26px 0}14%,80%{opacity:1;translate:0 0}100%{opacity:0}}
+body::before,body::after{content:"";position:fixed;left:0;right:0;height:0;background:#07040f;transition:height .45s;pointer-events:none;z-index:1}body::before{top:0}body::after{bottom:0}.cine::before,.cine::after{height:9vh!important}.cine :is(#nav,#hp,#dial,#cash,#obj,#note,#pbtn){opacity:0}.cine :is(#dlg,#choice){bottom:calc(9vh + 14px)}#hud,.panel{z-index:2}
+.panel{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(430px,92vw);max-height:92vh;overflow:auto;background:var(--deep);padding:24px;box-shadow:0 0 0 100vmax rgba(10,5,30,.5);display:grid;gap:12px;border-top:10px solid var(--pink)}.panel h2{font-size:36px;line-height:1;font-weight:800}
+#items{display:grid;gap:6px}#items button{display:flex;justify-content:space-between;gap:12px;background:rgba(251,244,234,.09)}#items button:not(:disabled):hover{background:var(--gold);color:var(--deep)}
+.seg{display:flex;gap:6px}.seg button{flex:1;text-align:center;padding:8px;background:rgba(251,244,234,.1)}.seg [aria-pressed=true]{background:var(--gold);color:var(--deep)}input[type=range]{width:100%;height:44px;accent-color:var(--pink)}
+#bar{position:relative;height:44px;background:rgba(251,244,234,.12)}#mz,#mp{position:absolute;top:0;bottom:0}#mz{background:var(--gold)}#mp{width:5px;margin-left:-2px;background:var(--pink)}
+#fade{position:fixed;inset:0;background:#07040f;opacity:0;pointer-events:none;transition:opacity .35s;z-index:3}#fade.on{opacity:1}
+#hud #touch{display:none;inset:0}#hud{}.touch #hud #touch{display:block;pointer-events:none}.touch #hp{top:92px;bottom:auto}.touch #dial{width:92px;height:92px;bottom:150px}#stick{position:absolute;left:20px;bottom:44px;width:124px;height:124px;border-radius:50%;background:rgba(251,244,234,.14);pointer-events:auto;touch-action:none}#knob{position:absolute;left:37px;top:37px;width:50px;height:50px;border-radius:50%;background:var(--ink);opacity:.8}#pads{position:absolute;right:14px;bottom:34px;display:grid;grid-template-columns:repeat(3,62px);gap:8px;pointer-events:auto}#pads button{height:56px;padding:0;text-align:center;font-size:15px;background:var(--glass);touch-action:none;user-select:none}
+#pads button.go{background:var(--pink);color:#230416;text-shadow:none}.touch #titlecard{top:124px}@media(min-width:641px){.touch #dlg{width:min(700px,calc(100vw - 440px));left:calc(50% - 30px);font-size:18px}}
+@media(max-height:480px){#menu h1{font-size:44px}#menu .gu{font-size:20px;margin:6px 0 2px}#menu>p:not(.gu){margin-bottom:10px}details{margin-top:4px}.panel{padding:14px 20px;gap:8px}.touch #dial{bottom:200px;width:76px;height:76px}#titlecard b{font-size:36px}}
+@media(max-width:640px){#obj{font-size:17px}#hp{width:80px}#dial{width:100px;height:100px}#nav{width:42vw;font-size:13px}#nav div{flex-direction:column;gap:0}.touch #nav{bottom:4px}.touch :is(#dlg,#choice,#prompt){bottom:190px}}
+</style>
+<div id="hud" hidden>
+<div id="obj" role="status" hidden></div><div id="cash"></div><button id="pbtn" aria-label="Pause"><svg width="20" height="22" fill="currentColor" aria-hidden="true"><path d="M2 1h5v20H2zM13 1h5v20h-5z"/></svg></button>
+<div id="nav"><svg viewBox="0 0 420 48" aria-hidden="true"><path id="rpath"/><path id="rdone"/><g id="rplace"></g><g id="rcop"></g><g id="rtar"><path d="M0-9 7 0 0 9-7 0Z" fill="#ff3d8b" stroke="#fbf4ea" stroke-width="2"/></g><g id="rme"><circle r="6" fill="#fbf4ea" stroke="#150f33" stroke-width="2.5"/></g></svg><div id="rib"><span id="zone"></span><span id="dist"></span></div></div>
+<div id="hp"><span>Energy</span><i><em id="hpf"></em></i></div>
+<div id="dial" hidden><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="55" fill="rgba(21,15,51,.55)" stroke="#fbf4ea" stroke-width="1.5"/><g id="ticks"></g><g id="needle"><path d="M58.2 60 60 16 61.8 60Z" fill="#ff3d8b"/></g><circle cx="60" cy="60" r="5" fill="#ff3d8b"/><text id="kmh" x="60" y="93" font-size="27" font-weight="800">0</text><text x="60" y="107" font-size="12">km/h</text></svg></div>
+<div id="kite" hidden><svg viewBox="0 0 68 118" aria-hidden="true"><path d="M34 3 62 28 34 56 6 28Z" fill="#ff3d8b"/><path d="M34 3 62 28 34 28Z" fill="#ffbf47"/><path d="M34 3V56M6 28Q34 12 62 28" fill="none" stroke="#150f33" stroke-width="1.8"/><path id="str" fill="none" stroke="#fbf4ea" stroke-width="2.2"/></svg><div id="ktxt"></div></div>
+<div id="pos" hidden><b>6</b> of 6</div><div id="meter" hidden><span id="mlab"></span><i><em id="mfill"></em></i></div><div id="note" role="status" hidden></div><div id="titlecard" hidden><b id="tt"></b><span id="ts"></span></div><div id="big" hidden></div>
+<button id="prompt" hidden><kbd>E</kbd><span id="ptxt"></span></button><div id="dlg" hidden><b id="who"></b><span id="line"></span></div><div id="choice" hidden></div>
+<div id="touch"><div id="stick"><div id="knob"></div></div><div id="pads"><button data-k="KeyQ">Hack</button><button data-k="KeyH">Horn</button><button data-k="KeyE">Use</button><button data-k="Space">Drift</button><button data-k="KeyS">Brake</button><button data-k="KeyW" class="go">Go</button></div></div>
+</div>
+<section class="panel" id="shop" hidden><h2 id="shopT"></h2><div id="items"></div><button id="shopX" class="ghost">Leave</button></section>
+<section class="panel" id="mini" hidden><h2>Signal lock</h2><p>Press E or Space when the pink pulse is inside the gold window.</p><div id="bar"><div id="mz"></div><div id="mp"></div></div><p id="mc"></p><button class="go" id="minib">Stop the pulse</button></section>
+<section class="panel" id="pause" hidden><h2>Paused</h2><button class="go" id="resume">Resume</button><button class="ghost" id="restart">Restart this chapter</button><div><p>Graphics</p><div class="seg"><button data-q="low">Low</button><button data-q="medium">Medium</button><button data-q="high">High</button></div></div><label>Volume<input type="range" id="vol" min="0" max="100"></label><button class="ghost" id="quit">Main menu</button></section>
+<section class="panel" id="fail" hidden><h2 id="why"></h2><button class="go" id="retry">Try again</button><button class="ghost" id="fquit">Main menu</button></section>
+<section class="panel" id="done" hidden><h2 id="dt"></h2><p id="dn"></p><button class="go" id="next">Continue</button></section>
+<div id="fade"></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">import('./game.js').catch(e=>{console.error(e);document.getElementById('lt').textContent='This game needs a browser with WebGL 2 and hardware acceleration switched on. Reload to try again.'})</script>
+</body></html>
