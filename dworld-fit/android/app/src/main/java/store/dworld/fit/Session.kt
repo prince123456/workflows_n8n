@@ -107,25 +107,25 @@ fun FloatArray.js() = JSONArray().also { a -> forEach { v -> a.put(Math.round(v 
 class Shot(val picture: Bitmap, val tip: String, val exercise: String)
 
 @Composable fun SessionScreen(plan: JSONObject, close: () -> Unit) {
-    val c = LocalContext.current; val items = remember { plan.getJSONArray("items").objects() }; val rounds = plan.optInt("rounds", 1)
-    var i by remember { mutableIntStateOf(0) }; var round by remember { mutableIntStateOf(1) }; var front by remember { mutableStateOf(true) }; var voiceOn by remember { mutableStateOf(Store.state.optBoolean("voice", true)) }
+    val c = LocalContext.current; val items = remember { plan.getJSONArray("queue").objects() }; val replays = remember { mutableStateListOf<JSONObject>() }
+    var i by remember { mutableIntStateOf(0) }; var front by remember { mutableStateOf(true) }; var voiceOn by remember { mutableStateOf(Store.state.optBoolean("voice", true)) }
     var seen by remember { mutableStateOf<Seen?>(null) }; var step by remember { mutableStateOf<JSONObject?>(null) }; var start by remember { mutableStateOf<JSONObject?>(null) }
     var say by remember { mutableStateOf("Starting the camera") }; var tone by remember { mutableStateOf("") }; var count by remember { mutableStateOf("") }; var rest by remember { mutableIntStateOf(0) }; var line by remember { mutableStateOf("") }; var over by remember { mutableStateOf(false) }
     val sets = remember { mutableStateListOf<JSONObject>() }; val shots = remember { mutableStateListOf<Shot>() }; val frames = remember { Channel<Seen>(1, BufferOverflow.DROP_OLDEST) }; val voice = remember { Voice(c) }; val scope = rememberCoroutineScope()
     var allowed by remember { mutableStateOf(ContextCompat.checkSelfPermission(c, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) }; var denied by remember { mutableStateOf(false) }; var leave by remember { mutableStateOf(false) }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed = it; denied = !it }
-    val it = items[i]; val nextI = if (i == items.size - 1) 0 else i + 1; val lastOne = i == items.size - 1 && round == rounds
+    val it = items[i]; val nextI = minOf(i + 1, items.size - 1); val lastOne = i == items.size - 1
 
     fun end() { voice.stop(); if (sets.isEmpty()) close() else { over = true; rest = 0 } }
     suspend fun keep(): String { val r = Engine.obj(c, "finish", UUID.randomUUID().toString(), Store.today(), SystemClock.uptimeMillis()) ?: return ""
-        val s = r.getJSONObject("set"); sets.add(s); Store.state.getJSONArray("log").put(s); Store.save(false); if (Store.me != null) Store.scope.launch { runCatching { Store.sendSets(JSONArray().put(s)) } }; return r.getString("line") }
-    fun go() { if (i == items.size - 1) round++; i = nextI; rest = 0; step = null; count = "" }
-    suspend fun setOver() { line = keep(); if (lastOne) { end(); return }; val n = items[nextI]; rest = Engine.call(c, "rest").toInt(); voice.say("Set done. $line Rest. Next, ${n.getString("name")}.", true) }
+        val s = r.getJSONObject("set"); sets.add(s); r.o("replay")?.let { w -> if (replays.none { it.getString("ex") == w.getString("ex") }) replays.add(w) }; Store.state.getJSONArray("log").put(s); Store.save(false); if (Store.me != null) Store.scope.launch { runCatching { Store.sendSets(JSONArray().put(s)) } }; return r.getString("line") }
+    fun go() { i = nextI; rest = 0; step = null; count = "" }
+    suspend fun setOver() { line = keep(); if (lastOne) { end(); return }; val n = items[nextI]; rest = Engine.call(c, "rest", n.getString("id")).toInt(); voice.say("Set done. $line Rest. " + if (n.getString("id") == items[i].getString("id")) "Same again next." else "Next, ${n.getString("name")}.", true) }
 
     DisposableEffect(Unit) { val w = (c as ComponentActivity).window; w.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); val bars = androidx.core.view.WindowCompat.getInsetsController(w, w.decorView); val before = bars.isAppearanceLightStatusBars; bars.isAppearanceLightStatusBars = false; onDispose { bars.isAppearanceLightStatusBars = before; w.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); voice.close() } }
     LaunchedEffect(Unit) { if (!allowed) ask.launch(Manifest.permission.CAMERA) }
     if (allowed && !over) CameraFeed(front, frames) { say = it; tone = "bad" }
-    LaunchedEffect(i, round) { start = Engine.obj(c, "begin", it.getString("id"), it.getInt("goal"), SystemClock.uptimeMillis()) }
+    LaunchedEffect(i) { start = Engine.obj(c, "begin", it.getString("id"), it.getInt("goal"), SystemClock.uptimeMillis()) }
     LaunchedEffect(rest > 0) { while (rest > 0) { delay(1000); if (rest == 1) { go(); break } else rest-- } }
     LaunchedEffect(over) { if (!over) for (f in frames) { seen = f
         if (rest > 0) { if (Engine.call(c, "raised", f.points.js(), f.t) == "yes") go(); continue }
@@ -141,7 +141,7 @@ class Shot(val picture: Bitmap, val tip: String, val exercise: String)
         CompositionLocalProvider(LocalContentColor provides Color.White) { Column(Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxWidth().background(Plum).statusBarsPadding().padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextButton({ leave = true }) { Text("Leave", color = Color.White) }
-                Column(Modifier.weight(1f)) { Text(it.getString("name"), fontWeight = FontWeight.Bold); Text("${plan.getString("name")}, ${i + 1 + (round - 1) * items.size} of ${items.size * rounds}", color = Color(0xFFDCCBE6), fontSize = 14.sp) }
+                Column(Modifier.weight(1f)) { Text(it.getString("name"), fontWeight = FontWeight.Bold); Text((if (it.getInt("of") > 1) "Set ${it.getInt("set")} of ${it.getInt("of")}. " else "") + "${i + 1} of ${items.size} in ${plan.getString("name")}", color = Color(0xFFDCCBE6), fontSize = 14.sp) }
                 TextButton({ voiceOn = !voiceOn; Store.state.put("voice", voiceOn); Store.save(); if (!voiceOn) voice.stop() }) { Text(if (voiceOn) "Voice on" else "Voice off", color = Color.White) }
                 TextButton({ front = !front; seen = null }) { Text("Flip", color = Color.White) }
             }
@@ -152,6 +152,7 @@ class Shot(val picture: Bitmap, val tip: String, val exercise: String)
             }
             Column(Modifier.fillMaxWidth().background(Plum).navigationBarsPadding().padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 val bad = step?.optJSONArray("bad").objects().map { b -> b.getString("id") }; val live = step?.optString("phase") == "live"
+                Steps(start?.optJSONArray("seq").strings(), step?.optJSONArray("steps").strings())
                 @OptIn(ExperimentalLayoutApi::class) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { start?.getJSONArray("checks").objects().forEach { k -> Text(k.getString("label"), Modifier.clip(RoundedCornerShape(14.dp)).background(if (!live) Color(0xFF46305A) else if (k.getString("id") in bad) Bad else Good).padding(horizontal = 12.dp, vertical = 5.dp), fontSize = 14.sp, fontWeight = FontWeight.SemiBold) } }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) { Num(count.ifEmpty { it2goal(it) }, 72.sp); Text((if (it.getBoolean("hold")) (if (live) "good seconds of " else "seconds to hold") else (if (live) "good reps of " else "clean reps to do")) + (if (live) it2goal(it) else ""), Modifier.weight(1f), color = Color(0xFFDCCBE6))
                     Figure(it.getString("id"), Modifier.size(88.dp).clip(RoundedCornerShape(16.dp)).background(groupColor(it.getString("group"))), groupColor(it.getString("group"))) }
@@ -160,8 +161,8 @@ class Shot(val picture: Bitmap, val tip: String, val exercise: String)
         } }
         CompositionLocalProvider(LocalContentColor provides Plum) {
             if (rest > 0) { val n = items[nextI]; Column(Modifier.fillMaxSize().background(groupColor(n.getString("group"))).safeDrawingPadding().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)) {
-                if (line.isNotEmpty()) Text(line); Num(rest.toString(), 120.sp); H2("Next: ${n.getString("name")}"); Text("Raise one hand above your head to start now.", fontWeight = FontWeight.Bold); Figure(n.getString("id"), Modifier.fillMaxWidth().height(220.dp), groupColor(n.getString("group"))); Btn("Start now", Modifier.fillMaxWidth(), fill = Plum, ink = Color.White) { go() } } }
-            if (over) Report(sets, shots) { close() }
+                if (line.isNotEmpty()) Text(line); Num(rest.toString(), 120.sp); val same = n.getString("id") == it.getString("id"); H2(if (same) "Set ${n.getInt("set")} of ${n.getInt("of")} next" else "Next: ${n.getString("name")}"); Text(if (same) "${n.getString("text")} again. Shake your arms and legs loose." else "${n.getInt("of")} set${if (n.getInt("of") > 1) "s" else ""} of ${n.getString("text")}."); Text("Raise one hand above your head to start now.", fontWeight = FontWeight.Bold); Figure(n.getString("id"), Modifier.fillMaxWidth().height(220.dp), groupColor(n.getString("group"))); Btn("Start now", Modifier.fillMaxWidth(), fill = Plum, ink = Color.White) { go() } } }
+            if (over) Report(sets, shots, replays) { close() }
         }
     }
     if (leave) AlertDialog({ leave = false }, title = { H2("Leave this session?") }, text = { Text("Finished sets are saved.") }, confirmButton = { TextButton({ leave = false; scope.launch { keep(); end() } }) { Text("Leave") } }, dismissButton = { TextButton({ leave = false }) { Text("Keep training") } })
@@ -201,7 +202,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawSeen(s: Seen, r
 private fun marked(s: Seen, r: JSONObject, front: Boolean): Bitmap { val h = 480; val w = h * s.bitmap.width / s.bitmap.height; val out = ImageBitmap(w, h)
     androidx.compose.ui.graphics.drawscope.CanvasDrawScope().draw(androidx.compose.ui.unit.Density(1f), androidx.compose.ui.unit.LayoutDirection.Ltr, Canvas(out), Size(w.toFloat(), h.toFloat())) { drawSeen(s, r, front, 1f) }; return out.asAndroidBitmap() }
 
-@Composable private fun Report(sets: List<JSONObject>, shots: List<Shot>, done: () -> Unit) {
+@Composable private fun Report(sets: List<JSONObject>, shots: List<Shot>, replays: List<JSONObject>, done: () -> Unit) {
     val avg = sets.map { it.getInt("score") }.average().toInt(); val reps = sets.filter { !it.getBoolean("hold") }.sumOf { it.getInt("good") }; val held = sets.filter { it.getBoolean("hold") }.sumOf { it.getInt("good") }
     val names = Store.catalog?.getJSONArray("moves").objects().associate { it.getString("id") to it.getString("name") }; val top = mutableMapOf<String, Int>()
     for (s in sets) { val a = s.getJSONArray("faults"); for (k in 0 until a.length()) { val f = a.getJSONArray(k); val key = "${names[s.getString("ex")]}: ${f.getString(0).lowercase()}"; top[key] = (top[key] ?: 0) + f.getInt(1) } }
@@ -209,7 +210,19 @@ private fun marked(s: Seen, r: JSONObject, front: Boolean): Bitmap { val h = 480
         H1(if (avg >= 85) "Clean work" else if (avg >= 60) "Good session" else "Session done"); Text(listOfNotNull(if (reps > 0) "$reps good reps" else null, if (held > 0) "$held steady seconds" else null, "${sets.size} set${if (sets.size > 1) "s" else ""}").joinToString(", ") + ".")
         Text("$avg%", fontFamily = remember(avg) { wide((50 + avg).toFloat()) }, fontSize = 80.sp, lineHeight = 80.sp, maxLines = 1); Text("of your movement had good form."); Text("+${sets.sumOf { it.getInt("pts") }} points", fontWeight = FontWeight.Bold)
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Color.White).padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { H3(if (top.isEmpty()) "No mistakes this time" else "Fix these next time"); if (top.isEmpty()) Text("Your next session will ask for a little more.") else top.entries.sortedByDescending { it.value }.take(3).forEach { Row { Text(it.key, Modifier.weight(1f)); Text("${it.value}×", fontWeight = FontWeight.Bold) } } }
+        if (replays.isNotEmpty()) Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Color.White).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { H3("See what you missed"); Text("Your movement is on the left. The coach shows it right on the right.", fontSize = 14.sp)
+            replays.takeLast(4).forEach { w -> val group = Store.catalog?.getJSONArray("moves").objects().firstOrNull { it.getString("id") == w.getString("ex") }?.getString("group") ?: ""; Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Replay(w, Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(14.dp)).background(Plum)); Figure(w.getString("ex"), Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(14.dp)).background(groupColor(group)), groupColor(group)) }; Text("${w.getString("name")}, rep ${w.getInt("n")}. ${w.getString("text")}") } }
         shots.forEach { Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) { Image(it.picture.asImageBitmap(), "Your position when this mistake happened", Modifier.width(130.dp).clip(RoundedCornerShape(14.dp))); Column { H3(it.exercise); Text(it.tip) } } }
         if (shots.isNotEmpty()) Text("These pictures stay on this phone and disappear when you close this page.", fontSize = 14.sp); Btn("Done", Modifier.fillMaxWidth(), fill = Plum, ink = Color.White) { done() }
     }
+}
+
+/** Plays one recorded repetition again as a skeleton, with the wrong parts in red. */
+@Composable private fun Replay(w: JSONObject, m: Modifier) {
+    class F(val t: Int, val p: FloatArray, val bad: List<Int>)
+    val fr = remember(w) { w.getJSONArray("frames").objects().map { F(it.getInt("t"), it.getJSONArray("p").floats(), it.getJSONArray("bad").ints()) } }
+    val box = remember(w) { var a = 9f; var b = -9f; var c = 9f; var d = -9f; for (f in fr) for (i in 11..32) if (f.p[i * 3 + 2] > .4f) { a = min(a, f.p[i * 3]); b = max(b, f.p[i * 3]); c = min(c, f.p[i * 3 + 1]); d = max(d, f.p[i * 3 + 1]) }; floatArrayOf(a - .06f, c - .16f, b + .06f, d + .05f) }
+    val t by produceState(0L) { while (true) withFrameMillis { value = it } }
+    Canvas(m) { val at = (t % (fr.last().t + 700)).toInt(); val f = fr.lastOrNull { it.t <= at } ?: fr[0]; val z = min(size.width / (box[2] - box[0]), size.height / (box[3] - box[1])); fun q(i: Int) = Offset(size.width / 2 + (f.p[i * 3] - (box[0] + box[2]) / 2) * z, size.height - (box[3] - f.p[i * 3 + 1]) * z)
+        for ((a, b) in BONES) if (f.p[a * 3 + 2] > .4f && f.p[b * 3 + 2] > .4f) drawLine(if (a in f.bad && b in f.bad) Color(0xFFFF2F4B) else Color.White, q(a), q(b), 6.dp.toPx(), StrokeCap.Round); drawCircle(Color.White, z * .05f, q(0)) }
 }

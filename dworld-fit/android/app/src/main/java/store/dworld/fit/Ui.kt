@@ -66,28 +66,29 @@ val look @Composable get() = LocalLook.current
     HorizontalDivider(color = look.line)
 }
 
-/** The coach figure. Every exercise is a short loop of body positions from the shared rules. */
-class Moves(val box: FloatArray, val front: Boolean, val frames: List<FloatArray>)
+/** The coach. Every exercise is a short loop of drawn limbs from the shared rules: x1 y1 r1 x2 y2 r2 colour. */
+class Moves(val box: FloatArray, val frames: List<FloatArray>)
+val SKIN = listOf(0xFFC98A5E, 0xFF7B3FF2, 0xFF2A1238, 0xFFFFFFFF, 0xFF241019, 0xFFA56C46, 0xFF5A2BC0, 0xFF46285A, 0xFFD9D2E2, 0xFF241019).map { Color(it) }
 fun JSONArray.floats() = FloatArray(length()) { getDouble(it).toFloat() }
 private val cache = mutableMapOf<String, Moves>()
-@Composable fun moves(id: String): Moves? { val c = LocalContext.current; return produceState(cache[id], id) { value = cache[id] ?: runCatching { Engine.obj(c, "frames", id)!!.let { o -> Moves(o.getJSONArray("box").floats(), o.getBoolean("front"), o.getJSONArray("frames").let { a -> (0 until a.length()).map { a.getJSONArray(it).floats() } }) } }.getOrNull()?.also { cache[id] = it } }.value }
+@Composable fun moves(id: String): Moves? { val c = LocalContext.current; return produceState(cache[id], id) { value = cache[id] ?: runCatching { Engine.obj(c, "frames", id)!!.let { o -> Moves(o.getJSONArray("box").floats(), o.getJSONArray("frames").let { a -> (0 until a.length()).map { a.getJSONArray(it).floats() } }) } }.getOrNull()?.also { cache[id] = it } }.value }
 
 @Composable fun Figure(id: String, m: Modifier = Modifier, bg: Color = Marigold, moving: Boolean = true) {
     val mv = moves(id); var t by remember { mutableFloatStateOf(0f) }
     val scale = android.provider.Settings.Global.getFloat(LocalContext.current.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
     val run = moving && scale > 0f && (mv?.frames?.size ?: 0) > 1
     LaunchedEffect(id, run) { if (run) while (true) withFrameMillis { t = it % 3400 / 3400f } }
-    Canvas(m) { mv ?: return@Canvas; val b = mv.box; val z = min(size.width / (b[2] - b[0]), size.height / (b[3] - b[1])) * .94f; val n = mv.frames.size
+    Canvas(m) { mv ?: return@Canvas; val b = mv.box; val z = min(size.width / (b[2] - b[0]), size.height / (b[3] - b[1])) * .96f; val n = mv.frames.size
         val x = if (run) t * n else n * .45f; val i = x.toInt() % n; val k = x - x.toInt(); val a = mv.frames[i]; val c = mv.frames[(i + 1) % n]
-        val p = FloatArray(99) { if (it % 3 == 2) a[it] else a[it] + (c[it] - a[it]) * k }
-        body(p, z, bg) { q, w -> Offset(size.width / 2 + (q - (b[0] + b[2]) / 2) * z, size.height - (b[3] - w) * z) } }
+        fun v(j: Int) = a[j] + (c[j] - a[j]) * k
+        for (j in a.indices step 7) limb(Offset(size.width / 2 + (v(j) - (b[0] + b[2]) / 2) * z, size.height - (b[3] - v(j + 1)) * z), v(j + 2) * z, Offset(size.width / 2 + (v(j + 3) - (b[0] + b[2]) / 2) * z, size.height - (b[3] - v(j + 4)) * z), v(j + 5) * z, SKIN[a[j + 6].toInt()]) }
 }
-fun DrawScope.body(p: FloatArray, u: Float, bg: Color, f: (Float, Float) -> Offset) {
-    fun at(i: Int) = f(p[i * 3], p[i * 3 + 1])
-    fun line(w: Float, c: Color, vararg ids: Int) { if (ids.any { p[it * 3 + 2] < .4f }) return; val path = Path(); ids.forEachIndexed { n, i -> at(i).let { if (n == 0) path.moveTo(it.x, it.y) else path.lineTo(it.x, it.y) } }; drawPath(path, c, style = Stroke(w * u, cap = StrokeCap.Round, join = StrokeJoin.Round)) }
-    val front = abs(p[33] - p[36]) > .08f; val far = if (front) Plum else Color(0xFF7A5A78)
-    line(.052f, far, 23, 25, 27, 31); line(.042f, far, 11, 13, 15); line(.075f, Plum, 11, 12, 24, 23, 11)
-    if (front) drawPath(Path().apply { listOf(11, 12, 24, 23).forEachIndexed { n, i -> at(i).let { if (n == 0) moveTo(it.x, it.y) else lineTo(it.x, it.y) } }; close() }, Plum)
-    line(.088f, Plum, 12, 24); line(.056f, Plum, 24, 26, 28, 32); if (!front) line(.062f, bg, 12, 14, 16); line(.042f, Plum, 12, 14, 16)
-    drawCircle(Plum, .054f * u, f((p[21] + p[24]) / 2, (p[22] + p[25]) / 2))
+fun DrawScope.limb(a: Offset, r: Float, b: Offset, s: Float, col: Color) {
+    val len = kotlin.math.hypot(b.x - a.x, b.y - a.y).coerceAtLeast(.001f); val an = kotlin.math.atan2(b.y - a.y, b.x - a.x); val be = kotlin.math.acos(((r - s) / len).coerceIn(-1f, 1f))
+    fun at(o: Offset, q: Float, g: Float) = Offset(o.x + q * kotlin.math.cos(g), o.y + q * kotlin.math.sin(g))
+    val p = listOf(at(a, r, an + be), at(b, s, an + be), at(b, s, an - be), at(a, r, an - be))
+    drawPath(Path().apply { p.forEachIndexed { i, q -> if (i == 0) moveTo(q.x, q.y) else lineTo(q.x, q.y) }; close() }, col); drawCircle(col, r, a); drawCircle(col, s, b)
 }
+/** The four moments of a movement, coloured as they happen. */
+@Composable fun Steps(names: List<String>, states: List<String>) = Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { names.forEachIndexed { i, n -> val s = states.getOrElse(i) { "todo" }
+    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) { Box(Modifier.fillMaxWidth().height(7.dp).clip(RoundedCornerShape(4.dp)).background(when (s) { "now" -> Marigold; "done" -> Color(0xFF3DF08A); "miss" -> Color(0xFFFF2F4B); else -> Color(0xFF6A5080) })); Text(n, fontSize = 12.5.sp, lineHeight = 15.sp, fontWeight = FontWeight.SemiBold, color = when (s) { "now" -> Color.White; "miss" -> Color(0xFFFFC3CB); else -> Color(0xFFDCCBE6) }) } } }

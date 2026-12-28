@@ -33,6 +33,7 @@ object Store {
     var view by mutableStateOf<JSONObject?>(null)
     var catalog by mutableStateOf<JSONObject?>(null)
     var hasPlan by mutableStateOf(false)
+    var config by mutableStateOf(JSONObject())
     var error by mutableStateOf("")
     private var push: Job? = null
     private val prefs get() = app.getSharedPreferences("fit", Context.MODE_PRIVATE)
@@ -97,8 +98,9 @@ object Store {
         for (part in list.chunked(100)) me = api("POST", "sets", JSONObject().put("sets", JSONArray(part)))
         refresh()
     }
+    suspend fun loadConfig() { runCatching { config = api("GET", "config") } }
     fun start() { scope.launch {
-        refresh()
+        refresh(); loadConfig()
         if (token.isNotEmpty()) try { adopt(api("GET", "me")) } catch (e: ApiError) { if (e.code == 401) token = "" } catch (_: Exception) { }
     } }
     fun signOut() { scope.launch {
