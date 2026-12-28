@@ -1,0 +1,5 @@
+DworldFit.xcodeproj
+Info.plist
+Res/fit.js
+Res/*.task
+Tests/person.jpg
