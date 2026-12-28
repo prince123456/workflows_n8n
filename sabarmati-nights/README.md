@@ -1,6 +1,6 @@
 # Sabarmati Nights
 
-An original open-road driving and story game set in India, for [gta6.dworld.store](https://gta6.dworld.store). It runs in the browser.
+An original open-road driving and story game set in India, for [sabarmati.dworld.store](https://sabarmati.dworld.store). It runs in the browser.
 The story, characters, brands, interface and music are its own. It is not connected to any other game or publisher.
 
 - 14 km of streamed road: old Ahmedabad, riverfront, West side, highway, Aravalli hills, Udaipur lakeside

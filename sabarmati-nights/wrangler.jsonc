@@ -2,5 +2,5 @@
   "name": "sabarmati-nights",
   "compatibility_date": "2026-12-01",
   "assets": { "directory": "./public" },
-  "routes": [{ "pattern": "gta6.dworld.store", "custom_domain": true }]
+  "routes": [{ "pattern": "sabarmati.dworld.store", "custom_domain": true }]
 }
