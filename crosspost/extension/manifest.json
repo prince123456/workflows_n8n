@@ -1,0 +1,8 @@
+{
+  "manifest_version": 3, "name": "Crosspost for YouTube", "version": "0.1.0",
+  "description": "See how a channel's recent videos compare, and save ideas while you browse YouTube.",
+  "permissions": ["storage"], "optional_host_permissions": ["https://*/*", "http://localhost/*"],
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [{ "matches": ["https://www.youtube.com/*"], "js": ["panel.js"], "run_at": "document_idle" }],
+  "options_ui": { "page": "options.html", "open_in_tab": true }, "action": { "default_title": "Crosspost settings" }
+}

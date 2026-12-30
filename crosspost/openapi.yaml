@@ -1,0 +1,852 @@
+openapi: 3.1.0
+info:
+  title: Crosspost API
+  version: 0.1.0
+  description: 'Send an API key as "Authorization: Bearer cp_...". Browser sessions use a cookie and must send a
+    matching Origin on writes.'
+servers:
+- url: http://localhost:8080
+paths:
+  /api/health:
+    get:
+      summary: Server is up
+      security: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          $ref: '#/components/responses/Error'
+  /api/public:
+    get:
+      summary: Plans and sign-in options
+      security: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          $ref: '#/components/responses/Error'
+  /api/webhooks/razorpay:
+    post:
+      summary: Signed Razorpay events
+      security: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          $ref: '#/components/responses/Error'
+  /api/me:
+    get:
+      summary: Account, plan, credits and connections
+      security:
+      - session: []
+      - apiKey: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          $ref: '#/components/responses/Error'
+    delete:
+      summary: Delete the account and its data
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          $ref: '#/components/responses/Error'
+  /api/signout:
+    post:
+      summary: End this session
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          $ref: '#/components/responses/Error'
+  /api/connections/{id}:
+    delete:
+      summary: Disconnect an account and revoke access
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          $ref: '#/components/responses/Error'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+  /api/research/search:
+    get:
+      summary: Top videos for a phrase
+      security:
+      - session: []
+      - apiKey: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          $ref: '#/components/responses/Error'
+      parameters:
+      - name: q
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: days
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: region
+        in: query
+        required: false
+        schema:
+          type: string
+  /api/research/title-score:
+    post:
+      summary: Check a title against a writing checklist
+      security:
+      - session: []
+      - apiKey: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          $ref: '#/components/responses/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - title
+              properties:
+                title:
+                  type: string
+                phrase:
+                  type: string
+  /api/research/channel:
+    get:
+      summary: A channel and its recent uploads
+      security:
+      - session: []
+      - apiKey: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          $ref: '#/components/responses/Error'
+      parameters:
+      - name: channel
+        in: query
+        required: true
+        schema:
+          type: string
+  /api/competitors:
+    get:
+      summary: Followed channels
+      security:
+      - session: []
+      - apiKey: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          $ref: '#/components/responses/Error'
+    post:
+      summary: Follow a channel
+      security:
+      - session: []
+      - apiKey: []
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          $ref: '#/components/responses/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - channel
+              properties:
+                channel:
+                  type: string
+  /api/competitors/{id}:
+    delete:
+      summary: Unfollow a channel
+      security:
+      - session: []
+      - apiKey: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          $ref: '#/components/responses/Error'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+  /api/analytics:
+    get:
+      summary: Your channel analytics and audit
+      security:
+      - session: []
+      - apiKey: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          $ref: '#/components/responses/Error'
+      parameters:
+      - name: tz
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: connection
+        in: query
+        required: false
+        schema:
+          type: string
+  /api/comments:
+    get:
+      summary: Recent comments
+      security:
+      - session: []
+      - apiKey: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          $ref: '#/components/responses/Error'
+      parameters:
+      - name: connection
+        in: query
+        required: false
+        schema:
+          type: string
+  /api/comments/{id}/reply:
+    post:
+      summary: Post a public reply
+      security:
+      - session: []
+      - apiKey: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          $ref: '#/components/responses/Error'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - text
+              properties:
+                text:
+                  type: string
+                connection:
+                  type: string
+  /api/videos/{id}:
+    get:
+      summary: Title, description and tags of your video
+      security:
+      - session: []
+      - apiKey: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          $ref: '#/components/responses/Error'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    put:
+      summary: Update title, description and tags
+      security:
+      - session: []
+      - apiKey: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          $ref: '#/components/responses/Error'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - title
+              properties:
+                title:
+                  type: string
+                description:
+                  type: string
+                tags:
+                  type: array
+                  items:
+                    type: string
+  /api/ai/{task}:
+    post:
+      summary: Write with AI
+      security:
+      - session: []
+      - apiKey: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          $ref: '#/components/responses/Error'
+      parameters:
+      - name: task
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - input
+              properties:
+                input:
+                  type: string
+                language:
+                  type: string
+  /api/ideas:
+    get:
+      summary: Idea board
+      security:
+      - session: []
+      - apiKey: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          $ref: '#/components/responses/Error'
+    post:
+      summary: Add an idea
+      security:
+      - session: []
+      - apiKey: []
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          $ref: '#/components/responses/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - title
+              properties:
+                title:
+                  type: string
+                notes:
+                  type: string
+                status:
+                  enum:
+                  - idea
+                  - script
+                  - filming
+                  - ready
+                due:
+                  type:
+                  - string
+                  - 'null'
+                  format: date
+  /api/ideas/{id}:
+    put:
+      summary: Replace an idea
+      security:
+      - session: []
+      - apiKey: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          $ref: '#/components/responses/Error'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - title
+              properties:
+                title:
+                  type: string
+                notes:
+                  type: string
+                status:
+                  enum:
+                  - idea
+                  - script
+                  - filming
+                  - ready
+                due:
+                  type:
+                  - string
+                  - 'null'
+                  format: date
+    delete:
+      summary: Delete an idea
+      security:
+      - session: []
+      - apiKey: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          $ref: '#/components/responses/Error'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+  /api/uploads:
+    put:
+      summary: Upload a raw video or thumbnail file
+      security:
+      - session: []
+      - apiKey: []
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          $ref: '#/components/responses/Error'
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+  /api/posts:
+    get:
+      summary: Posts with each platform's result
+      security:
+      - session: []
+      - apiKey: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          $ref: '#/components/responses/Error'
+    post:
+      summary: Publish now, schedule or save a draft
+      security:
+      - session: []
+      - apiKey: []
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          $ref: '#/components/responses/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - uploadId
+              - title
+              - madeForKids
+              - connections
+              properties:
+                uploadId:
+                  type: string
+                thumbnailId:
+                  type:
+                  - string
+                  - 'null'
+                title:
+                  type: string
+                  maxLength: 100
+                description:
+                  type: string
+                tags:
+                  type: array
+                  items:
+                    type: string
+                visibility:
+                  enum:
+                  - public
+                  - unlisted
+                  - private
+                  default: public
+                madeForKids:
+                  type: boolean
+                aiContent:
+                  type: boolean
+                connections:
+                  type: array
+                  items:
+                    type: string
+                  minItems: 1
+                when:
+                  enum:
+                  - now
+                  - later
+                  - draft
+                  default: now
+                publishAt:
+                  type:
+                  - string
+                  - 'null'
+                  format: date-time
+  /api/posts/{id}/publish:
+    post:
+      summary: Publish a draft or scheduled post now
+      security:
+      - session: []
+      - apiKey: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          $ref: '#/components/responses/Error'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+  /api/posts/{id}:
+    delete:
+      summary: Remove a post from Crosspost
+      security:
+      - session: []
+      - apiKey: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          $ref: '#/components/responses/Error'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+  /api/targets/{id}/retry:
+    post:
+      summary: Retry one platform
+      security:
+      - session: []
+      - apiKey: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          $ref: '#/components/responses/Error'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+  /api/keys:
+    get:
+      summary: API keys
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          $ref: '#/components/responses/Error'
+    post:
+      summary: Create an API key
+      security:
+      - session: []
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          $ref: '#/components/responses/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - name
+              properties:
+                name:
+                  type: string
+  /api/keys/{id}:
+    delete:
+      summary: Delete an API key
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          $ref: '#/components/responses/Error'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+  /api/credits:
+    get:
+      summary: Last 30 credit changes
+      security:
+      - session: []
+      - apiKey: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          $ref: '#/components/responses/Error'
+  /api/billing/subscribe:
+    post:
+      summary: Start a paid plan
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          $ref: '#/components/responses/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - plan
+              properties:
+                plan:
+                  enum:
+                  - creator
+                  - pro
+  /api/billing/cancel:
+    post:
+      summary: Cancel at the end of the paid period
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          $ref: '#/components/responses/Error'
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: sid
+    apiKey:
+      type: http
+      scheme: bearer
+  responses:
+    Error:
+      description: A readable error
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+            - error
+            properties:
+              error:
+                type: object
+                required:
+                - code
+                - message
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
