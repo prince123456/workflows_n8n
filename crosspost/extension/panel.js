@@ -16,7 +16,7 @@ async function show() {
   btn.onclick = async () => { btn.disabled = true; const r = await chrome.runtime.sendMessage({ type: 'idea', title: `Inspired by: ${title}`, notes: `https://www.youtube.com/watch?v=${id}` }); btn.textContent = r?.data ? 'Saved' : 'Try again'; btn.disabled = !!r?.data; if (r?.error) text.textContent = r.error }
   const r = await chrome.runtime.sendMessage({ type: 'channel', channel: decodeURIComponent(owner.getAttribute('href')) })
   if (shown !== id) return
-  if (r?.setup) { text.textContent = 'Connect the extension to your Crosspost account.'; btn.textContent = 'Open settings'; btn.onclick = () => chrome.runtime.sendMessage({ type: 'options' }); return }
+  if (r?.setup) { text.textContent = 'Connect the extension to your Crosspost account.'; btn.textContent = 'Sign in'; btn.onclick = () => chrome.runtime.sendMessage({ type: 'options' }); return }
   if (!r?.data) { text.textContent = r?.error ?? 'Couldn’t load this channel.'; return }
   const v = r.data.videos.find(x => x.id === id), views = r.data.videos.map(x => x.views)
   const head = el('strong', v?.timesUsual != null ? `${v.timesUsual}× this channel’s usual views` : v ? `${fmt(v.views)} views` : r.data.channel.title)

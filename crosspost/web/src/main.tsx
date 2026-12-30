@@ -11,7 +11,7 @@ import { Publish } from './publish'
 import { Create, Ideas } from './create'
 import { Settings } from './settings'
 
-export type Me = { email: string; name: string; plan: string; credits: number; creditsResetAt: string; cancelling: boolean; connections: { id: string; platform: string; name: string; status: string }[]; plans: { id: string; name: string; inr: number; credits: number; competitors: number; accounts: number; maxUploadMb: number }[]; costs: Record<string, number>; demo: boolean; derived: boolean }
+export type Me = { email: string; name: string; plan: string; credits: number; creditsResetAt: string; cancelling: boolean; connections: { id: string; platform: string; name: string; status: string }[]; plans: { id: string; name: string; inr: number; credits: number; competitors: number; accounts: number; maxUploadMb: number }[]; costs: Record<string, number>; demo: boolean; derived: boolean; setup: { ai: boolean; meta: boolean; payments: boolean } }
 const pages: [string, string][] = [['/', 'Today'], ['/research', 'Research'], ['/ideas', 'Ideas'], ['/create', 'Create'], ['/publish', 'Publish'], ['/analytics', 'Analytics'], ['/comments', 'Comments'], ['/settings', 'Settings']]
 
 function App() {
@@ -36,7 +36,7 @@ function Today({ me }: { me: Me }) {
 function Landing({ done }: { done: () => void }) {
   const p = useLoad<{ demo: boolean; google: boolean }>('/public'), a = useAct()
   return <div className="land"><header><Logo /></header><div className="mid"><div><h1>One video in. Every channel out.</h1><p>Find a topic worth filming, write it in your language, then post to YouTube, Instagram and Facebook with one upload.</p>
-    {p.data?.demo ? <button className="btn gold" disabled={a.busy} onClick={() => a.act(async () => { const r = await fetch('/auth/demo', { method: 'POST' }); if (!r.ok) throw new Error('The demo didn’t open. Try again.'); done() })}>Open the demo</button> : p.data && (p.data.google ? <a className="btn gold" href="/auth/google">Continue with Google</a> : <p>Sign-in isn’t set up yet. Add your Google keys on the server.</p>)}<Err e={a.error || p.error} /></div>
+    {p.data?.demo ? <button className="btn gold" disabled={a.busy} onClick={() => a.act(async () => { const r = await fetch('/auth/demo', { method: 'POST' }); if (!r.ok) throw new Error('The demo didn’t open. Try again.'); done() })}>Open the demo</button> : p.data && (p.data.google ? <><a className="btn gold" href="/auth/google">Continue with Google</a><p style={{ fontSize: '1rem', marginTop: '1rem' }}>One sign-in connects your YouTube channel too.</p></> : <p><strong>Opening soon.</strong></p>)}<Err e={a.error || p.error} /></div>
     <svg className="fan" viewBox="0 0 560 420" role="img" aria-label="One video going to YouTube, Instagram and Facebook">{[70, 210, 350].map(y => <path key={y} className="l" d={`M150 210C270 210 240 ${y} 350 ${y}`} fill="none" stroke="#f4b223" strokeWidth="7" strokeLinecap="round" />)}<rect x="20" y="105" width="130" height="210" rx="14" fill="#fff" /><path d="M68 185v50l42-25z" fill="#0e4d45" />{[['YouTube', 70], ['Instagram', 210], ['Facebook', 350]].map(([n, y]) => <g key={n}><rect x="350" y={+y! - 36} width="195" height="72" rx="10" fill="#18625a" /><text x="374" y={+y! + 9} fontSize="26" fontWeight="650" fill="#fff">{n}</text></g>)}</svg></div>
     <footer><span><a href="/privacy">Privacy</a><a href="/terms">Terms</a></span></footer></div>
 }

@@ -6,7 +6,7 @@ export function Research({ me, refresh }: { me: Me; refresh: () => void }) {
   const [tab, setTab] = useState('search')
   return <><Head title="Research">See what people already watch, before you film.</Head>
     <Tabs value={tab} onChange={setTab} items={[['search', 'Search a topic'], ['rivals', 'Channels you follow'], ['title', 'Check a title']]} />
-    {tab === 'search' ? <Search me={me} refresh={refresh} /> : tab === 'rivals' ? <Rivals me={me} /> : <TitleCheck />}</>
+    {tab === 'search' ? <Search me={me} refresh={refresh} /> : tab === 'rivals' ? <Rivals me={me} /> : <TitleCheck ai={me.setup.ai} />}</>
 }
 function Search({ me, refresh }: { me: Me; refresh: () => void }) {
   const [q, setQ] = useState(''), [days, setDays] = useState('30'), [region, setRegion] = useState('IN'), [res, setRes] = useState<{ videos: Vid[]; charged: number; term: string } | null>(null), [phrases, setPhrases] = useState<string[]>([])
@@ -19,7 +19,7 @@ function Search({ me, refresh }: { me: Me; refresh: () => void }) {
       <select aria-label="Published" value={days} onChange={e => setDays(e.target.value)}><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 3 months</option><option value="365">Last year</option><option value="0">Any time</option></select>
       <select aria-label="Country" value={region} onChange={e => setRegion(e.target.value)}><option value="IN">India</option><option value="US">United States</option><option value="GB">United Kingdom</option><option value="AE">UAE</option><option value="CA">Canada</option><option value="AU">Australia</option></select>
       <button className="btn" disabled={a.busy}>{a.busy ? 'Searching…' : `Search, ${me.costs.search} credits`}</button>
-      <button type="button" className="btn alt" disabled={b.busy || q.trim().length < 2} onClick={() => b.act(async () => { setPhrases((await api('/ai/keywords', { input: q })).items); refresh() })}>{b.busy ? 'Thinking…' : `Suggest phrases, ${me.costs.keywords} credit`}</button>
+      {me.setup.ai && <button type="button" className="btn alt" disabled={b.busy || q.trim().length < 2} onClick={() => b.act(async () => { setPhrases((await api('/ai/keywords', { input: q })).items); refresh() })}>{b.busy ? 'Thinking…' : `Suggest phrases, ${me.costs.keywords} credit`}</button>}
     </form>
     <Err e={a.error || b.error} />
     {phrases.length > 0 && <div className="stack" style={{ gap: '.5rem' }}><h2>Phrases to try</h2><p className="hint">Written by AI. YouTube doesn’t share search volume, so these have no numbers.</p><div className="row">{phrases.map(p => <button key={p} className="btn alt" onClick={() => run(p)}>{p}</button>)}</div></div>}
@@ -40,10 +40,10 @@ function Rivals({ me }: { me: Me }) {
       {r.error ? <Err e={r.error} /> : <Videos items={[...r.videos].sort((x: Vid, y: Vid) => (y.timesUsual ?? y.views) - (x.timesUsual ?? x.views)).slice(0, 5)} demo={me.demo} />}</section>)}
   </div>
 }
-function TitleCheck() {
+function TitleCheck({ ai }: { ai: boolean }) {
   const [title, setTitle] = useState(''), [phrase, setPhrase] = useState(''), [r, setR] = useState<{ score: number; checks: { ok: boolean; label: string }[] } | null>(null), a = useAct()
   return <div className="two"><form className="stack" onSubmit={e => { e.preventDefault(); a.act(async () => setR(await api('/research/title-score', { title, phrase }))) }}>
     <label className="f">Title<input value={title} onChange={e => setTitle(e.target.value)} maxLength={200} required /></label><label className="f">Main phrase, optional<input value={phrase} onChange={e => setPhrase(e.target.value)} maxLength={100} /></label>
     <div><button className="btn" disabled={a.busy}>Check title</button></div><Err e={a.error} /></form>
-    {r ? <section className="panel stack"><h2>{r.score} out of 100</h2><ul className="list">{r.checks.map(c => <li key={c.label}><span>{c.label}</span><span className={`status ${c.ok ? 'done' : 'failed'}`}>{c.ok ? 'Good' : 'Fix'}</span></li>)}</ul><p className="hint">This is a writing checklist, not a prediction of views.</p><div className="row"><button className="link" onClick={() => go('/create')}>Write new titles with AI</button></div></section> : <p className="hint">Checking titles is free.</p>}</div>
+    {r ? <section className="panel stack"><h2>{r.score} out of 100</h2><ul className="list">{r.checks.map(c => <li key={c.label}><span>{c.label}</span><span className={`status ${c.ok ? 'done' : 'failed'}`}>{c.ok ? 'Good' : 'Fix'}</span></li>)}</ul><p className="hint">This is a writing checklist, not a prediction of views.</p>{ai && <div className="row"><button className="link" onClick={() => go('/create')}>Write new titles with AI</button></div>}</section> : <p className="hint">Checking titles is free.</p>}</div>
 }

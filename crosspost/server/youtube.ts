@@ -9,7 +9,7 @@ export type Channel = { id: string; title: string; handle: string; thumb: string
 
 const API = 'https://www.googleapis.com/youtube/v3'
 const get = async (path: string, params: Record<string, string>, bearer?: string, bucket: 'search' | 'general' = 'general') => {
-  if (!bearer && !config.youtubeKey) throw new AppError(503, 'setup', 'YouTube research isn’t set up yet. Add YOUTUBE_API_KEY on the server.')
+  if (!bearer && !config.youtubeKey) throw new AppError(409, 'connect', 'Connect your YouTube channel to use this.')
   await spendQuota(bucket)
   const u = new URLSearchParams(params); if (!bearer) u.set('key', config.youtubeKey)
   return fetchJson(`${API}/${path}?${u}`, bearer ? { headers: { authorization: `Bearer ${bearer}` } } : {}, 'YouTube')
@@ -34,15 +34,15 @@ export function addTimesUsual(videos: Video[]): Video[] {
   return videos.map(v => ({ ...v, timesUsual: mid ? Math.round(v.views / mid * 10) / 10 : null }))
 }
 
-export async function search(term: string, days: number, region: string): Promise<{ videos: Video[]; cached: boolean }> {
+export async function search(term: string, days: number, region: string, bearer?: string): Promise<{ videos: Video[]; cached: boolean }> {
   if (config.demo) return { videos: demo.search(term), cached: false }
   const r = await cached(`search:${region}:${days}:${term.toLowerCase()}`, 24 * 60, async () => {
     const p: Record<string, string> = { part: 'snippet', type: 'video', q: term, maxResults: '25', regionCode: region, order: 'viewCount' }
     if (days) p.publishedAfter = new Date(Date.now() - days * 864e5).toISOString()
-    const s = await get('search', p, undefined, 'search')
-    const videos = await videosByIds((s.items ?? []).map((i: any) => i.id.videoId).filter(Boolean))
+    const s = await get('search', p, bearer, 'search')
+    const videos = await videosByIds((s.items ?? []).map((i: any) => i.id.videoId).filter(Boolean), bearer)
     const ids = [...new Set(videos.map(v => v.channelId))]
-    const ch = ids.length ? await get('channels', { part: 'statistics', id: ids.join(',') }) : { items: [] }
+    const ch = ids.length ? await get('channels', { part: 'statistics', id: ids.join(',') }, bearer) : { items: [] }
     const subs = new Map<string, number | null>((ch.items ?? []).map((c: any) => [c.id, c.statistics.hiddenSubscriberCount ? null : +c.statistics.subscriberCount]))
     return videos.map(v => ({ ...v, subscribers: subs.get(v.channelId) ?? null }))
   })
@@ -52,23 +52,23 @@ export async function searchIsCached(term: string, days: number, region: string)
   return (await q('select 1 from cache where key=$1 and expires_at>now()', [`search:${region}:${days}:${term.toLowerCase()}`])).length > 0
 }
 /** Accepts a channel ID, @handle, or channel URL. */
-export async function findChannel(input: string): Promise<Channel> {
+export async function findChannel(input: string, bearer?: string): Promise<Channel> {
   const s = input.trim()
   const id = /(?:channel\/)?(UC[\w-]{22})/.exec(s)?.[1]
   const handle = /@([^\s/?#]+)/.exec(s)?.[1] ?? (id ? undefined : /^[^\s/]+$/.test(s) ? s : undefined)
   if (!id && !handle) throw new AppError(400, 'channel', 'Enter a channel’s @handle or its YouTube link.')
   if (config.demo) return demo.channel(id ?? handle!)
   return (await cached(`channel:${id ?? '@' + handle!.toLowerCase()}`, 12 * 60, async () => {
-    const r = await get('channels', { part: 'snippet,statistics,contentDetails', ...(id ? { id } : { forHandle: handle! }) })
+    const r = await get('channels', { part: 'snippet,statistics,contentDetails', ...(id ? { id } : { forHandle: handle! }) }, bearer)
     if (!r.items?.length) throw new AppError(404, 'channel', `No YouTube channel found for “${s}”. Check the handle.`)
     return toChannel(r.items[0])
   })).value
 }
-export async function recentVideos(channel: Channel): Promise<Video[]> {
+export async function recentVideos(channel: Channel, bearer?: string): Promise<Video[]> {
   if (config.demo) return addTimesUsual(demo.videos(channel))
   const { value } = await cached(`recent:${channel.id}`, 6 * 60, async () => {
-    const r = await get('playlistItems', { part: 'contentDetails', playlistId: channel.uploads, maxResults: '30' })
-    return videosByIds((r.items ?? []).map((i: any) => i.contentDetails.videoId))
+    const r = await get('playlistItems', { part: 'contentDetails', playlistId: channel.uploads, maxResults: '30' }, bearer)
+    return videosByIds((r.items ?? []).map((i: any) => i.contentDetails.videoId), bearer)
   })
   return addTimesUsual(value)
 }

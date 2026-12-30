@@ -35,7 +35,7 @@ export const day = (s: string) => new Date(s).toLocaleDateString('en-IN', { day:
 export const when = (s: string) => new Date(s).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
 export const dur = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 export const go = (h: string) => { location.hash = h }
-export const Err = ({ e }: { e?: string | ApiError | null }) => e ? <div className="error" role="alert">{typeof e === 'string' ? e : e.message}{typeof e !== 'string' && e.code === 'connect' && <> <a href="#/settings">Open Settings</a></>}</div> : null
+export const Err = ({ e }: { e?: string | ApiError | null }) => e ? <div className="error" role="alert">{typeof e === 'string' ? e : e.message}{typeof e !== 'string' && ['connect', 'reconnect'].includes(e.code) && <> <a href="/auth/google?connect=youtube">Connect YouTube</a></>}</div> : null
 export const Head = ({ title, children, side }: { title: string; children?: ReactNode; side?: ReactNode }) => <header className="head"><div><h1>{title}</h1>{children && <p>{children}</p>}</div>{side}</header>
 export const Loading = () => <p className="hint" role="status">Loading…</p>
 export function Tabs({ items, value, onChange }: { items: [string, string][]; value: string; onChange: (v: string) => void }) { return <div className="tabs" role="tablist">{items.map(([k, l]) => <button key={k} role="tab" aria-selected={k === value} onClick={() => onChange(k)}>{l}</button>)}</div> }

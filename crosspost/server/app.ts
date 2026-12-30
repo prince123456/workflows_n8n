@@ -10,15 +10,16 @@ import { pipeline } from 'node:stream/promises'
 import { z } from 'zod'
 import { config, costs, plans, type PlanId } from './config.ts'
 import { q, tx, type Row } from './db.ts'
-import { AppError, decrypt, encrypt, refillFree, sha, token, withCredits } from './core.ts'
+import { AppError, decrypt, encrypt, fetchJson, refillFree, sha, token, withCredits } from './core.ts'
 import * as yt from './youtube.ts'
 import * as meta from './meta.ts'
 import * as ai from './ai.ts'
 import * as billing from './billing.ts'
 import { handleMcp } from './mcp.ts'
 import { legalPage } from './legal.ts'
+import { baseUrl, mountOauth, userFromAccessToken } from './oauth.ts'
 
-type Env = { Variables: { user: Row; via: 'session' | 'key' } }
+type Env = { Variables: { user: Row; via: 'session' | 'key' | 'app' } }
 export const app = new Hono<Env>()
 mkdirSync(config.uploadDir, { recursive: true })
 const cookie = { httpOnly: true, sameSite: 'Lax', secure: config.appUrl.startsWith('https'), path: '/' } as const
@@ -47,7 +48,9 @@ async function startSession(c: Context, userId: string) {
   await q(`insert into sessions values($1,$2,now()+interval '30 days')`, [sha(t), userId])
   setCookie(c, 'sid', t, { ...cookie, maxAge: 30 * 86400 })
 }
-async function userFrom(c: Context): Promise<{ user: Row; via: 'session' | 'key' } | null> {
+async function userFrom(c: Context): Promise<{ user: Row; via: 'session' | 'key' | 'app' } | null> {
+  const appToken = /^Bearer (cpa_[\w-]+)$/.exec(c.req.header('authorization') ?? '')?.[1]
+  if (appToken) { const u = await userFromAccessToken(appToken); return u ? { user: await refillFree(u), via: 'app' } : null }
   const key = /^Bearer (cp_[\w-]+)$/.exec(c.req.header('authorization') ?? '')?.[1]
   if (key) {
     const [u] = await q('update api_keys k set last_used_at=now() from users u where k.hash=$1 and u.id=k.user_id returning u.*', [sha(key)])
@@ -70,44 +73,52 @@ async function endOauth(c: Context, kinds: string[]) {
   if (!row || !kinds.includes(row.kind)) throw new AppError(400, 'oauth', 'This sign-in link has expired. Go back and start again.')
   return row
 }
+const youtubeScopes = 'https://www.googleapis.com/auth/youtube.force-ssl https://www.googleapis.com/auth/yt-analytics.readonly'
+/** One Google sign-in does both jobs: it signs the person in and connects their YouTube channel. */
 app.get('/auth/google', async c => {
-  if (!config.google.id) throw new AppError(503, 'setup', 'Google sign-in isn’t set up yet.')
+  if (!config.google.id) return c.redirect('/?notice=' + encodeURIComponent('Google sign-in isn’t open yet.'))
   const connect = c.req.query('connect') === 'youtube', me = connect ? await userFrom(c) : null
   if (connect && me?.via !== 'session') return c.redirect('/')
   const state = await beginOauth(c, connect ? 'youtube' : 'login', me?.user.id ?? null)
-  const p = new URLSearchParams({ client_id: config.google.id, redirect_uri: `${config.appUrl}/auth/google/callback`, response_type: 'code', state, scope: 'openid email profile', prompt: 'select_account' })
-  if (connect) { p.set('scope', 'https://www.googleapis.com/auth/youtube.force-ssl https://www.googleapis.com/auth/yt-analytics.readonly'); p.set('access_type', 'offline'); p.set('prompt', 'consent') }
+  // Google returns a lasting token only when it shows its consent page, so reconnecting always shows it.
+  const p = new URLSearchParams({ client_id: config.google.id, redirect_uri: `${baseUrl(c)}/auth/google/callback`, response_type: 'code', state, scope: `openid email profile ${youtubeScopes}`, access_type: 'offline', prompt: connect ? 'consent' : 'select_account' })
+  if (connect) p.set('login_hint', me!.user.email)
   return c.redirect(`https://accounts.google.com/o/oauth2/v2/auth?${p}`)
 })
-const back = (c: Context, message: string) => c.redirect(`/?notice=${encodeURIComponent(message)}#/settings`)
+const back = (c: Context, message: string, to = '/settings') => c.redirect(`/?notice=${encodeURIComponent(message)}#${to}`)
 app.get('/auth/google/callback', async c => {
   const st = await endOauth(c, ['login', 'youtube'])
   if (!c.req.query('code')) return st.kind === 'login' ? c.redirect('/') : back(c, 'YouTube wasn’t connected.')
-  const { fetchJson } = await import('./core.ts')
-  const t = await fetchJson('https://oauth2.googleapis.com/token', { method: 'POST', body: new URLSearchParams({ code: c.req.query('code')!, client_id: config.google.id, client_secret: config.google.secret, redirect_uri: `${config.appUrl}/auth/google/callback`, grant_type: 'authorization_code' }) }, 'Google')
+  const t = await fetchJson('https://oauth2.googleapis.com/token', { method: 'POST', body: new URLSearchParams({ code: c.req.query('code')!, client_id: config.google.id, client_secret: config.google.secret, redirect_uri: `${baseUrl(c)}/auth/google/callback`, grant_type: 'authorization_code' }) }, 'Google')
+  let userId = st.user_id as string
   if (st.kind === 'login') {
     const u = await fetchJson('https://openidconnect.googleapis.com/v1/userinfo', { headers: { authorization: `Bearer ${t.access_token}` } }, 'Google')
     const [row] = await q('insert into users(google_sub,email,name,credits) values($1,$2,$3,$4) on conflict(google_sub) do update set email=excluded.email, name=excluded.name returning id', [u.sub, u.email, u.name ?? '', plans.free.credits])
-    await startSession(c, row!.id)
-    return c.redirect('/')
+    userId = row!.id
+    await startSession(c, userId)
   }
+  const next = getCookie(c, 'next'); if (next) deleteCookie(c, 'next', { path: '/' })
+  const done = () => next?.startsWith('/oauth/authorize?') ? c.redirect(next) : null
+  if (!String(t.scope ?? '').includes('youtube.force-ssl')) return done() ?? back(c, 'You’re signed in, but YouTube access wasn’t allowed. Connect it here to see your channel.')
   try {
     const ch = await yt.myChannel(t.access_token)
-    await saveConnection(st.user_id, { platform: 'youtube', id: ch.id, name: ch.title, token: t.access_token, refresh: t.refresh_token, expires: t.expires_in })
-    return back(c, `${ch.title} is connected.`)
-  } catch (e) { if (e instanceof AppError) return back(c, e.message); throw e }
+    const [have] = await q(`select 1 from connections where user_id=$1 and platform='youtube' and external_id=$2 and refresh_enc is not null`, [userId, ch.id])
+    if (!t.refresh_token && !have) return st.kind === 'login' ? c.redirect('/auth/google?connect=youtube') : back(c, 'Google didn’t allow lasting access. Remove Crosspost on Google’s security page, then connect again.')
+    await saveConnection(userId, { platform: 'youtube', id: ch.id, name: ch.title, token: t.access_token, refresh: t.refresh_token, expires: t.expires_in })
+    return done() ?? (st.kind === 'login' ? c.redirect('/') : back(c, `${ch.title} is connected.`))
+  } catch (e) { if (e instanceof AppError) return done() ?? back(c, e.message); throw e }
 })
 app.get('/auth/meta', async c => {
   if (!config.meta.id) throw new AppError(503, 'setup', 'Facebook and Instagram aren’t set up yet.')
   const me = await userFrom(c); if (me?.via !== 'session') return c.redirect('/')
   const state = await beginOauth(c, 'meta', me.user.id)
-  return c.redirect(`https://www.facebook.com/${config.meta.version}/dialog/oauth?${new URLSearchParams({ client_id: config.meta.id, redirect_uri: `${config.appUrl}/auth/meta/callback`, state, response_type: 'code', scope: 'pages_show_list,pages_read_engagement,pages_manage_posts,instagram_basic,instagram_content_publish' })}`)
+  return c.redirect(`https://www.facebook.com/${config.meta.version}/dialog/oauth?${new URLSearchParams({ client_id: config.meta.id, redirect_uri: `${baseUrl(c)}/auth/meta/callback`, state, response_type: 'code', scope: 'pages_show_list,pages_read_engagement,pages_manage_posts,instagram_basic,instagram_content_publish' })}`)
 })
 app.get('/auth/meta/callback', async c => {
   const st = await endOauth(c, ['meta'])
   if (!c.req.query('code')) return back(c, 'Facebook wasn’t connected.')
   try {
-    const list = await meta.accountsFromCode(c.req.query('code')!)
+    const list = await meta.accountsFromCode(c.req.query('code')!, `${baseUrl(c)}/auth/meta/callback`)
     if (!list.length) return back(c, 'No Facebook Page was shared. Connect again and choose your Page.')
     for (const a of list) await saveConnection(st.user_id, a)
     return back(c, `Connected: ${list.map(a => a.name).join(', ')}.`)
@@ -159,13 +170,13 @@ const signedIn = async (c: Context<Env>, next: () => Promise<void>) => {
   await next()
 }
 app.use('/api/*', async (c, next) => ['/api/health', '/api/public', '/api/webhooks/razorpay'].includes(c.req.path) ? next() : signedIn(c, next))
-const browserOnly = async (c: Context<Env>, next: () => Promise<void>) => { if (c.get('via') !== 'session') throw new AppError(403, 'browser', 'Do this in the web app. API keys can’t change account settings.'); await next() }
+const browserOnly = async (c: Context<Env>, next: () => Promise<void>) => { if (c.get('via') !== 'session') throw new AppError(403, 'browser', 'Do this in the web app. Connected apps can’t change account settings.'); await next() }
 
 app.get('/api/me', async c => {
   const u = c.get('user')
   const connections = await q('select id, platform, name, status from connections where user_id=$1 order by platform desc, name', [u.id])
   const [sub] = await q(`select cancel_at_end from subscriptions where user_id=$1 and status='active' order by updated_at desc limit 1`, [u.id])
-  return c.json({ id: u.id, email: u.email, name: u.name, plan: u.plan, credits: u.credits, creditsResetAt: u.credits_reset_at, cancelling: sub?.cancel_at_end ?? false, connections, plans: publicPlans(), costs, demo: config.demo, derived: config.derived, setup: { ai: config.demo || !!config.ai.key, youtube: config.demo || !!config.google.id, meta: config.demo || !!config.meta.id, payments: config.demo || !!config.razorpay.id } })
+  return c.json({ id: u.id, email: u.email, name: u.name, plan: u.plan, credits: u.credits, creditsResetAt: u.credits_reset_at, cancelling: sub?.cancel_at_end ?? false, connections, plans: publicPlans(), costs, demo: config.demo, derived: config.derived, setup: { ai: config.demo || !!config.ai.key, meta: config.demo || !!config.meta.id, payments: config.demo || !!(config.razorpay.id && plans.creator.razorpayPlan) } })
 })
 app.post('/api/signout', browserOnly, async c => { await q('delete from sessions where token_hash=$1', [sha(getCookie(c, 'sid') ?? '')]); deleteCookie(c, 'sid', { path: '/' }); return c.json({ ok: true }) })
 const revoke = async (r: Row) => { if (r.platform === 'youtube' && (r.refresh_enc || r.token_enc)) await fetch('https://oauth2.googleapis.com/revoke', { method: 'POST', body: new URLSearchParams({ token: decrypt(r.refresh_enc ?? r.token_enc) }), signal: AbortSignal.timeout(10_000) }).catch(() => {}) }
@@ -188,24 +199,28 @@ app.delete('/api/connections/:id', browserOnly, async c => {
 
 /* Research */
 const region = (s?: string) => /^[A-Z]{2}$/.test(s ?? '') ? s! : 'IN'
+/** Public YouTube data: uses the app's key if there is one, otherwise the person's own Google sign-in. */
+export const publicAccess = async (userId: string) => config.demo || config.youtubeKey ? undefined : yt.accessToken(await channelOf(userId))
 export async function runSearch(user: Row, term: string, days: number, reg: string) {
   term = term.trim().slice(0, 100)
   if (term.length < 2) throw new AppError(400, 'invalid', 'Type at least 2 characters.')
   // Repeats within a day come from the shared cache and are free.
   if (await yt.searchIsCached(term, days, reg)) return { ...await yt.search(term, days, reg), charged: 0 }
-  return { ...await withCredits(user.id, costs.search, `Search: ${term}`, () => yt.search(term, days, reg)), charged: costs.search }
+  const bearer = await publicAccess(user.id)
+  return { ...await withCredits(user.id, costs.search, `Search: ${term}`, () => yt.search(term, days, reg, bearer)), charged: costs.search }
 }
 app.get('/api/research/search', async c => c.json(await runSearch(c.get('user'), c.req.query('q') ?? '', [0, 7, 30, 90, 365].includes(+(c.req.query('days') ?? 30)) ? +(c.req.query('days') ?? 30) : 30, region(c.req.query('region')))))
 app.post('/api/research/title-score', async c => { const b = await json(c, z.object({ title: z.string().min(1, 'Enter a title.').max(200), phrase: z.string().max(100).default('') })); return c.json(ai.scoreTitle(b.title, b.phrase)) })
-app.get('/api/research/channel', async c => { const ch = await yt.findChannel(c.req.query('channel') ?? ''); return c.json({ channel: ch, videos: await yt.recentVideos(ch) }) })
+app.get('/api/research/channel', async c => { const b = await publicAccess(c.get('user').id), ch = await yt.findChannel(c.req.query('channel') ?? '', b); return c.json({ channel: ch, videos: await yt.recentVideos(ch, b) }) })
 app.get('/api/competitors', async c => {
   const rows = await q('select channel_id from competitors where user_id=$1 order by created_at', [c.get('user').id])
-  const items = await Promise.all(rows.map(async r => { try { const channel = await yt.findChannel(r.channel_id); return { id: r.channel_id, channel, videos: await yt.recentVideos(channel) } } catch (e) { return { id: r.channel_id, error: e instanceof AppError ? e.message : 'Couldn’t load this channel.' } } }))
+  const b = rows.length ? await publicAccess(c.get('user').id) : undefined
+  const items = await Promise.all(rows.map(async r => { try { const channel = await yt.findChannel(r.channel_id, b); return { id: r.channel_id, channel, videos: await yt.recentVideos(channel, b) } } catch (e) { return { id: r.channel_id, error: e instanceof AppError ? e.message : 'Couldn’t load this channel.' } } }))
   return c.json({ items })
 })
 app.post('/api/competitors', async c => {
   const u = c.get('user'), { channel } = await json(c, z.object({ channel: z.string().min(1, 'Enter a channel.').max(200) }))
-  const ch = await yt.findChannel(channel), limit = plans[u.plan as PlanId].competitors
+  const ch = await yt.findChannel(channel, await publicAccess(u.id)), limit = plans[u.plan as PlanId].competitors
   await tx(async t => {
     await t('select id from users where id=$1 for update', [u.id])
     const have = await t('select channel_id from competitors where user_id=$1', [u.id])
@@ -327,14 +342,17 @@ app.post('/api/keys', browserOnly, async c => {
   return c.json({ key: k }, 201)
 })
 app.delete('/api/keys/:id', browserOnly, async c => { await q('delete from api_keys where id=$1 and user_id=$2', [uuid(c.req.param('id')), c.get('user').id]); return c.json({ ok: true }) })
+app.get('/api/apps', browserOnly, async c => c.json({ items: await q('select c.id, c.name, min(t.created_at) connected_at from oauth_tokens t join oauth_clients c on c.id=t.client_id where t.user_id=$1 and t.expires_at>now() group by c.id order by 3', [c.get('user').id]) }))
+app.delete('/api/apps/:id', browserOnly, async c => { await q('delete from oauth_tokens where user_id=$1 and client_id=$2', [c.get('user').id, c.req.param('id')]); return c.json({ ok: true }) })
 app.get('/api/credits', async c => c.json({ items: await q('select delta,reason,created_at from credit_ledger where user_id=$1 order by id desc limit 30', [c.get('user').id]) }))
 app.post('/api/billing/subscribe', browserOnly, async c => c.json(await billing.subscribe(c.get('user'), (await json(c, z.object({ plan: z.enum(['creator', 'pro']) }))).plan)))
 app.post('/api/billing/cancel', browserOnly, async c => { await billing.cancel(c.get('user')); return c.json({ ok: true }) })
 
 /* MCP, legal pages and the web app */
+mountOauth(app, async c => { const me = await userFrom(c); return me?.via === 'session' ? me.user : null }, sameSite)
 app.all('/mcp', async c => {
   const me = await userFrom(c)
-  if (me?.via !== 'key') return c.json({ error: { code: 'signin', message: 'Send an API key: Authorization: Bearer cp_…' } }, 401)
+  if (!me || me.via === 'session') { c.header('www-authenticate', `Bearer resource_metadata="${baseUrl(c)}/.well-known/oauth-protected-resource/mcp"`); return c.json({ error: { code: 'signin', message: 'Sign in to connect.' } }, 401) }
   return handleMcp(c.req.raw, me.user)
 })
 app.get('/privacy', c => c.html(legalPage('privacy')))

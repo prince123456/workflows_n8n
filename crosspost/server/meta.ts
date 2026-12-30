@@ -12,8 +12,7 @@ const sendFile = async (url: string, token: string, p: Row) => fetchJson(url, {
   body: await openAsBlob(p.file_path), signal: AbortSignal.timeout(60 * 60_000),
 }, 'Meta')
 
-export async function accountsFromCode(code: string) {
-  const redirect_uri = `${config.appUrl}/auth/meta/callback`
+export async function accountsFromCode(code: string, redirect_uri: string) {
   const app = { client_id: config.meta.id, client_secret: config.meta.secret }
   const short = await fetchJson(`${G}/oauth/access_token?${new URLSearchParams({ ...app, redirect_uri, code })}`, {}, 'Meta')
   const long = await fetchJson(`${G}/oauth/access_token?${new URLSearchParams({ ...app, grant_type: 'fb_exchange_token', fb_exchange_token: short.access_token })}`, {}, 'Meta')

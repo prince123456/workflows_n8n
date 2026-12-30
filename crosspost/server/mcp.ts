@@ -6,7 +6,7 @@ import { AppError } from './core.ts'
 import { costs } from './config.ts'
 import * as yt from './youtube.ts'
 import { scoreTitle, type Task } from './ai.ts'
-import { channelOf, languages, listPosts, publishDraft, runAi, runSearch } from './app.ts'
+import { channelOf, languages, listPosts, publicAccess, publishDraft, runAi, runSearch } from './app.ts'
 
 /** Stateless: every request builds a server bound to the key's owner, so tools can only reach that person's data. */
 export async function handleMcp(req: Request, user: Row): Promise<Response> {
@@ -17,7 +17,7 @@ export async function handleMcp(req: Request, user: Row): Promise<Response> {
   const read = { readOnlyHint: true, openWorldHint: true }
 
   s.registerTool('search_videos', { description: `Find top YouTube videos for a phrase. Costs ${costs.search} credits, or nothing if searched today.`, inputSchema: { phrase: z.string(), days: z.union([z.literal(7), z.literal(30), z.literal(90), z.literal(365)]).default(30), region: z.string().length(2).default('IN') }, annotations: read }, a => run(() => runSearch(user, a.phrase, a.days, a.region.toUpperCase())))
-  s.registerTool('inspect_channel', { description: 'Public stats and recent uploads of any YouTube channel, by @handle or link.', inputSchema: { channel: z.string() }, annotations: read }, a => run(async () => { const channel = await yt.findChannel(a.channel); return { channel, videos: await yt.recentVideos(channel) } }))
+  s.registerTool('inspect_channel', { description: 'Public stats and recent uploads of any YouTube channel, by @handle or link.', inputSchema: { channel: z.string() }, annotations: read }, a => run(async () => { const b = await publicAccess(user.id), channel = await yt.findChannel(a.channel, b); return { channel, videos: await yt.recentVideos(channel, b) } }))
   s.registerTool('my_channel', { description: 'Your connected channel: 8 weeks of analytics, recent videos and an audit.', inputSchema: {}, annotations: read }, () => run(async () => yt.overview(await channelOf(user.id), 'Asia/Kolkata')))
   s.registerTool('score_title', { description: 'Check a title against a fixed writing checklist. Not a prediction of views.', inputSchema: { title: z.string(), phrase: z.string().default('') }, annotations: { readOnlyHint: true } }, a => run(async () => scoreTitle(a.title, a.phrase)))
   s.registerTool('write', { description: 'Write titles, a description, ideas, a script, thumbnail concepts, a comment reply or search phrases. Uses 1 to 3 credits.', inputSchema: { task: z.enum(['titles', 'description', 'ideas', 'script', 'thumbnail', 'reply', 'keywords']), brief: z.string().min(2).max(6000), language: z.enum(languages).default('English') } }, a => run(() => runAi(user, a.task as Task, a.brief, a.language)))

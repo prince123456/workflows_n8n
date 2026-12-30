@@ -18,6 +18,9 @@ create table if not exists connections(
   meta jsonb not null default '{}', status text not null default 'ok', created_at timestamptz not null default now(), unique(user_id, platform, external_id));
 create table if not exists api_keys(id uuid primary key default gen_random_uuid(), user_id uuid not null references users on delete cascade,
   name text not null, hash text not null unique, prefix text not null, last_used_at timestamptz, created_at timestamptz not null default now());
+create table if not exists oauth_clients(id text primary key, name text not null, redirect_uris text[] not null, created_at timestamptz not null default now());
+create table if not exists oauth_codes(code text primary key, client_id text not null references oauth_clients on delete cascade, user_id uuid not null references users on delete cascade, redirect_uri text not null, challenge text not null, expires_at timestamptz not null);
+create table if not exists oauth_tokens(hash text primary key, kind text not null, client_id text not null references oauth_clients on delete cascade, user_id uuid not null references users on delete cascade, expires_at timestamptz not null, created_at timestamptz not null default now());
 create table if not exists credit_ledger(id bigserial primary key, user_id uuid not null references users on delete cascade, delta int not null, reason text not null, created_at timestamptz not null default now());
 create table if not exists subscriptions(id text primary key, user_id uuid not null references users on delete cascade, plan text not null, status text not null, cancel_at_end boolean not null default false, updated_at timestamptz not null default now());
 create table if not exists webhook_events(id text primary key, created_at timestamptz not null default now());

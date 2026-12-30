@@ -821,6 +821,40 @@ paths:
                 type: object
         default:
           $ref: '#/components/responses/Error'
+  /api/apps:
+    get:
+      summary: Apps connected by sign-in
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          $ref: '#/components/responses/Error'
+  /api/apps/{id}:
+    delete:
+      summary: Disconnect an app
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          $ref: '#/components/responses/Error'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
 components:
   securitySchemes:
     session:

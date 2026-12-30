@@ -35,9 +35,13 @@ export async function housekeeping() {
   await q('delete from cache where expires_at<now()')
   await q('delete from sessions where expires_at<now()')
   await q('delete from oauth_states where expires_at<now()')
+  await q('delete from oauth_codes where expires_at<now()')
+  await q('delete from oauth_tokens where expires_at<now()')
+  await q(`delete from oauth_clients c where created_at<now()-interval '1 day' and not exists(select 1 from oauth_tokens t where t.client_id=c.id)`)
   await q(`delete from quota where day<to_char(now()-interval '30 days','YYYY-MM-DD')`)
-  if (config.demo) {
-    const gone = `(select id from users where google_sub like 'demo:%' and created_at<now()-interval '1 day')`
+  {
+    // Outside demo mode, leftover sample accounts go straight away.
+    const gone = `(select id from users where google_sub like 'demo:%' and created_at<now()-interval '${config.demo ? '1 day' : '0 seconds'}')`
     for (const f of [...await q(`select path from uploads where user_id in ${gone}`), ...await q(`select file_path path from posts where user_id in ${gone}`), ...await q(`select thumb_path path from posts where thumb_path is not null and user_id in ${gone}`)]) await rm(f.path, { force: true })
     await q(`delete from users where id in ${gone}`)
   }
